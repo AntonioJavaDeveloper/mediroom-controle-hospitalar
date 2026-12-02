@@ -1,10 +1,7 @@
-
 import { defineConfig } from 'vitest/config';
 import { fileURLToPath } from 'node:url';
 
-const srcPath = fileURLToPath(
-    new URL('./backend/src', import.meta.url),
-);
+const srcPath = fileURLToPath(new URL('./backend/src', import.meta.url));
 
 export default defineConfig({
     resolve: {

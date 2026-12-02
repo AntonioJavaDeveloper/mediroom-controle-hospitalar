@@ -1,0 +1,20 @@
+{
+    "name": "MediRoom - Desenvolvimento",
+    "build": {
+        "dockerfile": "Dockerfile"
+    },
+    "runArgs": ["--add-host=host.docker.internal:host-gateway"],
+    "remoteUser": "node",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "formulahendry.code-runner",
+                "esbenp.prettier-vscode",
+                "dbaeumer.vscode-eslint",
+                "usernamehw.errorlens",
+                "vitest.explorer",
+                "humao.rest-client"
+            ]
+        }
+    }
+}

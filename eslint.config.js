@@ -1,4 +1,3 @@
-
 import { defineConfig } from 'eslint/config';
 import js from '@eslint/js';
 import globals from 'globals';
@@ -7,13 +6,7 @@ import eslintConfigPrettier from 'eslint-config-prettier/flat';
 
 export default defineConfig([
     {
-        ignores: [
-            'node_modules/**',
-            'backend/dist/**',
-            'dist/**',
-            'build/**',
-            'coverage/**',
-        ],
+        ignores: ['node_modules/**', 'backend/dist/**', 'dist/**', 'build/**', 'coverage/**'],
     },
 
     // JavaScript
@@ -33,10 +26,7 @@ export default defineConfig([
     {
         files: ['backend/**/*.ts', 'vitest.config.ts'],
 
-        extends: [
-            js.configs.recommended,
-            tseslint.configs.recommendedTypeChecked,
-        ],
+        extends: [js.configs.recommended, tseslint.configs.recommendedTypeChecked],
 
         languageOptions: {
             globals: globals.node,
