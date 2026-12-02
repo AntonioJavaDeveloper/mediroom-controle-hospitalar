@@ -36,3 +36,8 @@ Thumbs.db
 !.vscode/launch.json
 !.vscode/extensions.json
 *.code-workspace
+
+# tsconfig configurations
+tsconfig.json
+tsconfig.frontend.json
+tsconfig.test.json
