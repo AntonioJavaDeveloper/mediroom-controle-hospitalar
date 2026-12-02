@@ -1,0 +1,39 @@
+
+{
+    "compilerOptions": {
+        // File Layout
+        "rootDir": "./frontend/src",
+        "outDir": "./frontend/dist",
+
+        // Environment Settings
+        "module": "esnext",
+        "target": "es2025",
+        "lib": ["ES2025", "DOM", "DOM.Iterable"],
+        "types": [],
+
+        "paths": {
+            "@/*": ["./frontend/src/*"]
+        },
+
+        // Module Resolution
+        "moduleResolution": "bundler",
+
+        // Other Outputs
+        "sourceMap": true,
+
+        // Stricter Typechecking Options
+        "noUncheckedIndexedAccess": true,
+        "exactOptionalPropertyTypes": true,
+
+        // Recommended Options
+        "strict": true,
+        "noUnusedLocals": true,
+        "verbatimModuleSyntax": true,
+        "isolatedModules": true,
+        "noUncheckedSideEffectImports": true,
+        "moduleDetection": "force",
+        "skipLibCheck": true
+    },
+    "include": ["frontend/src/**/*.ts"],
+    "exclude": ["node_modules", "frontend/dist"]
+}

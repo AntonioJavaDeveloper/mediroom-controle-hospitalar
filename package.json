@@ -19,7 +19,9 @@
     "migration:generate": "npm run build && typeorm migration:generate -d backend/dist/database/data-source.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck:test": "tsc --project tsconfig.test.json"
+    "typecheck:test": "tsc --project tsconfig.test.json",
+    "build:frontend": "tsc -p tsconfig.frontend.json",
+    "check:frontend": "tsc --noEmit -p tsconfig.frontend.json"
   },
   "repository": {
     "type": "git",
