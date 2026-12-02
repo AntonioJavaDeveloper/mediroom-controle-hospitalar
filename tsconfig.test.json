@@ -1,0 +1,9 @@
+{
+    "extends": "./tsconfig.json",
+    "compilerOptions": {
+        "rootDir": ".",
+        "noEmit": true
+    },
+    "include": ["backend/src/**/*.ts", "backend/tests/**/*.ts", "vitest.config.ts"],
+    "exclude": ["node_modules", "backend/dist", "frontend"]
+}

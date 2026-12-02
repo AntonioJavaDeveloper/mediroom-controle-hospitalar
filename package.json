@@ -4,12 +4,14 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "clean": "node -e \"require('node:fs').rmSync('backend/dist', { recursive: true, force: true })\"",
     "build": "npm run clean && tsc --noEmit && tsc && tsc-alias --resolve-full-paths --resolve-full-extension .js",
     "exec": "tsc-watch --noClear --noEmit --onSuccess \"tsx backend/src/index.ts\"",
     "check": "tsc --noEmit",
     "start": "tsc --noEmit && node backend/dist/index.js",
-    "lint": "eslint .",
+    "lint": "npm run lint:backend && npm run lint:frontend",
+    "lint:backend": "eslint backend",
+    "lint:frontend": "eslint --config eslint.config.frontend.js frontend",
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "migration:create": "typeorm migration:create",
@@ -30,7 +32,7 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
+  "type": "module",
   "bugs": {
     "url": "https://github.com/AntonioJavaDeveloper/mediroom-controle-hospitalar/issues"
   },
