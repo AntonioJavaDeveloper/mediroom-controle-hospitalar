@@ -1,4 +1,3 @@
-
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { iniciarAplicacao } from '@/bootstrap';
@@ -14,6 +13,7 @@ describe('Inicialização da aplicação', () => {
         const bancoDeDados = {
             initialize: vi.fn(async () => {
                 ordem.push('banco');
+                return Promise.resolve();
             }),
         };
 
@@ -35,10 +35,7 @@ describe('Inicialização da aplicação', () => {
         expect(ordem).toEqual(['banco', 'servidor']);
         expect(bancoDeDados.initialize).toHaveBeenCalledOnce();
         expect(aplicacao.listen).toHaveBeenCalledOnce();
-        expect(aplicacao.listen).toHaveBeenCalledWith(
-            3000,
-            expect.any(Function),
-        );
+        expect(aplicacao.listen).toHaveBeenCalledWith(3000, expect.any(Function));
     });
 
     it('should not start the server if database initialization fails', async () => {

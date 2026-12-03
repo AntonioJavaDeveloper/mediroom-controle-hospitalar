@@ -1,9 +1,23 @@
 import 'dotenv/config';
 
-import { app } from '@/app.js';
+import { app } from './app';
+import { iniciarAplicacao } from '@/bootstrap';
+import { AppDataSource } from '@/banco-de-dados/fonte-de-dados-typeorm';
 
-const PORT = 3000;
+const porta = Number(process.env.PORT ?? 3000);
 
-app.listen(PORT, () => {
-    console.log(`Servidor executando em http://localhost:${PORT}`);
-});
+async function inicializar(): Promise<void> {
+    try {
+        await iniciarAplicacao({
+            bancoDeDados: AppDataSource,
+            aplicacao: app,
+            porta,
+        });
+    } catch (erro) {
+        console.error('Falha ao inicializar a aplicação:', erro);
+
+        process.exitCode = 1;
+    }
+}
+
+void inicializar();
