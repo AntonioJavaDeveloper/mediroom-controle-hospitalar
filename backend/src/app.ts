@@ -12,6 +12,13 @@ interface Recursos_Hospitalares {
     disponivel: boolean;
 }
 
+interface Responsavel {
+    id:number;
+    nome:string;
+    credenciais:string;
+}
+
+
 app.get('/', (_req, res) => {
     res.status(200).json({
         message: 'MediRoom API funcionando!',
@@ -23,7 +30,7 @@ app.get('/', (_req, res) => {
 //Endpoints para tabela recursos_hospitalares
 
 app.get('/api/recursos', async (req, res): Promise<void> => {
-    const resposta = await pool.query<Recursos_Hospitalares>('SELECT * FROM recursos_hospitalares');
+    const resposta = await pool.query<Recursos_Hospitalares[]>('SELECT * FROM recursos_hospitalares');
 
     res.status(200).json(resposta.rows);
 });
@@ -39,7 +46,7 @@ app.post('/api/recursos/criar', async (req, res): Promise<void> => {
             return;
         }
 
-        
+
 
         if (disponivel !== true && disponivel !== false) {
             res.status(400).json({
@@ -68,16 +75,17 @@ app.post('/api/recursos/criar', async (req, res): Promise<void> => {
 
         if (patrimonioEncontrado) {
             res.status(400).json({
-                message: `O patrimonio informado do recurso ${nome} já existe, por favor informe outro patrimonio`,
+                message: `O patrimonio informado do recurso ${nome} já existe, por favor informe outro patrimonio`
             });
             return;
         }
 
-        const resposta = await pool.query(
+        const resposta = await pool.query<Recursos_Hospitalares>(
             `INSERT INTO recursos_hospitalares (nome, patrimonio, disponivel) VALUES ($1, $2, $3) RETURNING *`,
             [nome, patrimonio, disponivel]
         );
         res.status(201).json(resposta.rows[0]);
+        return
     } catch (erro: unknown) {
         if (erro instanceof Error) {
             console.error(erro.message);
@@ -91,6 +99,56 @@ app.post('/api/recursos/criar', async (req, res): Promise<void> => {
     }
 });
 
-//Endpoints para reservas
+//Endpoints para responsavel
+
+app.get("/api/responsavel/listar", async(req,res):Promise<void> => {
+
+    const resposta = await pool.query<Responsavel[]>("SELECT * FROM responsavel")
+
+    res.status(200).json(resposta.rows)
+})
+
+app.post("/api/responsavel/criar", async(req, res):Promise<void> => {
+    try {
+
+    const {nome, credenciais} = req.body as Omit<Responsavel, "id">
+   
+    if(!nome || !credenciais){
+        res.status(400).json({message:"Os campos nome e credenciais são obrigatorios "})
+        return
+    }
+    
+    if(typeof(nome) !== "string" || typeof(credenciais) !== "string"){
+           res.status(400).json({message:"Dados inválidos"})
+    }
+
+    const buscaCredenciais = await pool.query<Responsavel>(`SELECT * FROM responsavel WHERE credenciais = $1`, [credenciais])
+
+    const credencialEncontrada = buscaCredenciais.rows[0];
+
+    if (credencialEncontrada){
+        res.status(400).json({message:`A credencial ${credenciais} já está cadastrada no sistema, por favor informe outra credencial a ser cadastrada`})
+        return
+    }
+
+     const resposta = await pool.query<Responsavel>(
+            `INSERT INTO responsavel (nome, credenciais) VALUES ($1, $2) RETURNING *`, [nome, credenciais]
+        );
+
+    res.status(201).json(resposta.rows[0])
+    return
+    
+     } catch (erro: unknown) {
+        if (erro instanceof Error) {
+            console.error(erro.message);
+        } else {
+            console.error('Erro desconhecido', erro);
+        }
+
+        res.status(500).json({
+            message: 'Erro ao cadastrar responsavel',
+        });
+    }
+});
 
 export { app };
