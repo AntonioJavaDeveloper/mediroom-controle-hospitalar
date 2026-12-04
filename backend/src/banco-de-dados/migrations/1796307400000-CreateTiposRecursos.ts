@@ -9,7 +9,7 @@ export class CreateTiposRecursos1796307400000 implements MigrationInterface {
                 "descricao" TEXT,
 
                 CONSTRAINT "PK_tipos"
-                    PRIMARY KEY ("id")
+                    PRIMARY KEY ("id"),
 
                 CONSTRAINT "UQ_tipos_nome"
                     UNIQUE ("nome")
