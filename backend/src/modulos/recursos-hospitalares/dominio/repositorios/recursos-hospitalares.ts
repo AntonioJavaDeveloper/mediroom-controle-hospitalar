@@ -14,4 +14,10 @@ export interface RecursosHospitalares {
     existeComPatrimonio(patrimonio: CodigoPatrimonio, ignorarId?: number): Promise<boolean>;
 
     listar(): Promise<RecursoHospitalar[]>;
+
+    existeComNomeRecursoId(nomeRecursoId: number): Promise<boolean>;
+
+    contarPorNomeRecursoId(nomeRecursoId: number): Promise<number>;
+
+    buscarPorPatrimonio(patrimonio: CodigoPatrimonio): Promise<RecursoHospitalar | null>;
 }
