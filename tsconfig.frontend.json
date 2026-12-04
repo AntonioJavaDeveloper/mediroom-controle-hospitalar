@@ -10,9 +10,8 @@
         "lib": ["ES2025", "DOM", "DOM.Iterable"],
         "types": [],
 
-        "paths": {
-            "@/*": ["./frontend/src/*"]
-        },
+        // Sem "paths" (@/*): o navegador não entende esse atalho sem bundler.
+        // Use imports relativos com .js no final: import { pegar } from '../util/dom.js'
 
         // Module Resolution
         "moduleResolution": "bundler",
