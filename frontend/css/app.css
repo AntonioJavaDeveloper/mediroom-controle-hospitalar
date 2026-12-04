@@ -1,0 +1,45 @@
+/* Badges de status: sempre com texto junto ("Livre", "Em uso") */
+.mr-badge-livre,
+.mr-badge-uso {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 1px solid;
+}
+.mr-badge-livre {
+  color: var(--mr-verde);
+  background: var(--mr-verde-fundo);
+  border-color: var(--mr-verde-borda);
+}
+.mr-badge-uso {
+  color: var(--mr-ambar);
+  background: var(--mr-ambar-fundo);
+  border-color: var(--mr-ambar-borda);
+}
+
+/* Alerta de erro: vinho + ícone + texto + fundo rosado */
+.mr-alerta-erro {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.9rem;
+  color: var(--mr-vinho);
+  background: var(--mr-vinho-fundo);
+  border: 1px solid var(--mr-vinho-borda);
+  border-radius: var(--bs-border-radius);
+}
+.mr-alerta-erro::before {
+  content: "⚠";
+  font-weight: 700;
+}
+
+/* Card do MediRoom */
+.mr-card {
+  background: #fff;
+  border: 1px solid var(--mr-linha);
+  border-radius: var(--bs-border-radius-lg);
+  padding: 1rem;
+}

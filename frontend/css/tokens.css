@@ -1,0 +1,61 @@
+:root {
+  /* Marca J&J */
+  --mr-vermelho: #EB1700;
+  --mr-vermelho-hover: #C41400;
+  --mr-vermelho-texto: #C41400;   /* vermelho para texto e links (mais contraste) */
+  --mr-vermelho-suave: #FDEDEA;
+
+  /* Neutros quentes */
+  --mr-tinta: #1C1B1A;    /* texto principal */
+  --mr-tinta-2: #55524E;  /* texto secundário */
+  --mr-tinta-3: #6E6A65;  /* texto de apoio */
+  --mr-linha: #E7E3DF;
+  --mr-linha-2: #D6D1CB;
+  --mr-fundo: #F7F5F2;
+  --mr-fundo-2: #F1EEEA;
+
+  /* Status (sempre com texto junto, nunca só a cor) */
+  --mr-verde: #0E7A3E;  --mr-verde-fundo: #E6F4EC;  --mr-verde-borda: #B9E0C8;   /* Livre */
+  --mr-ambar: #8F5600;  --mr-ambar-fundo: #FFF3DC;  --mr-ambar-borda: #F2D49A;   /* Em uso */
+  --mr-vinho: #8E1330;  --mr-vinho-fundo: #FCEEF1;  --mr-vinho-borda: #F1C3CE;   /* Erro */
+
+  /* Ensinando o Bootstrap a usar as nossas cores */
+  --bs-body-font-family: 'Nunito Sans', system-ui, sans-serif;
+  --bs-body-color: var(--mr-tinta);
+  --bs-body-bg: var(--mr-fundo);
+  --bs-secondary-color: var(--mr-tinta-2);
+  --bs-border-color: var(--mr-linha);
+  --bs-border-radius: 0.5rem;     /* 8px */
+  --bs-border-radius-lg: 0.75rem; /* 12px */
+  --bs-link-color-rgb: 196, 20, 0;
+  --bs-link-hover-color-rgb: 196, 20, 0;
+  --bs-form-invalid-color: var(--mr-vinho);
+  --bs-form-invalid-border-color: var(--mr-vinho);
+  --bs-form-valid-color: var(--mr-verde);
+  --bs-form-valid-border-color: var(--mr-verde);
+}
+
+/* Botão principal = vermelho J&J */
+.btn-primary {
+  --bs-btn-bg: var(--mr-vermelho);
+  --bs-btn-border-color: var(--mr-vermelho);
+  --bs-btn-hover-bg: var(--mr-vermelho-hover);
+  --bs-btn-hover-border-color: var(--mr-vermelho-hover);
+  --bs-btn-active-bg: var(--mr-vermelho-hover);
+  --bs-btn-active-border-color: var(--mr-vermelho-hover);
+  --bs-btn-disabled-bg: var(--mr-linha-2);
+  --bs-btn-disabled-border-color: var(--mr-linha-2);
+  --bs-btn-disabled-color: var(--mr-tinta-3);
+}
+
+.btn {
+  --bs-btn-font-weight: 700;
+  /* Foco grafite: não confunde com marca (vermelho) nem erro (vinho) */
+  --bs-btn-focus-box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--mr-tinta);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--mr-tinta);
+  box-shadow: 0 0 0 1px var(--mr-tinta);
+}
