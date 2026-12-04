@@ -1,7 +1,5 @@
 export class DisponibilidadeRecurso {
-    private constructor(
-        public readonly disponivel: boolean,
-    ) {}
+    private constructor(public readonly disponivel: boolean) {}
 
     public static disponivel(): DisponibilidadeRecurso {
         return new DisponibilidadeRecurso(true);
