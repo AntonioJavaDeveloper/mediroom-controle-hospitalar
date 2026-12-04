@@ -12,4 +12,8 @@ export interface NomesRecursos {
     existeComNome(nome: string, ignorarId?: number): Promise<boolean>;
 
     listar(): Promise<NomeRecurso[]>;
+
+    existeComTipoId(tipoId: number): Promise<boolean>;
+
+    contarPorTipoId(tipoId: number): Promise<number>;
 }
