@@ -1,4 +1,3 @@
-
 import { NomeRecursoInvalido } from '@/modulos/recursos-hospitalares/dominio/erros/nome-recurso-invalido';
 
 export interface DadosNomeRecurso {
@@ -43,9 +42,7 @@ export class NomeRecurso {
         }
 
         if (!Number.isInteger(dados.tipoId) || dados.tipoId <= 0) {
-            throw new NomeRecursoInvalido(
-                'O identificador do tipo deve ser um inteiro positivo.',
-            );
+            throw new NomeRecursoInvalido('O identificador do tipo deve ser um inteiro positivo.');
         }
 
         return new NomeRecurso(null, dados.tipoId, nome, dados.descricao ?? null);
@@ -60,12 +57,7 @@ export class NomeRecurso {
 
         const nomeRecurso = NomeRecurso.criar(dados);
 
-        return new NomeRecurso(
-            id,
-            nomeRecurso.tipoId,
-            nomeRecurso.nome,
-            nomeRecurso.descricao,
-        );
+        return new NomeRecurso(id, nomeRecurso.tipoId, nomeRecurso.nome, nomeRecurso.descricao);
     }
 
     public atualizar(dados: DadosNomeRecurso): void {
@@ -76,9 +68,7 @@ export class NomeRecurso {
         }
 
         if (!Number.isInteger(dados.tipoId) || dados.tipoId <= 0) {
-            throw new NomeRecursoInvalido(
-                'O identificador do tipo deve ser um inteiro positivo.',
-            );
+            throw new NomeRecursoInvalido('O identificador do tipo deve ser um inteiro positivo.');
         }
 
         this._tipoId = dados.tipoId;
