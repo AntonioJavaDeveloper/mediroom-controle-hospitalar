@@ -1,3 +1,4 @@
+
 import { NomeRecursoInvalido } from '@/modulos/recursos-hospitalares/dominio/erros/nome-recurso-invalido';
 
 export interface DadosNomeRecurso {
@@ -7,12 +8,32 @@ export interface DadosNomeRecurso {
 }
 
 export class NomeRecurso {
+    private _tipoId: number;
+    private _nome: string;
+    private _descricao: string | null;
+
     private constructor(
         public readonly id: number | null,
-        public readonly tipoId: number,
-        public readonly nome: string,
-        public readonly descricao: string | null,
-    ) {}
+        tipoId: number,
+        nome: string,
+        descricao: string | null,
+    ) {
+        this._tipoId = tipoId;
+        this._nome = nome;
+        this._descricao = descricao;
+    }
+
+    public get tipoId(): number {
+        return this._tipoId;
+    }
+
+    public get nome(): string {
+        return this._nome;
+    }
+
+    public get descricao(): string | null {
+        return this._descricao;
+    }
 
     public static criar(dados: DadosNomeRecurso): NomeRecurso {
         const nome = dados.nome.trim();
@@ -22,7 +43,9 @@ export class NomeRecurso {
         }
 
         if (!Number.isInteger(dados.tipoId) || dados.tipoId <= 0) {
-            throw new NomeRecursoInvalido('O identificador do tipo deve ser um inteiro positivo.');
+            throw new NomeRecursoInvalido(
+                'O identificador do tipo deve ser um inteiro positivo.',
+            );
         }
 
         return new NomeRecurso(null, dados.tipoId, nome, dados.descricao ?? null);
@@ -37,6 +60,29 @@ export class NomeRecurso {
 
         const nomeRecurso = NomeRecurso.criar(dados);
 
-        return new NomeRecurso(id, nomeRecurso.tipoId, nomeRecurso.nome, nomeRecurso.descricao);
+        return new NomeRecurso(
+            id,
+            nomeRecurso.tipoId,
+            nomeRecurso.nome,
+            nomeRecurso.descricao,
+        );
+    }
+
+    public atualizar(dados: DadosNomeRecurso): void {
+        const nome = dados.nome.trim();
+
+        if (!nome) {
+            throw new NomeRecursoInvalido('O nome do recurso não pode ser vazio.');
+        }
+
+        if (!Number.isInteger(dados.tipoId) || dados.tipoId <= 0) {
+            throw new NomeRecursoInvalido(
+                'O identificador do tipo deve ser um inteiro positivo.',
+            );
+        }
+
+        this._tipoId = dados.tipoId;
+        this._nome = nome;
+        this._descricao = dados.descricao ?? null;
     }
 }

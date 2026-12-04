@@ -1,3 +1,4 @@
+
 import { RecursoHospitalarInvalido } from '@/modulos/recursos-hospitalares/dominio/erros/recurso-hospitalar-invalido';
 
 import { CodigoPatrimonio } from '@/modulos/recursos-hospitalares/dominio/objetos-de-valor/codigo-patrimonio';
@@ -16,21 +17,45 @@ export interface DadosRecursoHospitalarPersistido extends DadosRecursoHospitalar
 }
 
 export class RecursoHospitalar {
+    private _nomeRecursoId: number;
+    private _patrimonio: CodigoPatrimonio;
     private _disponibilidade: DisponibilidadeRecurso;
+    private _descricao: string | null;
+    private _localizacao: string | null;
 
     private constructor(
         public readonly id: number | null,
-        public readonly nomeRecursoId: number,
-        public readonly patrimonio: CodigoPatrimonio,
+        nomeRecursoId: number,
+        patrimonio: CodigoPatrimonio,
         disponibilidade: DisponibilidadeRecurso,
-        public readonly descricao: string | null,
-        public readonly localizacao: string | null,
+        descricao: string | null,
+        localizacao: string | null,
     ) {
+        this._nomeRecursoId = nomeRecursoId;
+        this._patrimonio = patrimonio;
         this._disponibilidade = disponibilidade;
+        this._descricao = descricao;
+        this._localizacao = localizacao;
+    }
+
+    public get nomeRecursoId(): number {
+        return this._nomeRecursoId;
+    }
+
+    public get patrimonio(): CodigoPatrimonio {
+        return this._patrimonio;
     }
 
     public get disponibilidade(): DisponibilidadeRecurso {
         return this._disponibilidade;
+    }
+
+    public get descricao(): string | null {
+        return this._descricao;
+    }
+
+    public get localizacao(): string | null {
+        return this._localizacao;
     }
 
     public static criar(dados: DadosRecursoHospitalar): RecursoHospitalar {
@@ -74,6 +99,19 @@ export class RecursoHospitalar {
             recurso.descricao,
             recurso.localizacao,
         );
+    }
+
+    public atualizar(dados: DadosRecursoHospitalar): void {
+        if (!Number.isInteger(dados.nomeRecursoId) || dados.nomeRecursoId <= 0) {
+            throw new RecursoHospitalarInvalido(
+                'O identificador do nome de recurso deve ser um inteiro positivo.',
+            );
+        }
+
+        this._nomeRecursoId = dados.nomeRecursoId;
+        this._patrimonio = dados.patrimonio;
+        this._descricao = dados.descricao ?? null;
+        this._localizacao = dados.localizacao ?? null;
     }
 
     public estaDisponivel(): boolean {
