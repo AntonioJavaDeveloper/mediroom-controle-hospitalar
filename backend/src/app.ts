@@ -1,5 +1,5 @@
 import express from 'express';
-import pool from './database/data-source.pg';
+import pool from './banco-de-dados/data-source.pg'
 
 const app = express();
 
