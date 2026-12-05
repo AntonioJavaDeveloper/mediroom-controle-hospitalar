@@ -1,0 +1,384 @@
+@baseUrl = http://172.17.0.1:3000/api
+
+### =====================================================
+### 1. TIPOS DE RECURSOS
+### =====================================================
+
+### Tipo 1 - Equipamento médico
+# @name cadastrarTipoEquipamento
+POST {{baseUrl}}/tipos
+Content-Type: application/json
+
+{
+    "nome": "Equipamento médico",
+    "descricao": "Equipamentos utilizados na assistência e monitoramento de pacientes."
+}
+
+### Tipo 2 - Mobiliário hospitalar
+# @name cadastrarTipoMobiliario
+POST {{baseUrl}}/tipos
+Content-Type: application/json
+
+{
+    "nome": "Mobiliário hospitalar",
+    "descricao": "Móveis utilizados nas dependências hospitalares."
+}
+
+
+### =====================================================
+### 2. NOMES DOS RECURSOS
+### =====================================================
+
+### Nome 1 - Monitor multiparamétrico
+# @name cadastrarMonitor
+POST {{baseUrl}}/nomes-recursos
+Content-Type: application/json
+
+{
+    "tipoId": {{cadastrarTipoEquipamento.response.body.$.data.id}},
+    "nome": "Monitor multiparamétrico",
+    "descricao": "Monitoramento de parâmetros vitais."
+}
+
+### Nome 2 - Bomba de infusão
+# @name cadastrarBomba
+POST {{baseUrl}}/nomes-recursos
+Content-Type: application/json
+
+{
+    "tipoId": {{cadastrarTipoEquipamento.response.body.$.data.id}},
+    "nome": "Bomba de infusão",
+    "descricao": "Equipamento para administração controlada de soluções."
+}
+
+### Nome 3 - Oxímetro de pulso
+# @name cadastrarOximetro
+POST {{baseUrl}}/nomes-recursos
+Content-Type: application/json
+
+{
+    "tipoId": {{cadastrarTipoEquipamento.response.body.$.data.id}},
+    "nome": "Oxímetro de pulso",
+    "descricao": "Equipamento para medição da saturação de oxigênio."
+}
+
+### Nome 4 - Ventilador pulmonar
+# @name cadastrarVentilador
+POST {{baseUrl}}/nomes-recursos
+Content-Type: application/json
+
+{
+    "tipoId": {{cadastrarTipoEquipamento.response.body.$.data.id}},
+    "nome": "Ventilador pulmonar",
+    "descricao": "Equipamento para suporte ventilatório."
+}
+
+### Nome 5 - Cama hospitalar
+# @name cadastrarCama
+POST {{baseUrl}}/nomes-recursos
+Content-Type: application/json
+
+{
+    "tipoId": {{cadastrarTipoMobiliario.response.body.$.data.id}},
+    "nome": "Cama hospitalar",
+    "descricao": "Cama destinada à acomodação de pacientes."
+}
+
+### Nome 6 - Maca hospitalar
+# @name cadastrarMaca
+POST {{baseUrl}}/nomes-recursos
+Content-Type: application/json
+
+{
+    "tipoId": {{cadastrarTipoMobiliario.response.body.$.data.id}},
+    "nome": "Maca hospitalar",
+    "descricao": "Maca para transporte e movimentação de pacientes."
+}
+
+
+### =====================================================
+### 3. RECURSOS HOSPITALARES
+### =====================================================
+
+### Monitores multiparamétricos (4)
+
+### MED-001
+# @name cadastrarRecurso001
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarMonitor.response.body.$.data.id}},
+    "patrimonio": "MED-001",
+    "descricao": "Monitor multiparamétrico Philips.",
+    "localizacao": "UTI Adulto - Leito 01"
+}
+
+### MED-002
+# @name cadastrarRecurso002
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarMonitor.response.body.$.data.id}},
+    "patrimonio": "MED-002",
+    "descricao": "Monitor multiparamétrico Mindray.",
+    "localizacao": "UTI Adulto - Leito 02"
+}
+
+### MED-003
+# @name cadastrarRecurso003
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarMonitor.response.body.$.data.id}},
+    "patrimonio": "MED-003",
+    "descricao": "Monitor multiparamétrico Philips.",
+    "localizacao": "UTI Pediátrica - Leito 01"
+}
+
+### MED-004
+# @name cadastrarRecurso004
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarMonitor.response.body.$.data.id}},
+    "patrimonio": "MED-004",
+    "descricao": "Monitor multiparamétrico Mindray.",
+    "localizacao": "Pronto Atendimento"
+}
+
+
+### Bombas de infusão (4)
+
+### MED-005
+# @name cadastrarRecurso005
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarBomba.response.body.$.data.id}},
+    "patrimonio": "MED-005",
+    "descricao": "Bomba de infusão volumétrica.",
+    "localizacao": "UTI Adulto - Leito 03"
+}
+
+### MED-006
+# @name cadastrarRecurso006
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarBomba.response.body.$.data.id}},
+    "patrimonio": "MED-006",
+    "descricao": "Bomba de infusão volumétrica.",
+    "localizacao": "UTI Adulto - Leito 04"
+}
+
+### MED-007
+# @name cadastrarRecurso007
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarBomba.response.body.$.data.id}},
+    "patrimonio": "MED-007",
+    "descricao": "Bomba de infusão de seringa.",
+    "localizacao": "Centro Cirúrgico"
+}
+
+### MED-008
+# @name cadastrarRecurso008
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarBomba.response.body.$.data.id}},
+    "patrimonio": "MED-008",
+    "descricao": "Bomba de infusão volumétrica.",
+    "localizacao": "Enfermaria - Ala A"
+}
+
+
+### Oxímetros de pulso (3)
+
+### MED-009
+# @name cadastrarRecurso009
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarOximetro.response.body.$.data.id}},
+    "patrimonio": "MED-009",
+    "descricao": "Oxímetro portátil.",
+    "localizacao": "Pronto Atendimento"
+}
+
+### MED-010
+# @name cadastrarRecurso010
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarOximetro.response.body.$.data.id}},
+    "patrimonio": "MED-010",
+    "descricao": "Oxímetro portátil.",
+    "localizacao": "Enfermaria - Ala B"
+}
+
+### MED-011
+# @name cadastrarRecurso011
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarOximetro.response.body.$.data.id}},
+    "patrimonio": "MED-011",
+    "descricao": "Oxímetro portátil.",
+    "localizacao": "Ambulatório"
+}
+
+
+### Ventiladores pulmonares (3)
+
+### MED-012
+# @name cadastrarRecurso012
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarVentilador.response.body.$.data.id}},
+    "patrimonio": "MED-012",
+    "descricao": "Ventilador pulmonar para suporte invasivo.",
+    "localizacao": "UTI Adulto - Leito 05"
+}
+
+### MED-013
+# @name cadastrarRecurso013
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarVentilador.response.body.$.data.id}},
+    "patrimonio": "MED-013",
+    "descricao": "Ventilador pulmonar para suporte invasivo.",
+    "localizacao": "UTI Pediátrica - Leito 02"
+}
+
+### MED-014
+# @name cadastrarRecurso014
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarVentilador.response.body.$.data.id}},
+    "patrimonio": "MED-014",
+    "descricao": "Ventilador pulmonar para suporte não invasivo.",
+    "localizacao": "Pronto Atendimento"
+}
+
+
+### Camas hospitalares (3)
+
+### MED-015
+# @name cadastrarRecurso015
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarCama.response.body.$.data.id}},
+    "patrimonio": "MED-015",
+    "descricao": "Cama hospitalar elétrica.",
+    "localizacao": "Enfermaria - Ala A"
+}
+
+### MED-016
+# @name cadastrarRecurso016
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarCama.response.body.$.data.id}},
+    "patrimonio": "MED-016",
+    "descricao": "Cama hospitalar manual.",
+    "localizacao": "Enfermaria - Ala B"
+}
+
+### MED-017
+# @name cadastrarRecurso017
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarCama.response.body.$.data.id}},
+    "patrimonio": "MED-017",
+    "descricao": "Cama hospitalar elétrica.",
+    "localizacao": "Enfermaria - Ala C"
+}
+
+
+### Macas hospitalares (3)
+
+### MED-018
+# @name cadastrarRecurso018
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarMaca.response.body.$.data.id}},
+    "patrimonio": "MED-018",
+    "descricao": "Maca hospitalar com grades laterais.",
+    "localizacao": "Pronto Atendimento"
+}
+
+### MED-019
+# @name cadastrarRecurso019
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarMaca.response.body.$.data.id}},
+    "patrimonio": "MED-019",
+    "descricao": "Maca hospitalar para transporte.",
+    "localizacao": "Centro Cirúrgico"
+}
+
+### MED-020
+# @name cadastrarRecurso020
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nomeRecursoId": {{cadastrarMaca.response.body.$.data.id}},
+    "patrimonio": "MED-020",
+    "descricao": "Maca hospitalar com rodas.",
+    "localizacao": "Emergência"
+}
+
+
+### =====================================================
+### 4. CONSULTAS
+### =====================================================
+
+### Listar tipos
+GET {{baseUrl}}/tipos
+
+### Listar nomes de recursos
+GET {{baseUrl}}/nomes-recursos
+
+### Listar recursos hospitalares
+GET {{baseUrl}}/recursos-hospitalares
+
+### Consultar recurso pelo patrimônio
+GET {{baseUrl}}/recursos-hospitalares/patrimonio/MED-001
+
+### Consultar quantidade de nomes do tipo Equipamento médico
+GET {{baseUrl}}/nomes-recursos/{{cadastrarTipoEquipamento.response.body.$.data.id}}/quantidade
+
+### Consultar quantidade de recursos do nome Monitor multiparamétrico
+GET {{baseUrl}}/recursos-hospitalares/{{cadastrarMonitor.response.body.$.data.id}}/quantidade
+
+### Listar tipos
+GET {{baseUrl}}/tipos/1

@@ -1,13 +1,21 @@
 import express from 'express';
 
-const app = express();
+import type { DataSource } from 'typeorm';
 
-app.use(express.json());
+import { criarRecursosHospitalaresModule } from '@/modulos/recursos-hospitalares/recursos-hospitalares.module';
 
-app.get('/', (_req, res) => {
-    res.status(200).json({
-        mensagem: 'API MediRoom funcionando!',
+export function criarApp(dataSource: DataSource) {
+    const app = express();
+
+    app.use(express.json());
+
+    app.get('/', (_req, res) => {
+        res.status(200).json({
+            mensagem: 'API MediRoom funcionando!',
+        });
     });
-});
 
-export { app };
+    app.use('/api', criarRecursosHospitalaresModule(dataSource));
+
+    return app;
+}
