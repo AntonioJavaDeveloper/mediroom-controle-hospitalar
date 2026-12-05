@@ -22,8 +22,7 @@ interface Responsavel {
 
 app.get('/', (_req, res) => {
     res.status(200).json({
-        message: 'MediRoom API funcionando!',
-        status: 'OK',
+        mensagem: 'API MediRoom funcionando!',
     });
 });
 

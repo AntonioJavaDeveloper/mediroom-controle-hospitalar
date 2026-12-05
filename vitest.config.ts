@@ -11,7 +11,7 @@ export default defineConfig({
     },
 
     test: {
-        include: ['backend/tests/**/*.spec.ts'],
+        include: ['backend/testes/**/*.spec.ts'],
         environment: 'node',
 
         // Evita que arquivos de teste disputem o mesmo banco.
