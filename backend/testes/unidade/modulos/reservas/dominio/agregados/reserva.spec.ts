@@ -47,10 +47,10 @@ describe('Reserva', () => {
         it('deve preservar maiúsculas, minúsculas e acentos do procedimento', () => {
             const reserva = Reserva.criar({
                 ...dadosValidos,
-                procedimento: 'Revisão Técnica de Equipamentos',
+                procedimento: 'Revisão Técnica Especial',
             });
 
-            expect(reserva.obterProcedimento()).toBe('Revisão Técnica de Equipamentos');
+            expect(reserva.obterProcedimento()).toBe('Revisão Técnica Especial');
         });
 
         it('deve rejeitar identificador de recurso igual a zero', () => {
@@ -59,7 +59,7 @@ describe('Reserva', () => {
                     ...dadosValidos,
                     recursoId: 0,
                 }),
-            ).toThrow('O identificador do recurso deve ser um inteiro positivo.');
+            ).toThrow('O identificador interno do recurso deve ser um inteiro positivo.');
         });
 
         it('deve rejeitar identificador de recurso negativo', () => {
@@ -68,7 +68,7 @@ describe('Reserva', () => {
                     ...dadosValidos,
                     recursoId: -1,
                 }),
-            ).toThrow('O identificador do recurso deve ser um inteiro positivo.');
+            ).toThrow('O identificador interno do recurso deve ser um inteiro positivo.');
         });
 
         it('deve rejeitar identificador de recurso decimal', () => {
@@ -77,7 +77,7 @@ describe('Reserva', () => {
                     ...dadosValidos,
                     recursoId: 1.5,
                 }),
-            ).toThrow('O identificador do recurso deve ser um inteiro positivo.');
+            ).toThrow('O identificador interno do recurso deve ser um inteiro positivo.');
         });
 
         it('deve rejeitar identificador de responsável igual a zero', () => {
@@ -86,7 +86,7 @@ describe('Reserva', () => {
                     ...dadosValidos,
                     responsavelId: 0,
                 }),
-            ).toThrow('O identificador do responsável deve ser um inteiro positivo.');
+            ).toThrow('O identificador interno do responsável deve ser um inteiro positivo.');
         });
 
         it('deve rejeitar identificador de responsável negativo', () => {
@@ -95,7 +95,7 @@ describe('Reserva', () => {
                     ...dadosValidos,
                     responsavelId: -1,
                 }),
-            ).toThrow('O identificador do responsável deve ser um inteiro positivo.');
+            ).toThrow('O identificador interno do responsável deve ser um inteiro positivo.');
         });
 
         it('deve rejeitar identificador de responsável decimal', () => {
@@ -104,7 +104,7 @@ describe('Reserva', () => {
                     ...dadosValidos,
                     responsavelId: 1.5,
                 }),
-            ).toThrow('O identificador do responsável deve ser um inteiro positivo.');
+            ).toThrow('O identificador interno do responsável deve ser um inteiro positivo.');
         });
 
         it('deve rejeitar procedimento vazio', () => {
@@ -171,7 +171,7 @@ describe('Reserva', () => {
                     ...dadosValidos,
                     dataRetirada: new Date('data inválida'),
                 }),
-            ).toThrow('A data de retirada é inválida.');
+            ).toThrow('A data de retirada da reserva é inválida.');
         });
 
         it('deve armazenar uma cópia da data de retirada', () => {
@@ -269,7 +269,7 @@ describe('Reserva', () => {
                     ...dadosPersistidos,
                     dataRetirada: new Date('data inválida'),
                 }),
-            ).toThrow('A data de retirada é inválida.');
+            ).toThrow('A data de retirada da reserva é inválida.');
         });
 
         it('deve rejeitar data de devolução inválida', () => {
@@ -278,7 +278,7 @@ describe('Reserva', () => {
                     ...dadosPersistidos,
                     dataDevolucao: new Date('data inválida'),
                 }),
-            ).toThrow('A data de devolução é inválida.');
+            ).toThrow('A data de devolução da reserva é inválida.');
         });
 
         it('deve rejeitar devolução anterior à retirada', () => {
@@ -326,7 +326,7 @@ describe('Reserva', () => {
             const reserva = Reserva.criar(dadosValidos);
 
             expect(() => reserva.registrarDevolucao(new Date('data inválida'))).toThrow(
-                'A data de devolução é inválida.',
+                'A data de devolução da reserva é inválida.',
             );
 
             expect(reserva.estaAtiva()).toBe(true);
