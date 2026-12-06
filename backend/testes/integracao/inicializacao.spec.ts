@@ -7,11 +7,11 @@ describe('Inicialização da aplicação', () => {
         vi.restoreAllMocks();
     });
 
-    it('should initialize the database before starting the server', async () => {
+    it('should verify the database connection before starting the server', async () => {
         const ordem: string[] = [];
 
         const bancoDeDados = {
-            initialize: vi.fn(async () => {
+            query: vi.fn(() => {
                 ordem.push('banco');
                 return Promise.resolve();
             }),
@@ -33,16 +33,17 @@ describe('Inicialização da aplicação', () => {
         });
 
         expect(ordem).toEqual(['banco', 'servidor']);
-        expect(bancoDeDados.initialize).toHaveBeenCalledOnce();
+        expect(bancoDeDados.query).toHaveBeenCalledOnce();
+        expect(bancoDeDados.query).toHaveBeenCalledWith('SELECT 1');
         expect(aplicacao.listen).toHaveBeenCalledOnce();
         expect(aplicacao.listen).toHaveBeenCalledWith(3000, expect.any(Function));
     });
 
-    it('should not start the server if database initialization fails', async () => {
+    it('should not start the server if database connection fails', async () => {
         const erro = new Error('Falha na conexão com o banco de dados');
 
         const bancoDeDados = {
-            initialize: vi.fn().mockRejectedValue(erro),
+            query: vi.fn(() => Promise.reject(erro)),
         };
 
         const aplicacao = {
@@ -57,7 +58,8 @@ describe('Inicialização da aplicação', () => {
             }),
         ).rejects.toThrow('Falha na conexão com o banco de dados');
 
-        expect(bancoDeDados.initialize).toHaveBeenCalledOnce();
+        expect(bancoDeDados.query).toHaveBeenCalledOnce();
+        expect(bancoDeDados.query).toHaveBeenCalledWith('SELECT 1');
         expect(aplicacao.listen).not.toHaveBeenCalled();
     });
 });

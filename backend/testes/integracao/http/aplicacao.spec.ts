@@ -1,12 +1,9 @@
-
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
-import { AppDataSource } from '@/banco-de-dados/fonte-de-dados-typeorm';
-
 import { criarApp } from '@/app';
 
-const app = criarApp(AppDataSource);
+const app = criarApp();
 
 describe('Aplicação HTTP', () => {
     describe('GET /', () => {

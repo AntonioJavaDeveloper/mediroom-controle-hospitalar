@@ -1,17 +1,16 @@
 import 'dotenv/config';
 
-import { iniciarAplicacao } from '@/bootstrap';
-
-import { AppDataSource } from '@/banco-de-dados/fonte-de-dados-typeorm';
+import { poolPg } from '@/banco-de-dados/fonte-de-dados-pg';
 
 import { criarApp } from '@/app';
+import { iniciarAplicacao } from '@/bootstrap';
 
 const porta = Number(process.env.PORT ?? 3000);
 
-const app = criarApp(AppDataSource);
+const app = criarApp();
 
 void iniciarAplicacao({
-    bancoDeDados: AppDataSource,
+    bancoDeDados: poolPg,
     aplicacao: app,
     porta,
 }).catch((erro: unknown) => {

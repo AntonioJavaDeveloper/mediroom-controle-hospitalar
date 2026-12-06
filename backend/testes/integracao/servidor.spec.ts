@@ -1,11 +1,8 @@
-
 import { describe, expect, it } from 'vitest';
-
-import { AppDataSource } from '@/banco-de-dados/fonte-de-dados-typeorm';
 
 import { criarApp } from '@/app';
 
-const app = criarApp(AppDataSource);
+const app = criarApp();
 
 describe('Servidor HTTP', () => {
     it('should start listening on an available port and close successfully', async () => {
