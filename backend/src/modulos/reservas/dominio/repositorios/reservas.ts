@@ -7,6 +7,8 @@ export interface Reservas {
 
     buscarPorUuid(uuid: string): Promise<Reserva | null>;
 
+    buscarPorIdInterno(id: number): Promise<Reserva | null>;
+
     existeReservaAtivaParaRecurso(recursoId: number): Promise<boolean>;
 
     listar(): Promise<Reserva[]>;
