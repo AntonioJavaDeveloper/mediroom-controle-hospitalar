@@ -1,19 +1,30 @@
 import { RecursoHospitalarInvalido } from '@/modulos/recursos-hospitalares/dominio/erros/recurso-hospitalar-invalido';
+import { NormalizadorRecursoHospitalar } from '@/modulos/recursos-hospitalares/dominio/normalizadores/normalizador-recurso-hospitalar';
 
 export class CodigoPatrimonio {
-    private constructor(public readonly valor: string) {}
+    private constructor(private readonly valor: string) {}
 
-    public static criar(valor: string): CodigoPatrimonio {
-        const valorNormalizado = valor.trim();
+    static criar(valor: string): CodigoPatrimonio {
+        const patrimonio = NormalizadorRecursoHospitalar.normalizarCodigoPatrimonio(valor);
 
-        if (!valorNormalizado) {
-            throw new RecursoHospitalarInvalido('O código de patrimônio não pode ser vazio.');
+        if (!patrimonio) {
+            throw new RecursoHospitalarInvalido('O código do patrimônio é obrigatório.');
         }
 
-        return new CodigoPatrimonio(valorNormalizado);
+        if (Array.from(patrimonio).length > 20) {
+            throw new RecursoHospitalarInvalido(
+                'O código do patrimônio deve possuir no máximo 20 caracteres.',
+            );
+        }
+
+        return new CodigoPatrimonio(patrimonio);
     }
 
-    public equals(outro: CodigoPatrimonio): boolean {
-        return this.valor.toLowerCase() === outro.valor.toLowerCase();
+    obterValor(): string {
+        return this.valor;
+    }
+
+    equals(outro: CodigoPatrimonio): boolean {
+        return this.valor === outro.valor;
     }
 }

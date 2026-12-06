@@ -1,139 +1,101 @@
-import { RecursoHospitalarInvalido } from '@/modulos/recursos-hospitalares/dominio/erros/recurso-hospitalar-invalido';
-
 import { CodigoPatrimonio } from '@/modulos/recursos-hospitalares/dominio/objetos-de-valor/codigo-patrimonio';
+import { NormalizadorRecursoHospitalar } from '@/modulos/recursos-hospitalares/dominio/normalizadores/normalizador-recurso-hospitalar';
+import { ValidadorRecursoHospitalar } from '@/modulos/recursos-hospitalares/dominio/validadores/validador-recurso-hospitalar';
+import { ValidadorDisponibilidadeRecurso } from '@/modulos/recursos-hospitalares/dominio/validadores/validador-disponibilidade-recurso';
 
-import { DisponibilidadeRecurso } from '@/modulos/recursos-hospitalares/dominio/objetos-de-valor/disponibilidade-recurso';
-
-export interface DadosRecursoHospitalar {
-    nomeRecursoId: number;
-    patrimonio: CodigoPatrimonio;
-    descricao?: string | null;
-    localizacao?: string | null;
+interface DadosCadastraisRecursoHospitalar {
+    nome: string;
+    patrimonio: string;
 }
 
-export interface DadosRecursoHospitalarPersistido extends DadosRecursoHospitalar {
+interface DadosRecursoHospitalar extends DadosCadastraisRecursoHospitalar {
     disponivel: boolean;
 }
 
+interface DadosRecursoHospitalarPersistido extends DadosRecursoHospitalar {
+    id: number;
+    uuid: string;
+}
+
 export class RecursoHospitalar {
-    private _nomeRecursoId: number;
-    private _patrimonio: CodigoPatrimonio;
-    private _disponibilidade: DisponibilidadeRecurso;
-    private _descricao: string | null;
-    private _localizacao: string | null;
-
     private constructor(
-        public readonly id: number | null,
-        nomeRecursoId: number,
-        patrimonio: CodigoPatrimonio,
-        disponibilidade: DisponibilidadeRecurso,
-        descricao: string | null,
-        localizacao: string | null,
-    ) {
-        this._nomeRecursoId = nomeRecursoId;
-        this._patrimonio = patrimonio;
-        this._disponibilidade = disponibilidade;
-        this._descricao = descricao;
-        this._localizacao = localizacao;
+        private readonly id: number | null,
+        private readonly uuid: string | null,
+        private nome: string,
+        private patrimonio: CodigoPatrimonio,
+        private disponivel: boolean,
+    ) {}
+
+    static criar(dados: DadosRecursoHospitalar): RecursoHospitalar {
+        const nome = NormalizadorRecursoHospitalar.normalizarNomeRecurso(dados.nome);
+
+        ValidadorRecursoHospitalar.validarNome(nome);
+        ValidadorRecursoHospitalar.validarDisponibilidade(dados.disponivel);
+
+        const patrimonio = CodigoPatrimonio.criar(dados.patrimonio);
+
+        return new RecursoHospitalar(null, null, nome, patrimonio, dados.disponivel);
     }
 
-    public get nomeRecursoId(): number {
-        return this._nomeRecursoId;
-    }
+    static reconstituir(dados: DadosRecursoHospitalarPersistido): RecursoHospitalar {
+        ValidadorRecursoHospitalar.validarId(dados.id);
+        ValidadorRecursoHospitalar.validarUuid(dados.uuid);
+        ValidadorRecursoHospitalar.validarDisponibilidade(dados.disponivel);
 
-    public get patrimonio(): CodigoPatrimonio {
-        return this._patrimonio;
-    }
+        const nome = NormalizadorRecursoHospitalar.normalizarNomeRecurso(dados.nome);
 
-    public get disponibilidade(): DisponibilidadeRecurso {
-        return this._disponibilidade;
-    }
+        ValidadorRecursoHospitalar.validarNome(nome);
 
-    public get descricao(): string | null {
-        return this._descricao;
-    }
-
-    public get localizacao(): string | null {
-        return this._localizacao;
-    }
-
-    public static criar(dados: DadosRecursoHospitalar): RecursoHospitalar {
-        if (!Number.isInteger(dados.nomeRecursoId) || dados.nomeRecursoId <= 0) {
-            throw new RecursoHospitalarInvalido(
-                'O identificador do nome de recurso deve ser um inteiro positivo.',
-            );
-        }
+        const patrimonio = CodigoPatrimonio.criar(dados.patrimonio);
 
         return new RecursoHospitalar(
-            null,
-            dados.nomeRecursoId,
-            dados.patrimonio,
-            DisponibilidadeRecurso.disponivel(),
-            dados.descricao ?? null,
-            dados.localizacao ?? null,
+            dados.id,
+            dados.uuid.toLowerCase(),
+            nome,
+            patrimonio,
+            dados.disponivel,
         );
     }
 
-    public static reconstituir(
-        id: number,
-        dados: DadosRecursoHospitalarPersistido,
-    ): RecursoHospitalar {
-        if (!Number.isInteger(id) || id <= 0) {
-            throw new RecursoHospitalarInvalido(
-                'O identificador do recurso hospitalar deve ser um inteiro positivo.',
-            );
-        }
+    atualizar(dados: DadosRecursoHospitalar): void {
+        const nome = NormalizadorRecursoHospitalar.normalizarNomeRecurso(dados.nome);
 
-        const recurso = RecursoHospitalar.criar(dados);
+        ValidadorRecursoHospitalar.validarNome(nome);
 
-        const disponibilidade = dados.disponivel
-            ? DisponibilidadeRecurso.disponivel()
-            : DisponibilidadeRecurso.indisponivel();
+        const patrimonio = CodigoPatrimonio.criar(dados.patrimonio);
 
-        return new RecursoHospitalar(
-            id,
-            recurso.nomeRecursoId,
-            recurso.patrimonio,
-            disponibilidade,
-            recurso.descricao,
-            recurso.localizacao,
-        );
+        this.nome = nome;
+        this.patrimonio = patrimonio;
     }
 
-    public atualizar(dados: DadosRecursoHospitalar): void {
-        if (!Number.isInteger(dados.nomeRecursoId) || dados.nomeRecursoId <= 0) {
-            throw new RecursoHospitalarInvalido(
-                'O identificador do nome de recurso deve ser um inteiro positivo.',
-            );
-        }
+    marcarComoIndisponivel(): void {
+        ValidadorDisponibilidadeRecurso.validarIndisponibilidade(this.disponivel);
 
-        this._nomeRecursoId = dados.nomeRecursoId;
-        this._patrimonio = dados.patrimonio;
-        this._descricao = dados.descricao ?? null;
-        this._localizacao = dados.localizacao ?? null;
+        this.disponivel = false;
     }
 
-    public estaDisponivel(): boolean {
-        return this._disponibilidade.disponivel;
+    marcarComoDisponivel(): void {
+        ValidadorDisponibilidadeRecurso.validarDisponibilidade(this.disponivel);
+
+        this.disponivel = true;
+    }
+    estaDisponivel(): boolean {
+        return this.disponivel;
     }
 
-    public marcarComoIndisponivel(): void {
-        if (!this.estaDisponivel()) {
-            throw new RecursoHospitalarInvalido(
-                'Não é possível retirar um recurso hospitalar que já está indisponível.',
-            );
-        }
-
-        this._disponibilidade = DisponibilidadeRecurso.indisponivel();
+    obterId(): number | null {
+        return this.id;
     }
 
-    public marcarComoDisponivel(): void {
-        if (this.estaDisponivel()) {
-            throw new RecursoHospitalarInvalido(
-                'Não é possível devolver um recurso hospitalar que já está disponível.',
-            );
-        }
+    obterUuid(): string | null {
+        return this.uuid;
+    }
 
-        this._disponibilidade = DisponibilidadeRecurso.disponivel();
+    obterNome(): string {
+        return this.nome;
+    }
+
+    obterPatrimonio(): CodigoPatrimonio {
+        return this.patrimonio;
     }
 }

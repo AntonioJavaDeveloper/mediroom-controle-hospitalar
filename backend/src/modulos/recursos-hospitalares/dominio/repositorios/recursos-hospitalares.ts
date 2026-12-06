@@ -1,23 +1,18 @@
 import { RecursoHospitalar } from '@/modulos/recursos-hospitalares/dominio/agregados/recurso-hospitalar';
-
 import { CodigoPatrimonio } from '@/modulos/recursos-hospitalares/dominio/objetos-de-valor/codigo-patrimonio';
 
 export interface RecursosHospitalares {
-    salvar(recursoHospitalar: RecursoHospitalar): Promise<RecursoHospitalar>;
+    salvar(recurso: RecursoHospitalar): Promise<RecursoHospitalar>;
 
-    atualizar(recursoHospitalar: RecursoHospitalar): Promise<RecursoHospitalar | null>;
+    atualizar(recurso: RecursoHospitalar): Promise<RecursoHospitalar | null>;
 
-    excluir(id: number): Promise<boolean>;
+    excluir(uuid: string): Promise<boolean>;
 
-    buscarPorId(id: number): Promise<RecursoHospitalar | null>;
+    buscarPorUuid(uuid: string): Promise<RecursoHospitalar | null>;
+
+    buscarPorPatrimonio(patrimonio: CodigoPatrimonio): Promise<RecursoHospitalar | null>;
 
     existeComPatrimonio(patrimonio: CodigoPatrimonio, ignorarId?: number): Promise<boolean>;
 
     listar(): Promise<RecursoHospitalar[]>;
-
-    existeComNomeRecursoId(nomeRecursoId: number): Promise<boolean>;
-
-    contarPorNomeRecursoId(nomeRecursoId: number): Promise<number>;
-
-    buscarPorPatrimonio(patrimonio: CodigoPatrimonio): Promise<RecursoHospitalar | null>;
 }
