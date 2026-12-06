@@ -8,7 +8,7 @@ export interface RecursosHospitalares {
 
     excluir(uuid: string): Promise<boolean>;
 
-    buscarPorIdInterno(id: number): Promise<RecursoHospitalar | null>;;
+    buscarPorIdInterno(id: number): Promise<RecursoHospitalar | null>;
 
     buscarPorUuid(uuid: string): Promise<RecursoHospitalar | null>;
 
