@@ -30,9 +30,7 @@ export class Reserva {
         ValidadorReserva.validarIdRecurso(dados.recursoId);
         ValidadorReserva.validarIdResponsavel(dados.responsavelId);
 
-        const procedimento = NormalizadorReserva.normalizarProcedimento(
-            dados.procedimento,
-        );
+        const procedimento = NormalizadorReserva.normalizarProcedimento(dados.procedimento);
 
         ValidadorReserva.validarProcedimento(procedimento);
         ValidadorReserva.validarData(dados.dataRetirada, 'data de retirada');
@@ -54,18 +52,13 @@ export class Reserva {
         ValidadorReserva.validarIdRecurso(dados.recursoId);
         ValidadorReserva.validarIdResponsavel(dados.responsavelId);
 
-        const procedimento = NormalizadorReserva.normalizarProcedimento(
-            dados.procedimento,
-        );
+        const procedimento = NormalizadorReserva.normalizarProcedimento(dados.procedimento);
 
         ValidadorReserva.validarProcedimento(procedimento);
         ValidadorReserva.validarData(dados.dataRetirada, 'data de retirada');
 
         if (dados.dataDevolucao !== null) {
-            ValidadorReserva.validarDataDevolucao(
-                dados.dataRetirada,
-                dados.dataDevolucao,
-            );
+            ValidadorReserva.validarDataDevolucao(dados.dataRetirada, dados.dataDevolucao);
         }
 
         return new Reserva(
@@ -75,9 +68,7 @@ export class Reserva {
             dados.responsavelId,
             procedimento,
             new Date(dados.dataRetirada.getTime()),
-            dados.dataDevolucao === null
-                ? null
-                : new Date(dados.dataDevolucao.getTime()),
+            dados.dataDevolucao === null ? null : new Date(dados.dataDevolucao.getTime()),
         );
     }
 
@@ -86,10 +77,7 @@ export class Reserva {
             throw new ReservaInvalida('Esta reserva já foi devolvida.');
         }
 
-        ValidadorReserva.validarDataDevolucao(
-            this.dataRetirada,
-            dataDevolucao,
-        );
+        ValidadorReserva.validarDataDevolucao(this.dataRetirada, dataDevolucao);
 
         this.dataDevolucao = new Date(dataDevolucao.getTime());
     }
@@ -123,8 +111,6 @@ export class Reserva {
     }
 
     obterDataDevolucao(): Date | null {
-        return this.dataDevolucao === null
-            ? null
-            : new Date(this.dataDevolucao.getTime());
+        return this.dataDevolucao === null ? null : new Date(this.dataDevolucao.getTime());
     }
 }

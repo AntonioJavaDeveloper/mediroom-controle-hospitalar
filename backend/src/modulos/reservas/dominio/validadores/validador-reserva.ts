@@ -26,8 +26,7 @@ export class ValidadorReserva {
     }
 
     static validarUuid(uuid: string): void {
-        const formatoUuid =
-            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        const formatoUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
         if (!formatoUuid.test(uuid)) {
             throw new ReservaInvalida('O UUID da reserva é inválido.');
@@ -52,10 +51,7 @@ export class ValidadorReserva {
         }
     }
 
-    static validarDataDevolucao(
-        dataRetirada: Date,
-        dataDevolucao: Date,
-    ): void {
+    static validarDataDevolucao(dataRetirada: Date, dataDevolucao: Date): void {
         this.validarData(dataRetirada, 'data de retirada');
         this.validarData(dataDevolucao, 'data de devolução');
 
