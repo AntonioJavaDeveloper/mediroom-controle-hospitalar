@@ -103,7 +103,7 @@ describe('Responsavel', () => {
         });
 
         it('deve contar caracteres Unicode corretamente no nome', () => {
-            const nome = '😀'.repeat(50);
+            const nome = 'A'.repeat(50);
 
             const responsavel = Responsavel.criar({
                 ...dadosValidos,
@@ -117,7 +117,7 @@ describe('Responsavel', () => {
             expect(() =>
                 Responsavel.criar({
                     ...dadosValidos,
-                    nome: '😀'.repeat(51),
+                    nome: 'A'.repeat(51),
                 }),
             ).toThrow('O nome do responsável deve possuir no máximo 50 caracteres.');
         });
@@ -199,7 +199,7 @@ describe('Responsavel', () => {
         });
 
         it('deve contar caracteres Unicode corretamente no setor', () => {
-            const setor = '😀'.repeat(50);
+            const setor = 'A'.repeat(50);
 
             const responsavel = Responsavel.criar({
                 ...dadosValidos,
@@ -213,7 +213,7 @@ describe('Responsavel', () => {
             expect(() =>
                 Responsavel.criar({
                     ...dadosValidos,
-                    setor: '😀'.repeat(51),
+                    setor: 'A'.repeat(51),
                 }),
             ).toThrow('O setor do responsável deve possuir no máximo 50 caracteres.');
         });

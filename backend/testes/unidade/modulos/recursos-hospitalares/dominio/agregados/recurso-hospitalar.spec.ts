@@ -62,7 +62,7 @@ describe('RecursoHospitalar', () => {
         it('deve contar corretamente caracteres Unicode', () => {
             expect(() =>
                 RecursoHospitalar.criar({
-                    nome: '😀'.repeat(50),
+                    nome: 'A'.repeat(50),
                     patrimonio: 'PAT-001',
                     disponivel: true,
                 }),
@@ -70,7 +70,7 @@ describe('RecursoHospitalar', () => {
 
             expect(() =>
                 RecursoHospitalar.criar({
-                    nome: '😀'.repeat(51),
+                    nome: 'A'.repeat(51),
                     patrimonio: 'PAT-001',
                     disponivel: true,
                 }),

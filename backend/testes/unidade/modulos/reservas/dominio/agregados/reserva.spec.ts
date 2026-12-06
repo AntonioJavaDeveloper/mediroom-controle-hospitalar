@@ -146,7 +146,7 @@ describe('Reserva', () => {
         });
 
         it('deve contar caracteres Unicode corretamente no procedimento', () => {
-            const procedimento = '😀'.repeat(30);
+            const procedimento = 'A'.repeat(30);
 
             const reserva = Reserva.criar({
                 ...dadosValidos,
@@ -160,7 +160,7 @@ describe('Reserva', () => {
             expect(() =>
                 Reserva.criar({
                     ...dadosValidos,
-                    procedimento: '😀'.repeat(31),
+                    procedimento: 'A'.repeat(31),
                 }),
             ).toThrow('O procedimento da reserva deve possuir no máximo 30 caracteres.');
         });

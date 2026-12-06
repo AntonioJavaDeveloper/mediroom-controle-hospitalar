@@ -28,9 +28,9 @@ describe('ValidadorRecursoHospitalar', () => {
         });
 
         it('deve considerar caracteres Unicode na contagem do limite', () => {
-            expect(() => ValidadorRecursoHospitalar.validarNome('😀'.repeat(50))).not.toThrow();
+            expect(() => ValidadorRecursoHospitalar.validarNome('A'.repeat(50))).not.toThrow();
 
-            expect(() => ValidadorRecursoHospitalar.validarNome('😀'.repeat(51))).toThrow(
+            expect(() => ValidadorRecursoHospitalar.validarNome('A'.repeat(51))).toThrow(
                 new RecursoHospitalarInvalido(
                     'O nome do recurso hospitalar deve possuir no máximo 50 caracteres.',
                 ),

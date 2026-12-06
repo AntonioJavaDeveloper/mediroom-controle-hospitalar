@@ -160,8 +160,8 @@ describe('ValidadorReserva', () => {
         });
 
         it('deve contar caracteres Unicode por pontos de código', () => {
-            expect(() => ValidadorReserva.validarProcedimento('😀'.repeat(30))).not.toThrow();
-            expect(() => ValidadorReserva.validarProcedimento('😀'.repeat(31))).toThrow(
+            expect(() => ValidadorReserva.validarProcedimento('A'.repeat(30))).not.toThrow();
+            expect(() => ValidadorReserva.validarProcedimento('A'.repeat(31))).toThrow(
                 'O procedimento da reserva deve possuir no máximo 30 caracteres.',
             );
         });

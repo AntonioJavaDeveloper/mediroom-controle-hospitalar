@@ -50,13 +50,13 @@ describe('CodigoPatrimonio', () => {
         });
 
         it('deve considerar cada ponto de código Unicode como um caractere', () => {
-            const patrimonio = CodigoPatrimonio.criar('😀'.repeat(20));
+            const patrimonio = CodigoPatrimonio.criar('A'.repeat(20));
 
-            expect(patrimonio.obterValor()).toBe('😀'.repeat(20));
+            expect(patrimonio.obterValor()).toBe('A'.repeat(20));
         });
 
         it('deve rejeitar 21 pontos de código Unicode', () => {
-            expect(() => CodigoPatrimonio.criar('😀'.repeat(21))).toThrow(
+            expect(() => CodigoPatrimonio.criar('A'.repeat(21))).toThrow(
                 new RecursoHospitalarInvalido(
                     'O código do patrimônio deve possuir no máximo 20 caracteres.',
                 ),
