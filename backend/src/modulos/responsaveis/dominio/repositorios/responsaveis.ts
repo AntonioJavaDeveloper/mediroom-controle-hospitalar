@@ -1,4 +1,4 @@
-import { Responsavel } from '@/modulos/responsaveis/dominio/agregados/responsavel';
+import type { Responsavel } from '@/modulos/responsaveis/dominio/agregados/responsavel';
 
 export interface Responsaveis {
     salvar(responsavel: Responsavel): Promise<Responsavel>;
