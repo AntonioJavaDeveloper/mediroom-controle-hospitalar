@@ -1,0 +1,354 @@
+import * as api from '../api/api.js';
+import type { Recurso, Reserva } from '../tipos.js';
+import { pegar } from '../util/dom.js';
+import { data, duracao, hora } from '../util/formatar.js';
+import { montarLayout } from '../componentes/layout.js';
+
+const POR_PAGINA = 10;
+
+type Aba = 'ativas' | 'concluidas' | 'todas';
+type Periodo = 'hoje' | 'ultimos-7-dias' | 'todos';
+type Tipo = 'todos' | 'sala' | 'equipamento';
+
+const filtro: { aba: Aba; busca: string; periodo: Periodo; tipo: Tipo } = {
+    aba: 'todas',
+    busca: '',
+    periodo: 'todos',
+    tipo: 'todos',
+};
+
+const corpo = pegar<HTMLTableSectionElement>('#corpo-historico');
+const template = pegar<HTMLTemplateElement>('#tpl-linha');
+const mensagem = pegar('#mensagem-historico');
+const textoPaginacao = pegar('#texto-paginacao');
+const paginacao = pegar<HTMLUListElement>('#paginacao');
+const campoBusca = pegar<HTMLInputElement>('#busca');
+const campoPeriodo = pegar<HTMLSelectElement>('#periodo');
+const campoTipo = pegar<HTMLSelectElement>('#tipo');
+
+const reservas: Reserva[] = [];
+const recursos = new Map<number, Recurso>();
+let paginaAtual = 1;
+
+const abas: { nome: Aba; botao: HTMLButtonElement; contador: HTMLElement }[] = [
+    {
+        nome: 'ativas',
+        botao: pegar<HTMLButtonElement>('#aba-ativas'),
+        contador: pegar('#cont-ativas'),
+    },
+    {
+        nome: 'concluidas',
+        botao: pegar<HTMLButtonElement>('#aba-concluidas'),
+        contador: pegar('#cont-concluidas'),
+    },
+    {
+        nome: 'todas',
+        botao: pegar<HTMLButtonElement>('#aba-todas'),
+        contador: pegar('#cont-todas'),
+    },
+];
+
+function normalizar(texto: string): string {
+    return texto
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase();
+}
+
+function recursoDaReserva(reserva: Reserva): Recurso | undefined {
+    return recursos.get(reserva.recurso_id);
+}
+
+function tipoDoRecurso(reserva: Reserva): Exclude<Tipo, 'todos'> {
+    return recursoDaReserva(reserva)?.patrimonio.startsWith('PAT-SC') ? 'sala' : 'equipamento';
+}
+
+function passaNosFiltros(reserva: Reserva): boolean {
+    const recurso = recursoDaReserva(reserva);
+    const termo = normalizar(filtro.busca.trim());
+
+    if (
+        termo &&
+        !normalizar(
+            [
+                recurso?.nome ?? 'Recurso desconhecido',
+                recurso?.patrimonio ?? '',
+                reserva.responsavel,
+            ].join(' '),
+        ).includes(termo)
+    ) {
+        return false;
+    }
+
+    const retirada = new Date(reserva.data_retirada);
+    if (filtro.periodo === 'hoje') {
+        const inicioHoje = new Date();
+        inicioHoje.setHours(0, 0, 0, 0);
+        if (retirada < inicioHoje) return false;
+    } else if (filtro.periodo === 'ultimos-7-dias') {
+        const limite = Date.now() - 7 * 24 * 60 * 60 * 1000;
+        if (retirada.getTime() < limite) return false;
+    }
+
+    return filtro.tipo === 'todos' || tipoDoRecurso(reserva) === filtro.tipo;
+}
+
+function definirTextoData(celula: HTMLElement, iso: string | null): void {
+    const dataEl = pegar<HTMLElement>('[data-data]', celula);
+    const horaEl = pegar<HTMLElement>('[data-hora]', celula);
+    if (iso) {
+        dataEl.textContent = data(iso);
+        horaEl.textContent = hora(iso);
+    } else {
+        const badge = document.createElement('span');
+        badge.className = 'mr-badge-uso';
+        badge.textContent = 'Em uso';
+        dataEl.replaceChildren(badge);
+        horaEl.textContent = '';
+    }
+}
+
+function desenharLinha(reserva: Reserva): HTMLTableRowElement {
+    const linha = template.content.firstElementChild?.cloneNode(true);
+    if (!(linha instanceof HTMLTableRowElement)) {
+        throw new Error('O template da linha do histórico está vazio.');
+    }
+
+    const recurso = recursoDaReserva(reserva);
+    const tipo = tipoDoRecurso(reserva);
+    const icone = pegar<HTMLElement>('.mr-icone-recurso', linha);
+    icone.firstElementChild?.classList.add(
+        'bi',
+        tipo === 'sala' ? 'bi-building' : 'bi-heart-pulse',
+    );
+    pegar('[data-recurso-nome]', linha).textContent = recurso?.nome ?? 'Recurso desconhecido';
+    pegar('[data-recurso-patrimonio]', linha).textContent =
+        recurso?.patrimonio ?? 'Patrimônio não informado';
+    pegar('[data-responsavel]', linha).textContent = reserva.responsavel;
+    pegar('[data-equipe]', linha).textContent = reserva.setor;
+    pegar('[data-procedimento]', linha).textContent = reserva.procedimento || '—';
+    definirTextoData(pegar('[data-retirada]', linha), reserva.data_retirada);
+    definirTextoData(pegar('[data-devolucao]', linha), reserva.data_devolucao);
+    pegar('[data-duracao]', linha).textContent = duracao(
+        reserva.data_retirada,
+        reserva.data_devolucao,
+    );
+
+    const celulaAcao = pegar('[data-acao]', linha);
+    if (reserva.data_devolucao === null) {
+        const devolver = document.createElement('a');
+        devolver.className = 'btn btn-sm btn-outline-secondary mt-2';
+        devolver.href = 'index.html';
+        devolver.textContent = 'Devolver';
+        celulaAcao.append(devolver);
+    } else {
+        celulaAcao.textContent = '—';
+    }
+
+    return linha;
+}
+
+function desenharPaginacao(total: number): void {
+    paginacao.replaceChildren();
+    const totalPaginas = Math.ceil(total / POR_PAGINA);
+    if (totalPaginas < 2) return;
+
+    const adicionarBotao = (
+        rotulo: string,
+        destino: number,
+        desabilitado: boolean,
+        ariaLabel: string,
+    ) => {
+        const item = document.createElement('li');
+        item.className = `page-item${desabilitado ? ' disabled' : ''}`;
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'page-link';
+        botao.textContent = rotulo;
+        botao.setAttribute('aria-label', ariaLabel);
+        botao.disabled = desabilitado;
+        botao.addEventListener('click', () => {
+            paginaAtual = destino;
+            desenhar();
+        });
+        item.append(botao);
+        paginacao.append(item);
+    };
+
+    adicionarBotao('‹', paginaAtual - 1, paginaAtual === 1, 'Página anterior');
+    for (let numero = 1; numero <= totalPaginas; numero++) {
+        const item = document.createElement('li');
+        item.className = `page-item${numero === paginaAtual ? ' active' : ''}`;
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'page-link';
+        botao.textContent = String(numero);
+        botao.setAttribute('aria-label', `Página ${numero}`);
+        if (numero === paginaAtual) botao.setAttribute('aria-current', 'page');
+        botao.addEventListener('click', () => {
+            paginaAtual = numero;
+            desenhar();
+        });
+        item.append(botao);
+        paginacao.append(item);
+    }
+    adicionarBotao('›', paginaAtual + 1, paginaAtual === totalPaginas, 'Próxima página');
+}
+
+function desenhar(): void {
+    const baseFiltrada = reservas.filter(passaNosFiltros);
+    const ativas = baseFiltrada.filter((reserva) => reserva.data_devolucao === null);
+    const concluidas = baseFiltrada.filter((reserva) => reserva.data_devolucao !== null);
+    const contagens: Record<Aba, number> = {
+        ativas: ativas.length,
+        concluidas: concluidas.length,
+        todas: baseFiltrada.length,
+    };
+
+    for (const aba of abas) {
+        aba.contador.textContent = String(contagens[aba.nome]);
+        const selecionada = aba.nome === filtro.aba;
+        aba.botao.setAttribute('aria-pressed', String(selecionada));
+        aba.botao.classList.toggle('ativa', selecionada);
+    }
+
+    const lista =
+        filtro.aba === 'ativas' ? ativas : filtro.aba === 'concluidas' ? concluidas : baseFiltrada;
+    const totalPaginas = Math.ceil(lista.length / POR_PAGINA);
+    paginaAtual = Math.min(paginaAtual, Math.max(totalPaginas, 1));
+    const inicio = (paginaAtual - 1) * POR_PAGINA;
+    const itensDaPagina = lista.slice(inicio, inicio + POR_PAGINA);
+
+    corpo.replaceChildren(...itensDaPagina.map(desenharLinha));
+    mensagem.textContent = lista.length === 0 ? 'Nenhuma movimentação encontrada.' : '';
+    mensagem.classList.toggle('text-secondary', lista.length === 0);
+
+    const de = lista.length === 0 ? 0 : inicio + 1;
+    const ate = Math.min(inicio + POR_PAGINA, lista.length);
+    textoPaginacao.textContent = `Mostrando ${de}–${ate} de ${lista.length} movimentações`;
+    desenharPaginacao(lista.length);
+}
+
+function escaparCsv(valor: string): string {
+    return `"${valor.replaceAll('"', '""')}"`;
+}
+
+function dataParaNome(): string {
+    const hoje = new Date();
+    const ano = hoje.getFullYear();
+    const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoje.getDate()).padStart(2, '0');
+    return `${ano}-${mes}-${dia}`;
+}
+
+function exportarCsv(): void {
+    const lista = reservas
+        .filter(passaNosFiltros)
+        .filter(
+            (reserva) =>
+                filtro.aba === 'todas' ||
+                (filtro.aba === 'ativas' && reserva.data_devolucao === null) ||
+                (filtro.aba === 'concluidas' && reserva.data_devolucao !== null),
+        );
+    const linhas = [
+        [
+            'Recurso',
+            'Patrimônio',
+            'Responsável',
+            'Equipe',
+            'Procedimento',
+            'Retirada',
+            'Devolução',
+            'Duração',
+        ],
+        ...lista.map((reserva) => {
+            const recurso = recursoDaReserva(reserva);
+            return [
+                recurso?.nome ?? 'Recurso desconhecido',
+                recurso?.patrimonio ?? '',
+                reserva.responsavel,
+                reserva.setor,
+                reserva.procedimento,
+                `${data(reserva.data_retirada)} ${hora(reserva.data_retirada)}`,
+                reserva.data_devolucao
+                    ? `${data(reserva.data_devolucao)} ${hora(reserva.data_devolucao)}`
+                    : 'Em uso',
+                duracao(reserva.data_retirada, reserva.data_devolucao),
+            ];
+        }),
+    ];
+    const csv = linhas.map((linha) => linha.map(escaparCsv).join(';')).join('\r\n');
+    const arquivo = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(arquivo);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `movimentacoes-${dataParaNome()}.csv`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+function ligarEventos(): void {
+    for (const aba of abas) {
+        aba.botao.addEventListener('click', () => {
+            filtro.aba = aba.nome;
+            paginaAtual = 1;
+            desenhar();
+        });
+    }
+
+    campoBusca.addEventListener('input', () => {
+        filtro.busca = campoBusca.value;
+        paginaAtual = 1;
+        desenhar();
+    });
+    campoPeriodo.addEventListener('change', () => {
+        filtro.periodo = campoPeriodo.value as Periodo;
+        paginaAtual = 1;
+        desenhar();
+    });
+    campoTipo.addEventListener('change', () => {
+        filtro.tipo = campoTipo.value as Tipo;
+        paginaAtual = 1;
+        desenhar();
+    });
+    pegar('#form-filtros').addEventListener('submit', (evento) => evento.preventDefault());
+    pegar<HTMLButtonElement>('#btn-limpar').addEventListener('click', () => {
+        filtro.aba = 'todas';
+        filtro.busca = '';
+        filtro.periodo = 'todos';
+        filtro.tipo = 'todos';
+        campoBusca.value = '';
+        campoPeriodo.value = 'todos';
+        campoTipo.value = 'todos';
+        paginaAtual = 1;
+        desenhar();
+    });
+    pegar<HTMLButtonElement>('#btn-exportar').addEventListener('click', exportarCsv);
+}
+
+async function carregar(): Promise<void> {
+    mensagem.textContent = 'Carregando movimentações...';
+    try {
+        const [listaReservas, listaRecursos] = await Promise.all([
+            api.listarReservas(),
+            api.listarRecursos(),
+        ]);
+        reservas.push(
+            ...listaReservas.sort(
+                (a, b) => new Date(b.data_retirada).getTime() - new Date(a.data_retirada).getTime(),
+            ),
+        );
+        for (const recurso of listaRecursos) recursos.set(recurso.id, recurso);
+        desenhar();
+    } catch (erro) {
+        const detalhe = erro instanceof Error ? erro.message : 'Erro inesperado.';
+        mensagem.textContent = `Não foi possível carregar o histórico. ${detalhe}`;
+        mensagem.setAttribute('role', 'alert');
+        mensagem.classList.add('mr-alerta-erro');
+        console.error('Erro ao carregar histórico de movimentações:', erro);
+    }
+}
+
+montarLayout('historico');
+ligarEventos();
+void carregar();

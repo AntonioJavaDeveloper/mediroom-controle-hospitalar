@@ -44,6 +44,96 @@
   padding: 1rem;
 }
 
+/* Histórico de movimentações */
+.mr-abas {
+  display: flex;
+  gap: 1.5rem;
+  border-bottom: 1px solid var(--mr-linha);
+}
+.mr-aba {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: -1px;
+  padding: 0.25rem 0 0.8rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--mr-tinta-2);
+  font: inherit;
+  font-weight: 700;
+}
+.mr-aba.ativa {
+  border-bottom-color: var(--mr-vermelho);
+  color: var(--mr-vermelho-texto);
+}
+.mr-contador-aba {
+  min-width: 1.5rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--mr-fundo-2);
+  color: var(--mr-tinta-2);
+  font-size: 0.8rem;
+  text-align: center;
+}
+.mr-busca-filtro { position: relative; }
+.mr-busca-filtro .bi-search {
+  position: absolute;
+  top: 50%;
+  left: 0.9rem;
+  transform: translateY(-50%);
+  color: var(--mr-tinta-3);
+}
+.mr-busca-filtro input { padding-left: 2.5rem; }
+.mr-historico .table { min-width: 1050px; }
+.mr-historico .table thead th {
+  padding: 0.85rem 1rem;
+  background: var(--mr-fundo);
+  color: var(--mr-tinta-2);
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.mr-historico .table tbody td {
+  padding: 0.9rem 1rem;
+  border-color: var(--mr-linha);
+  font-size: 0.9rem;
+  vertical-align: middle;
+}
+.mr-historico .table td strong,
+.mr-historico .table td small { display: block; }
+.mr-historico .table td small {
+  margin-top: 0.15rem;
+  color: var(--mr-tinta-3);
+  font-size: 0.8rem;
+}
+.mr-recurso-linha {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 190px;
+}
+.mr-icone-recurso {
+  display: inline-flex;
+  flex: 0 0 2.25rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.55rem;
+  background: var(--mr-vermelho-suave);
+  color: var(--mr-vermelho-texto);
+  font-size: 1rem;
+}
+.mr-historico [data-acao] { min-width: 100px; }
+.mr-historico #texto-paginacao { color: var(--mr-tinta-2); font-size: 0.9rem; }
+.mr-historico .page-link { color: var(--mr-tinta-2); }
+.mr-historico .page-item.active .page-link {
+  border-color: var(--mr-vermelho);
+  background: var(--mr-vermelho);
+  color: #fff;
+}
+
 /* Layout: menu à esquerda, barra no topo, conteúdo */
 .mr-app {
   display: grid;
