@@ -1,5 +1,6 @@
 import express from 'express';
 import pool from './banco-de-dados/data-source.pg';
+import { MovimentacaoReserva, RecursoHospitalar } from './classes';
 
 const app = express();
 
@@ -19,6 +20,15 @@ interface Responsavel {
     setor: string;
 }
 
+interface Reservas {
+    id: number;
+    recurso_id: number;
+    responsavel_id: number;
+    procedimento: string;
+    data_retirada: Date;
+    data_devolucao: Date | null;
+}
+
 app.get('/', (_req, res) => {
     res.status(200).json({
         mensagem: 'API MediRoom funcionando!',
@@ -30,7 +40,7 @@ app.get('/', (_req, res) => {
 //Endpoint para listar os campos a tabela recursos_hospitalares
 
 app.get('/api/recursos', async (req, res): Promise<void> => {
-    const resposta = await pool.query<Recursos_Hospitalares>(
+    const resposta = await pool.query<Recursos_Hospitalares[]>(
         'SELECT * FROM recursos_hospitalares ORDER BY id ASC',
     );
 
@@ -261,16 +271,16 @@ app.get('/api/responsavel/listar', async (req, res): Promise<void> => {
     res.status(200).json(resposta.rows);
 });
 
-// Enedpoint para cadastrar um novo responsável
+// Endpoint para cadastrar um novo responsável
 
 app.post('/api/responsavel/criar', async (req, res): Promise<void> => {
     try {
         const { nome, credenciais, setor } = req.body as Omit<Responsavel, 'id'>;
 
         if (
-            (nome !== undefined && nome.trim().length < 1) ||
-            (nome !== undefined && credenciais.trim().length < 1) ||
-            (setor !== undefined && setor.trim().length < 1)
+            (nome !== undefined && nome.toString().trim().length < 1) ||
+            (nome !== undefined && credenciais.toString().trim().length < 1) ||
+            (setor !== undefined && setor.toString().trim().length < 1)
         ) {
             res.status(400).json({ message: 'Os campos informados não podem estar vazios' });
             return;
@@ -322,6 +332,353 @@ app.post('/api/responsavel/criar', async (req, res): Promise<void> => {
         res.status(500).json({
             Erro: 'Erro ao cadastrar responsavel',
         });
+    }
+});
+
+//Endpoints da tabela reservas
+
+// Endpoint para listar reservas
+
+app.get('/api/reservas/listar', async (req, res): Promise<void> => {
+    const resposta = await pool.query<Reservas[]>(`SELECT * FROM reservas ORDER BY (id) ASC`);
+
+    res.status(200).json(resposta.rows);
+});
+
+// Endpoint para criar reservas (check-out) (iremos atualizar a coluna disponivel da tabela Recursos_Hospitalares)
+
+app.post('/api/reservas/checkout', async (req, res): Promise<void> => {
+    const { recurso_id, responsavel_id, procedimento } = req.body as Omit<
+        Reservas,
+        'id' | 'data_retirada' | 'data_devolucao'
+    >;
+
+    const cliente = await pool.connect();
+
+    try {
+        if (
+            (recurso_id !== undefined && recurso_id.toString().trim().length < 1) ||
+            (responsavel_id !== undefined && responsavel_id.toString().trim().length < 1) ||
+            (procedimento !== undefined && procedimento.toString().trim().length < 1)
+        ) {
+            res.status(400).json({ message: 'Os campos informados não podem estar vazios' });
+            return;
+        }
+
+        if (
+            (recurso_id && (!Number.isInteger(recurso_id) || Number(recurso_id) < 1)) ||
+            (responsavel_id && (!Number.isInteger(responsavel_id) || Number(responsavel_id) < 1))
+        ) {
+            res.status(400).json({
+                message:
+                    'Os campos recurso_id e responsavel_id pecisam ser valores numericos inteiros e maiores que zero',
+            });
+            return;
+        }
+
+        if (!recurso_id || !responsavel_id || !procedimento) {
+            res.status(400).json({
+                message: 'Os campos recurso_id, responsavel_id e procedimento são obrigatorios',
+            });
+
+            return;
+        }
+
+        if (
+            typeof recurso_id !== 'number' ||
+            typeof responsavel_id !== 'number' ||
+            typeof procedimento !== 'string'
+        ) {
+            res.status(400).json({ message: 'Dados inválidos' });
+            return;
+        }
+
+        const buscaResponsavel = await pool.query<Responsavel>(
+            `SELECT * FROM responsavel WHERE id = $1`,
+            [Number(responsavel_id)],
+        );
+
+        const responsavelEncontrado = buscaResponsavel.rows[0];
+
+        if (!responsavelEncontrado) {
+            res.status(404).json({ message: `O responsável informado não foi encontrado.` });
+
+            return;
+        }
+
+        /*bloquear recurso usando o FOR UPDATE pra que não ocorra uma "corrida" pelo recurso entre multiplos usuarios */
+
+        await cliente.query('BEGIN');
+
+        const buscaRecursoHospitalar = await cliente.query<Recursos_Hospitalares>(
+            `SELECT * FROM recursos_hospitalares WHERE id = $1`,
+            [Number(recurso_id)],
+        );
+
+        const recursoEncontrado = buscaRecursoHospitalar.rows[0];
+
+        if (!recursoEncontrado) {
+            await cliente.query('ROLLBACK');
+
+            res.status(404).json({ message: `O recurso informado não foi encontrado.` });
+
+            return;
+        }
+
+        const recurso = new RecursoHospitalar(
+            recursoEncontrado.id,
+            recursoEncontrado.nome,
+            recursoEncontrado.patrimonio,
+            recursoEncontrado.disponivel,
+        );
+
+        if (recurso.verificarDisponibilidade() === false) {
+            await cliente.query('ROLLBACK');
+
+            res.status(409).json({
+                mensagem: `O recurso infomado se encontra com o responsável abaixo:`,
+                responsavel: responsavelEncontrado
+            });
+
+            return;
+        }
+        //atualizar a disponibilidade em memoria e no banco de dados.
+
+        recurso.reservar();
+
+        await cliente.query(
+            `UPDATE recursos_hospitalares
+             SET disponivel = $1
+             WHERE id = $2`,
+            [recurso.verificarDisponibilidade(), recurso.id],
+        );
+
+        //inserir a movimentação
+
+        const criarReserva = await cliente.query<Reservas>(
+            `INSERT INTO Reservas (recurso_id, responsavel_id, procedimento, data_retirada) VALUES ($1, $2, $3, NOW()) RETURNING *`,
+            [recurso_id, responsavel_id, procedimento],
+        );
+
+        if (criarReserva.rowCount === 0) {
+            res.status(400).json({ message: `Não foi possivel criar a reserva` });
+
+            await cliente.query('ROLLBACK');
+            return;
+        }
+
+        await cliente.query('COMMIT');
+
+        const novaReserva = {
+            id: criarReserva.rows[0]?.id,
+            nome: recurso.nome,
+            responsavel: buscaResponsavel.rows[0]?.nome,
+            credenciais: buscaResponsavel.rows[0]?.credenciais,
+            setor: buscaResponsavel.rows[0]?.setor,
+            procedimento: criarReserva.rows[0]?.procedimento,
+            dataRetirada: criarReserva.rows[0]?.data_retirada,
+            dataDevolucao: criarReserva.rows[0]?.data_devolucao,
+        };
+
+        res.status(201).json({ message: `Reserva criada com sucesso`, reserva: novaReserva });
+    } catch (error: unknown) {
+        await cliente.query('ROLLBACK');
+        if (error instanceof Error) {
+            if (error.message === `O recurso informado não está disponível para retirada`) {
+                res.status(409).json({ Erro: error.message });
+                return;
+            }
+        } else {
+            console.error({ Erro: 'Erro desconhecido', error });
+        }
+
+        res.status(500).json({
+            Erro: 'Erro ao criar uma reserva o recurso hospitalar informado',
+        });
+    } finally {
+        cliente.release();
+    }
+});
+
+// Endpoint para atualizar reservas (devoluções) na tabela reservas (check-in) (iremos atualizar a coluna disponivel da tabela Recursos_Hospitalares)
+
+app.patch('/api/reservas/:id/checkin', async (req, res) => {
+    const reservaId = Number(req.params.id);
+
+    const cliente = await pool.connect();
+
+    try {
+        if (!Number.isInteger(reservaId) || Number(reservaId) <= 0) {
+            res.status(400).json({
+                message:
+                    'O campo reservaId precisa ser um valor numerico, inteiro e maior que zero',
+            });
+            return;
+        }
+
+        if (!reservaId) {
+            res.status(400).json({
+                message: 'Informe o campo reservaId',
+            });
+
+            return;
+        }
+
+        if (typeof reservaId !== 'number') {
+            res.status(400).json({ message: 'Dados inválidos' });
+            return;
+        }
+
+        await cliente.query('BEGIN');
+
+        /*bloquear a reserva usando o FOR UPDATE pra que multiplos usuarios não aterem o registro ao mesmo tempo */
+
+        const reservaBloqueada = await cliente.query<Reservas>(
+            `SELECT * FROM reservas
+             WHERE id = $1
+             FOR UPDATE`,
+            [reservaId],
+        );
+
+        if (reservaBloqueada.rows.length === 0) {
+            await cliente.query('ROLLBACK');
+
+            res.status(404).json({
+                message: 'Reserva não encontrada',
+            });
+            return;
+        }
+
+        const dadosReserva = reservaBloqueada.rows[0];
+
+        if (!dadosReserva) {
+            res.status(404).json({
+                message: 'Reserva não encontrada',
+            });
+            return;
+        }
+
+        if (dadosReserva.data_devolucao !== null) {
+            await cliente.query('ROLLBACK');
+
+            res.status(409).json({
+                message: 'A reserva informada já foi encerrada',
+            });
+
+            return;
+        }
+
+        //Bloqueio do recurso
+
+        const buscaRecurso = await cliente.query<Recursos_Hospitalares>(
+            `SELECT * FROM recursos_hospitalares
+             WHERE id = $1
+             FOR UPDATE`,
+            [dadosReserva.recurso_id],
+        );
+
+        if (buscaRecurso.rowCount === 0) {
+            await cliente.query('ROLLBACK');
+            res.status(404).json({ message: 'Não foi encontrado o recurso vinculado a reserva' });
+            return;
+        }
+
+        const dadosRecurso = buscaRecurso.rows[0];
+
+        if (!dadosRecurso) {
+            await cliente.query('ROLLBACK');
+
+            res.status(404).json({ message: `O recurso informado não foi encontrado.` });
+
+            return;
+        }
+
+        //instanciando as classe RecursoHospitalar, MovimentacãoReserva e chamndo seus seus métodos
+
+        const novoRecurso = new RecursoHospitalar(
+            dadosRecurso.id,
+            dadosRecurso.nome,
+            dadosRecurso.patrimonio,
+            dadosRecurso.disponivel,
+        );
+
+        if (!dadosReserva) {
+            await cliente.query('ROLLBACK');
+
+            res.status(404).json({ message: `O recurso informado não foi encontrado.` });
+
+            return;
+        }
+
+        const novaMovimentacao = new MovimentacaoReserva(
+            dadosReserva.id,
+            dadosReserva.recurso_id,
+            dadosReserva.responsavel_id,
+            dadosReserva.procedimento,
+            dadosReserva.data_retirada,
+            dadosReserva.data_devolucao,
+        );
+
+        novaMovimentacao.devolverRecurso();
+        novoRecurso.liberarReserva();
+
+        //atualização do campo data_devolucao na tabela reservas e no campo disponibilidade para o recurso vinculado na tabela recursos_hospitalares
+
+        await cliente.query(`UPDATE reservas SET data_devolucao=$1 WHERE id=$2`, [
+            novaMovimentacao.verificarDataDevolucao(),
+            novaMovimentacao.id,
+        ]);
+
+        await cliente.query(`UPDATE recursos_hospitalares SET disponivel=$1 WHERE id=$2`, [
+            novoRecurso.verificarDisponibilidade(),
+            novoRecurso.id,
+        ]);
+
+        const buscaResponsavel = await cliente.query<Responsavel>(
+            'SELECT * FROM responsavel WHERE id=$1',
+            [dadosReserva.responsavel_id],
+        );
+
+        if (!buscaResponsavel.rows[0]) {
+            await cliente.query('ROLLBACK');
+            res.status(404).json({
+                message: 'Não foi encontrado o responsável da reserva informada',
+            });
+            return;
+        }
+
+        await cliente.query('COMMIT');
+
+        res.status(200).json({
+            message: 'Devolução realizada com sucesso',
+            reserva: {
+                id: novaMovimentacao.id,
+                responsavelId: buscaResponsavel.rows[0].id,
+                responsavel: buscaResponsavel.rows[0].nome,
+                credenciais: buscaResponsavel.rows[0].credenciais,
+                setor: buscaResponsavel.rows[0].setor,
+                dataDevolucao: novaMovimentacao.verificarDataDevolucao(),
+            },
+        });
+    } catch (error: unknown) {
+        await cliente.query('ROLLBACK');
+        if (error instanceof Error) {
+            if (error.message === `O recurso informado já foi devolvido anteriormente`) {
+                res.status(409).json({ Erro: error.message });
+                return;
+            } else if (error.message === `O recurso informado já está disponível para retirada`) {
+                res.status(409).json({ Erro: error.message });
+                return;
+            }
+        } else {
+            console.error({ Erro: 'Erro desconhecido', error });
+        }
+
+        res.status(500).json({
+            Erro: 'Erro ao devolver o recurso hospitalar informado',
+        });
+    } finally {
+        cliente.release();
     }
 });
 
