@@ -6,12 +6,6 @@ export class ExcluirRecursoHospitalar {
     constructor(private readonly repositorio: RecursosHospitalares) {}
 
     async executar(dados: ExcluirRecursoHospitalarDados): Promise<void> {
-        const recurso = await this.repositorio.buscarPorUuid(dados.uuid);
-
-        if (!recurso) {
-            throw new RecursoHospitalarNaoEncontrado(dados.uuid);
-        }
-
         const excluido = await this.repositorio.excluir(dados.uuid);
 
         if (!excluido) {
