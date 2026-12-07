@@ -432,8 +432,17 @@ app.post('/api/reservas/checkout', async (req, res): Promise<void> => {
             recursoEncontrado.disponivel,
         );
 
+
+        //  const recursoEmprestado = await cliente.query("SELECT * FROM reserva WHERE recurso_id=$1", [recurso_id])
+
+        //  const oi =recursoEmprestado.rows?[0].
+
+        // const responsavelRecurso = await cliente.query("SELECT * FROM responsavel WHERE id=$1", [recursoEmprestado.rows[0]])
+
+
         if (recurso.verificarDisponibilidade() === false) {
             await cliente.query('ROLLBACK');
+
 
             res.status(409).json({
                 mensagem: `O recurso infomado se encontra com o responsável abaixo:`,
