@@ -1,5 +1,5 @@
-import { RecursoHospitalar } from '@/modulos/recursos-hospitalares/dominio/agregados/recurso-hospitalar';
-import { CodigoPatrimonio } from '@/modulos/recursos-hospitalares/dominio/objetos-de-valor/codigo-patrimonio';
+import type { RecursoHospitalar } from '@/modulos/recursos-hospitalares/dominio/agregados/recurso-hospitalar';
+import type { CodigoPatrimonio } from '@/modulos/recursos-hospitalares/dominio/objetos-de-valor/codigo-patrimonio';
 
 export interface RecursosHospitalares {
     salvar(recurso: RecursoHospitalar): Promise<RecursoHospitalar>;
@@ -10,7 +10,11 @@ export interface RecursosHospitalares {
 
     buscarPorIdInterno(id: number): Promise<RecursoHospitalar | null>;
 
+    buscarPorIdInternoParaAtualizacao(id: number): Promise<RecursoHospitalar | null>;
+
     buscarPorUuid(uuid: string): Promise<RecursoHospitalar | null>;
+
+    buscarPorUuidParaAtualizacao(uuid: string): Promise<RecursoHospitalar | null>;
 
     buscarPorPatrimonio(patrimonio: CodigoPatrimonio): Promise<RecursoHospitalar | null>;
 
