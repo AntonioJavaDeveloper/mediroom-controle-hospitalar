@@ -1,25 +1,29 @@
 import { RecursoHospitalarNaoEncontrado } from '@/modulos/recursos-hospitalares/dominio/erros/recurso-hospitalar-nao-encontrado';
+import type { TransacoesRecursosHospitalares } from '@/modulos/recursos-hospitalares/aplicacao/contratos/transacoes-recursos-hospitalares';
 import type { RecursoHospitalar } from '@/modulos/recursos-hospitalares/dominio/agregados/recurso-hospitalar';
-import type { RecursosHospitalares } from '@/modulos/recursos-hospitalares/dominio/repositorios/recursos-hospitalares';
 
 export class MarcarRecursoComoDisponivel {
-    constructor(private readonly repositorio: RecursosHospitalares) {}
+    constructor(private readonly transacoes: TransacoesRecursosHospitalares) {}
 
     async executar(uuid: string): Promise<RecursoHospitalar> {
-        const recurso = await this.repositorio.buscarPorUuid(uuid);
+        return this.transacoes.executar(async (unidadeDeTrabalho) => {
+            const repositorio = unidadeDeTrabalho.recursosHospitalares;
 
-        if (!recurso) {
-            throw new RecursoHospitalarNaoEncontrado(uuid);
-        }
+            const recurso = await repositorio.buscarPorUuidParaAtualizacao(uuid);
 
-        recurso.marcarComoDisponivel();
+            if (!recurso) {
+                throw new RecursoHospitalarNaoEncontrado(uuid);
+            }
 
-        const recursoAtualizado = await this.repositorio.atualizar(recurso);
+            recurso.marcarComoDisponivel();
 
-        if (!recursoAtualizado) {
-            throw new RecursoHospitalarNaoEncontrado(uuid);
-        }
+            const recursoAtualizado = await repositorio.atualizar(recurso);
 
-        return recursoAtualizado;
+            if (recursoAtualizado === null) {
+                throw new RecursoHospitalarNaoEncontrado(uuid);
+            }
+
+            return recursoAtualizado;
+        });
     }
 }

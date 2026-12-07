@@ -1,46 +1,50 @@
 import { RecursoHospitalarNaoEncontrado } from '@/modulos/recursos-hospitalares/dominio/erros/recurso-hospitalar-nao-encontrado';
 import { RecursoHospitalarJaExiste } from '@/modulos/recursos-hospitalares/dominio/erros/recurso-hospitalar-ja-existe';
 import { CodigoPatrimonio } from '@/modulos/recursos-hospitalares/dominio/objetos-de-valor/codigo-patrimonio';
-import type { RecursosHospitalares } from '@/modulos/recursos-hospitalares/dominio/repositorios/recursos-hospitalares';
+import type { TransacoesRecursosHospitalares } from '@/modulos/recursos-hospitalares/aplicacao/contratos/transacoes-recursos-hospitalares';
 import type { AtualizarRecursoHospitalarDados } from '@/modulos/recursos-hospitalares/aplicacao/dtos/atualizar-recurso-hospitalar-dados';
 import type { RecursoHospitalar } from '@/modulos/recursos-hospitalares/dominio/agregados/recurso-hospitalar';
 
 export class AtualizarRecursoHospitalar {
-    constructor(private readonly repositorio: RecursosHospitalares) {}
+    constructor(private readonly transacoes: TransacoesRecursosHospitalares) {}
 
     async executar(dados: AtualizarRecursoHospitalarDados): Promise<RecursoHospitalar> {
-        const recurso = await this.repositorio.buscarPorUuid(dados.uuid);
+        return this.transacoes.executar(async (unidadeDeTrabalho) => {
+            const repositorio = unidadeDeTrabalho.recursosHospitalares;
 
-        if (!recurso) {
-            throw new RecursoHospitalarNaoEncontrado(dados.uuid);
-        }
+            const recurso = await repositorio.buscarPorUuidParaAtualizacao(dados.uuid);
 
-        const id = recurso.obterId();
+            if (!recurso) {
+                throw new RecursoHospitalarNaoEncontrado(dados.uuid);
+            }
 
-        if (id === null) {
-            throw new RecursoHospitalarNaoEncontrado(dados.uuid);
-        }
+            const id = recurso.obterId();
 
-        const patrimonio = CodigoPatrimonio.criar(dados.patrimonio);
+            if (id === null) {
+                throw new RecursoHospitalarNaoEncontrado(dados.uuid);
+            }
 
-        const patrimonioExistente = await this.repositorio.existeComPatrimonio(patrimonio, id);
+            const patrimonio = CodigoPatrimonio.criar(dados.patrimonio);
 
-        if (patrimonioExistente) {
-            throw new RecursoHospitalarJaExiste(patrimonio.obterValor());
-        }
+            const patrimonioExistente = await repositorio.existeComPatrimonio(patrimonio, id);
 
-        recurso.atualizar({
-            nome: dados.nome,
-            patrimonio: dados.patrimonio,
-            disponivel: recurso.estaDisponivel(),
+            if (patrimonioExistente) {
+                throw new RecursoHospitalarJaExiste(patrimonio.obterValor());
+            }
+
+            recurso.atualizar({
+                nome: dados.nome,
+                patrimonio: dados.patrimonio,
+                disponivel: recurso.estaDisponivel(),
+            });
+
+            const recursoAtualizado = await repositorio.atualizar(recurso);
+
+            if (recursoAtualizado === null) {
+                throw new RecursoHospitalarNaoEncontrado(dados.uuid);
+            }
+
+            return recursoAtualizado;
         });
-
-        const recursoAtualizado = await this.repositorio.atualizar(recurso);
-
-        if (!recursoAtualizado) {
-            throw new RecursoHospitalarNaoEncontrado(dados.uuid);
-        }
-
-        return recursoAtualizado;
     }
 }
