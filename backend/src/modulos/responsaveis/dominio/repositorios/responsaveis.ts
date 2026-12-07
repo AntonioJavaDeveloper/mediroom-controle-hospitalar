@@ -9,6 +9,8 @@ export interface Responsaveis {
 
     buscarPorUuid(uuid: string): Promise<Responsavel | null>;
 
+    buscarPorUuidParaAtualizacao(uuid: string): Promise<Responsavel | null>;
+
     buscarPorIdInterno(id: number): Promise<Responsavel | null>;
 
     buscarPorCredenciais(credenciais: string): Promise<Responsavel | null>;

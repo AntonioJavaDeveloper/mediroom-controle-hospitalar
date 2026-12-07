@@ -1,46 +1,50 @@
 import { ResponsavelNaoEncontrado } from '@/modulos/responsaveis/dominio/erros/responsavel-nao-encontrado';
 import { ResponsavelJaExiste } from '@/modulos/responsaveis/dominio/erros/responsavel-ja-existe';
-import type { Responsaveis } from '@/modulos/responsaveis/dominio/repositorios/responsaveis';
+import type { TransacoesResponsaveis } from '@/modulos/responsaveis/aplicacao/contratos/transacoes-responsaveis';
 import type { AtualizarResponsavelDados } from '@/modulos/responsaveis/aplicacao/dtos/atualizar-responsavel-dados';
 import type { Responsavel } from '@/modulos/responsaveis/dominio/agregados/responsavel';
 
 export class AtualizarResponsavel {
-    constructor(private readonly repositorio: Responsaveis) {}
+    constructor(private readonly transacoes: TransacoesResponsaveis) {}
 
     async executar(dados: AtualizarResponsavelDados): Promise<Responsavel> {
-        const responsavel = await this.repositorio.buscarPorUuid(dados.uuid);
+        return this.transacoes.executar(async (unidadeDeTrabalho) => {
+            const repositorio = unidadeDeTrabalho.responsaveis;
 
-        if (!responsavel) {
-            throw new ResponsavelNaoEncontrado(dados.uuid);
-        }
+            const responsavel = await repositorio.buscarPorUuidParaAtualizacao(dados.uuid);
 
-        const id = responsavel.obterId();
+            if (!responsavel) {
+                throw new ResponsavelNaoEncontrado(dados.uuid);
+            }
 
-        if (id === null) {
-            throw new ResponsavelNaoEncontrado(dados.uuid);
-        }
+            const id = responsavel.obterId();
 
-        const credenciaisExistentes = await this.repositorio.existeComCredenciais(
-            dados.credenciais,
-            id,
-        );
+            if (id === null) {
+                throw new ResponsavelNaoEncontrado(dados.uuid);
+            }
 
-        if (credenciaisExistentes) {
-            throw new ResponsavelJaExiste(dados.credenciais);
-        }
+            const credenciaisExistentes = await repositorio.existeComCredenciais(
+                dados.credenciais,
+                id,
+            );
 
-        responsavel.atualizar({
-            nome: dados.nome,
-            credenciais: dados.credenciais,
-            setor: dados.setor,
+            if (credenciaisExistentes) {
+                throw new ResponsavelJaExiste(dados.credenciais);
+            }
+
+            responsavel.atualizar({
+                nome: dados.nome,
+                credenciais: dados.credenciais,
+                setor: dados.setor,
+            });
+
+            const responsavelAtualizado = await repositorio.atualizar(responsavel);
+
+            if (responsavelAtualizado === null) {
+                throw new ResponsavelNaoEncontrado(dados.uuid);
+            }
+
+            return responsavelAtualizado;
         });
-
-        const responsavelAtualizado = await this.repositorio.atualizar(responsavel);
-
-        if (!responsavelAtualizado) {
-            throw new ResponsavelNaoEncontrado(dados.uuid);
-        }
-
-        return responsavelAtualizado;
     }
 }
