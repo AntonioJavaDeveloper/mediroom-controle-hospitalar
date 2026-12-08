@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { app } from '@/app';
+import { criarApp } from '@/app';
+
+const app = criarApp();
 
 describe('Servidor HTTP', () => {
     it('should start listening on an available port and close successfully', async () => {
@@ -9,7 +11,10 @@ describe('Servidor HTTP', () => {
         try {
             await new Promise<void>((resolve, reject) => {
                 servidor.once('listening', resolve);
-                servidor.once('error', reject);
+
+                servidor.once('error', (erro: Error) => {
+                    reject(erro);
+                });
             });
 
             expect(servidor.listening).toBe(true);

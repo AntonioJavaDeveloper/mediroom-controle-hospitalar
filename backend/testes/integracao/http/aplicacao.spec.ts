@@ -1,7 +1,9 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 
-import { app } from '@/app';
+import { criarApp } from '@/app';
+
+const app = criarApp();
 
 describe('Aplicação HTTP', () => {
     describe('GET /', () => {

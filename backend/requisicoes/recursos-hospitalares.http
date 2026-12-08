@@ -1,0 +1,155 @@
+
+@baseUrl = http://localhost:3000
+
+### CADASTRO DE 7 RECURSOS HOSPITALARES
+
+# @name cadastrarRecurso1
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nome": "Monitor multiparamétrico",
+    "patrimonio": "MED-TESTE-001",
+    "disponivel": true
+}
+
+###
+
+# @name cadastrarRecurso2
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nome": "Bomba de infusão",
+    "patrimonio": "MED-TESTE-002",
+    "disponivel": true
+}
+
+###
+
+# @name cadastrarRecurso3
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nome": "Desfibrilador",
+    "patrimonio": "MED-TESTE-003",
+    "disponivel": true
+}
+
+###
+
+# @name cadastrarRecurso4
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nome": "Ventilador pulmonar",
+    "patrimonio": "MED-TESTE-004",
+    "disponivel": true
+}
+
+###
+
+# @name cadastrarRecurso5
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nome": "Eletrocardiógrafo",
+    "patrimonio": "MED-TESTE-005",
+    "disponivel": true
+}
+
+###
+
+# @name cadastrarRecurso6
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nome": "Oxímetro de pulso",
+    "patrimonio": "MED-TESTE-006",
+    "disponivel": true
+}
+
+###
+
+# @name cadastrarRecurso7
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nome": "Aspirador cirúrgico",
+    "patrimonio": "MED-TESTE-007",
+    "disponivel": true
+}
+
+
+### CONSULTAR UM RECURSO PELO UUID
+
+# @name consultarRecurso1
+GET {{baseUrl}}/recursos-hospitalares/COLOQUE-algum-uuid-aqui-de-RECURSO-HOSPITALAR
+
+
+### ATUALIZAR RECURSOS
+
+# @name atualizarRecurso7
+PATCH {{baseUrl}}/recursos-hospitalares/COLOQUE-algum-uuid-aqui-de-RECURSO-HOSPITALAR
+Content-Type: application/json
+
+{
+    "nome": "Bomba de infusão volumétrica",
+    "patrimonio": "MED-TESTE-007"
+}
+
+### LISTAR RECURSOS - PAGINAÇÃO DE 2 EM 2
+
+# @name listarRecursosPagina1
+GET {{baseUrl}}/recursos-hospitalares?pagina=1&limite=2
+
+###
+
+# @name listarRecursosPagina2
+GET {{baseUrl}}/recursos-hospitalares?pagina=2&limite=2
+
+###
+
+# @name listarRecursosPagina3
+GET {{baseUrl}}/recursos-hospitalares?pagina=3&limite=2
+
+###
+
+# @name listarRecursosPagina4
+GET {{baseUrl}}/recursos-hospitalares?pagina=4&limite=2
+
+
+### LISTAR RECURSOS - PAGINAÇÃO DE 1 EM 20
+
+# @name listarRecursosPagina20
+GET {{baseUrl}}/recursos-hospitalares?pagina=1&limite=20
+
+
+### LISTAR RECURSOS - PAGINAÇÃO PADRÃO DE 1 EM 10
+
+# @name listarRecursosPagina20
+GET {{baseUrl}}/recursos-hospitalares
+
+
+### CADASTRAR RECURSO PARA TESTAR EXCLUSÃO
+
+# @name cadastrarRecursoParaExcluir
+POST {{baseUrl}}/recursos-hospitalares
+Content-Type: application/json
+
+{
+    "nome": "Recurso para teste de exclusão",
+    "patrimonio": "MED-EXCLUIR-001",
+    "disponivel": true
+}
+
+
+### EXCLUIR RECURSO HOSPITALAR
+
+# @name excluirRecurso
+DELETE {{baseUrl}}/recursos-hospitalares/COLOQUE-algum-uuid-aqui-de-RECURSO-HOSPITALAR
