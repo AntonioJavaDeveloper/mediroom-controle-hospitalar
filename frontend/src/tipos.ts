@@ -38,5 +38,7 @@ export type TipoRecurso = 'sala' | 'equipamento';
 
 /** Enquanto o back não tiver coluna "tipo", descobrimos pelo prefixo do patrimônio (pergunta 3). */
 export function tipoDoRecurso(recurso: Recurso): TipoRecurso {
-  return recurso.nome.startsWith('sala') ? 'sala' : 'equipamento';
+  return recurso.patrimonio.startsWith('PAT-SC-')
+    ? 'sala'
+    : 'equipamento';
 }
