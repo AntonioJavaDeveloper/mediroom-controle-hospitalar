@@ -25,11 +25,51 @@
     <nav id="menu-lateral" class="mr-menu" aria-label="Menu principal"></nav>
     <div class="mr-area">
       <header id="barra-superior" class="mr-topo"></header>
+      
+      <!--Inserido por DEV A-->
       <main id="conteudo">
-        <!-- conteúdo da página -->
-      </main>
+        <h1>Olá! Bem-vinda ao MediRoom.</h1>
+
+        <section aria-labelledby="titulo-recursos">
+            <h2 id="titulo-recursos">Recursos hospitalares</h2>
+
+            <div id="grade-recursos" class="row g-3">
+            <!-- Os cards serão inseridos pelo TypeScript -->
+    </div>
+  </section>
+</main>
+
     </div>
   </div>
+  
+  <template id="tpl-card-recurso">
+    <div class="col-12 col-md-6 col-xl-4">
+        <article class="card h-100">
+            <div class="card-body">
+
+                <div class="d-flex align-items-start justify-content-between">
+                    <div>
+                        <span class="mr-card-icone">
+                            <i class="bi" data-icone aria-hidden="true"></i>
+                        </span>
+                        <h3 class="card-title mt-3" data-nome></h3>
+                        <p class="text-muted mb-2" data-patrimonio></p>
+                    </div>
+
+                    <span class="badge" data-status></span>
+                </div>
+
+                <div data-detalhes></div>
+
+                <div class="mt-3">
+                    <button type="button" class="btn w-100" data-acao>
+                    </button>
+                </div>
+
+            </div>
+        </article>
+    </div>
+  </template>
 
   <div id="avisos" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
 
