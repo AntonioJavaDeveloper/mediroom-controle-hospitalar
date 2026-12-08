@@ -1892,3 +1892,362 @@
     font-size: 15.5px;
   }
 }
+
+/* ========================================
+   F-13 — Devolução (modal, design 06/07/M3)
+   ======================================== */
+
+.mr-modal-devolucao .modal-dialog {
+  width: calc(100% - 32px);
+  max-width: 560px;
+}
+
+.mr-modal-devolucao .modal-content {
+  overflow: hidden;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 24px 64px rgba(28, 27, 26, 0.24);
+}
+
+/* Topo: ícone verde + título + fechar */
+
+.mr-devolucao-topo {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 24px 24px 18px;
+  border-bottom: 0;
+}
+
+.mr-devolucao-topo-icone {
+  display: inline-flex;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--mr-verde-fundo);
+  color: var(--mr-verde);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.mr-devolucao-titulos {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mr-devolucao-titulo {
+  margin: 0;
+  color: var(--mr-tinta);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.mr-devolucao-subtitulo {
+  margin: 0;
+  color: var(--mr-tinta-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.mr-devolucao-fechar {
+  display: inline-flex;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid var(--mr-linha-2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mr-tinta-2);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.mr-devolucao-fechar:hover {
+  background: var(--mr-fundo);
+  color: var(--mr-tinta);
+}
+
+.mr-devolucao-fechar:focus-visible {
+  outline: 2px solid var(--mr-tinta);
+  outline-offset: 2px;
+}
+
+/* Corpo */
+
+.mr-devolucao-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 0 24px 24px;
+}
+
+.mr-devolucao-recurso { padding: 16px; }
+
+/* Lista de conferência (<dl>) */
+
+.mr-devolucao-conferencia {
+  overflow: hidden;
+  border: 1px solid var(--mr-linha);
+  border-radius: 10px;
+}
+
+.mr-devolucao-lista {
+  margin: 0;
+}
+
+.mr-devolucao-linha {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 16px;
+}
+
+.mr-devolucao-linha + .mr-devolucao-linha {
+  border-top: 1px solid var(--mr-linha);
+}
+
+.mr-devolucao-linha dt {
+  flex: 0 0 auto;
+  color: var(--mr-tinta-2);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.mr-devolucao-linha dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--mr-tinta);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.mr-devolucao-linha .mr-devolucao-agora {
+  color: var(--mr-verde);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Observação (opcional) */
+
+.mr-devolucao-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mr-devolucao-campo .form-label {
+  margin: 0;
+  color: var(--mr-tinta);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.mr-devolucao-opcional {
+  color: var(--mr-tinta-3);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.mr-devolucao-campo .form-control {
+  min-height: 84px;
+  padding: 10px 14px;
+  border: 1px solid var(--mr-linha-2);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--mr-tinta);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  box-shadow: none;
+  resize: vertical;
+}
+
+.mr-devolucao-campo .form-control:focus {
+  border-color: var(--mr-tinta);
+  box-shadow: 0 0 0 1px var(--mr-tinta);
+}
+
+.mr-devolucao-campo .form-control::placeholder {
+  color: var(--mr-tinta-3);
+  opacity: 1;
+}
+
+/* Texto de apoio em verde (M3) */
+
+.mr-devolucao-apoio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--mr-verde-borda);
+  border-radius: 10px;
+  background: var(--mr-verde-fundo);
+  color: var(--mr-verde);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mr-devolucao-apoio i {
+  flex: 0 0 18px;
+  width: 18px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* Rodapé */
+
+.mr-devolucao-rodape {
+  display: flex;
+  flex: 0 0 auto;
+  /* row-reverse mantém "Cancelar" à esquerda e "Confirmar" à direita,
+     mas o botão principal vem primeiro no DOM (ordem do Tab no celular). */
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 16px 24px 20px;
+  border-top: 1px solid var(--mr-linha);
+}
+
+.mr-devolucao-btn-cancelar,
+.mr-devolucao-btn-confirmar {
+  height: 44px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.mr-devolucao-btn-cancelar {
+  padding: 0 18px;
+  border: 1px solid var(--mr-linha-2);
+  background: #fff;
+  color: var(--mr-tinta);
+  box-shadow: 0 1px 2px rgba(28, 27, 26, 0.06);
+}
+
+.mr-devolucao-btn-cancelar:hover {
+  border-color: var(--mr-linha-2);
+  background: var(--mr-fundo);
+  color: var(--mr-tinta);
+}
+
+.mr-devolucao-btn-confirmar {
+  display: inline-flex;
+  min-width: 200px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 18px;
+}
+
+.mr-devolucao-btn-confirmar i {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.mr-devolucao-btn-confirmar:disabled {
+  border-color: var(--mr-linha-2);
+  background: var(--mr-linha-2);
+  color: var(--mr-tinta-3);
+  opacity: 1;
+}
+
+.mr-devolucao-btn-confirmar .spinner-border {
+  width: 16px;
+  height: 16px;
+  border-width: 2px;
+}
+
+/* Celular */
+
+@media (max-width: 575.98px) {
+  .mr-modal-devolucao .modal-dialog {
+    width: calc(100% - 24px);
+    margin: 12px auto;
+  }
+
+  .mr-devolucao-topo {
+    gap: 12px;
+    padding: 18px 18px 14px;
+  }
+
+  .mr-devolucao-topo-icone {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+  }
+
+  .mr-devolucao-titulo { font-size: 20px; }
+
+  .mr-devolucao-subtitulo {
+    font-size: 13.5px;
+    line-height: 1.4;
+  }
+
+  .mr-devolucao-fechar {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--mr-fundo-2);
+    font-size: 20px;
+  }
+
+  .mr-devolucao-fechar:hover { background: var(--mr-fundo); }
+
+  .mr-devolucao-corpo {
+    gap: 14px;
+    padding: 0 18px 18px;
+  }
+
+  .mr-devolucao-recurso { padding: 14px; }
+
+  .mr-devolucao-linha {
+    gap: 12px;
+    padding: 10px 12px;
+  }
+
+  .mr-devolucao-linha dt,
+  .mr-devolucao-linha dd { font-size: 13.5px; }
+
+  .mr-devolucao-campo .form-control { font-size: 16px; }
+
+  .mr-devolucao-rodape {
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 18px calc(16px + env(safe-area-inset-bottom));
+  }
+
+  .mr-devolucao-btn-cancelar,
+  .mr-devolucao-btn-confirmar {
+    width: 100%;
+    min-width: 0;
+    flex: 0 0 auto;
+    height: 48px;
+    padding: 0 12px;
+    font-size: 15px;
+  }
+}
