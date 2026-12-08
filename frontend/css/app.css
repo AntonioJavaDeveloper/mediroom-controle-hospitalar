@@ -207,3 +207,39 @@
   .mr-rotulo { display: none; }
   .mr-rotulo-curto { display: inline; }
 }
+
+/*    Retirada (gaveta) - Dev B - F-2    */
+.mr-gaveta {
+  --bs-offcanvas-width: 520px;
+}
+
+.mr-gaveta-rodape {
+  background: #fff;
+  border-top: 1px solid var(--mr-linha);
+}
+
+@media (max-width: 767.98px) {
+  .offcanvas.offcanvas-end.mr-gaveta {
+    top: auto;
+    left: 0;
+    width: 100%;
+    max-height: 92vh;
+    border-left: 0;
+    border-radius: 20px 20px 0 0;
+    transform: translateY(100%);
+  }
+
+  .offcanvas.mr-gaveta.showing,
+  .offcanvas.mr-gaveta.show:not(.hiding) {
+    transform: none;
+  }
+
+  .mr-gaveta .btn {
+    min-height: 48px;
+  }
+
+  .mr-gaveta .form-control,
+  .mr-gaveta .form-select {
+    font-size: 16px;
+  }
+}
