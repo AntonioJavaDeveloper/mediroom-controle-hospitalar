@@ -41,7 +41,7 @@ app.get('/', (_req, res) => {
 
 app.get('/api/recursos', async (req, res): Promise<void> => {
     const resposta = await pool.query<Recursos_Hospitalares[]>(
-        'SELECT * FROM recursos_hospitalares ORDER BY id ASC',
+        'SELECT * FROM recursos_hospitalares ORDER BY (id) ASC',
     );
 
     res.status(200).json(resposta.rows);
@@ -433,11 +433,10 @@ app.post('/api/reservas/checkout', async (req, res): Promise<void> => {
         );
 
 
-        //  const recursoEmprestado = await cliente.query("SELECT * FROM reserva WHERE recurso_id=$1", [recurso_id])
+         const reservaRecurso = await cliente.query<Reservas>("SELECT * FROM reservas WHERE recurso_id=$1 AND data_devolucao IS NULL", [recurso_id])
+         
 
-        //  const oi =recursoEmprestado.rows?[0].
-
-        // const responsavelRecurso = await cliente.query("SELECT * FROM responsavel WHERE id=$1", [recursoEmprestado.rows[0]])
+        const responsavelRecurso = await cliente.query<Responsavel>("SELECT * FROM responsavel WHERE id=$1", [reservaRecurso.rows[0]?.responsavel_id])
 
 
         if (recurso.verificarDisponibilidade() === false) {
@@ -446,7 +445,7 @@ app.post('/api/reservas/checkout', async (req, res): Promise<void> => {
 
             res.status(409).json({
                 mensagem: `O recurso infomado se encontra com o responsável abaixo:`,
-                responsavel: responsavelEncontrado
+                responsavel: responsavelRecurso.rows[0]
             });
 
             return;
