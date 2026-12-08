@@ -15,6 +15,10 @@ const recursos: Recurso[] = [
   { id: 6, nome: 'Videolaringoscópio 01', patrimonio: 'PAT-EQ-0408', disponivel: true },
   { id: 7, nome: 'Ultrassom Portátil 02', patrimonio: 'PAT-EQ-0091', disponivel: true },
   { id: 8, nome: 'Ultrassom Portátil 03', patrimonio: 'PAT-EQ-0093', disponivel: true },
+  { id: 9, nome: 'Sala Cirúrgica 01', patrimonio: 'PAT-SC-001', disponivel: true },
+  { id: 10, nome: 'Sala Cirúrgica 02', patrimonio: 'PAT-SC-002', disponivel: false },
+  { id: 11, nome: 'Bomba de Infusão 01', patrimonio: 'PAT-EQ-0121', disponivel: true },
+  { id: 12, nome: 'Aspirador Cirúrgico 01', patrimonio: 'PAT-EQ-0122', disponivel: false },
 ];
 
 const reservas: Reserva[] = [
@@ -27,6 +31,12 @@ const reservas: Reserva[] = [
   { id: 4, recurso_id: 3, responsavel: 'Enf. Juliana Alves', setor: 'UTI Adulto',
     procedimento: 'Cardioversão elétrica', data_retirada: '2026-12-02T11:55:00.000Z',
     data_devolucao: '2026-12-02T13:31:00.000Z' },
+  { id: 5, recurso_id: 10, responsavel: 'Dra. Camila Torres', setor: 'Ortopedia',
+    procedimento: 'Artroscopia de joelho', data_retirada: '2026-12-08T11:40:00.000Z',
+    data_devolucao: null },
+  { id: 6, recurso_id: 12, responsavel: 'Enf. Patrícia Nunes', setor: 'UTI Adulto',
+    procedimento: 'Aspiração de vias aéreas', data_retirada: '2026-12-08T12:10:00.000Z',
+    data_devolucao: null },
   // ...adicione mais para testar a paginação do histórico
 ];
 

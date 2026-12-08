@@ -30,6 +30,14 @@ let primeiroCarregamento = true;
 let carregando = false;
 let ultimaAtualizacao = 0;
 
+// Paginação da grade: 9 cards por página (3 colunas x 3 linhas no desktop)
+const POR_PAGINA = 9;
+let paginaAtual = 1;
+
+const navPaginacao = pegar<HTMLElement>('#paginacao-recursos-nav');
+const listaPaginacao = pegar<HTMLUListElement>('#paginacao-recursos');
+const textoPaginacao = pegar<HTMLElement>('#texto-paginacao-recursos');
+
 // Normaliza texto para pesquisa
 function normalizar(texto: string): string {
   return texto
@@ -91,6 +99,8 @@ function montarCabecalho(): void {
 
 // Exibe os seis cards de skeleton
 function mostrarSkeleton(): void {
+  desenharPaginacao(0, 0);
+
   const grade = pegar<HTMLDivElement>('#grade-recursos');
 
   const skeleton = Array.from({ length: 6 }, () => `
@@ -172,6 +182,7 @@ function mostrarEstadoVazio(): void {
     filtro.tipo = 'todos';
     filtro.status = 'todos';
     filtro.busca = '';
+    paginaAtual = 1;
 
     const campoBusca = pegar<HTMLInputElement>('.mr-busca');
     campoBusca.value = '';
@@ -188,6 +199,8 @@ function mostrarEstadoVazio(): void {
 
 // Exibe o estado de erro
 function mostrarErro(): void {
+  desenharPaginacao(0, 0);
+
   const grade = pegar<HTMLDivElement>('#grade-recursos');
 
   const coluna = document.createElement('div');
@@ -394,6 +407,91 @@ function atualizarBotoes(): void {
   });
 }
 
+// Troca de página, mantendo o foco dentro da paginação e voltando ao topo da grade
+function irParaPagina(destino: number): void {
+  paginaAtual = destino;
+  desenhar();
+
+  const grade = pegar<HTMLDivElement>('#grade-recursos');
+  grade.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // O botão clicado é recriado junto com a paginação; o foco vai para a
+  // grade, que fica visível no topo. preventScroll mantém a rolagem suave.
+  grade.focus({ preventScroll: true });
+}
+
+// Desenha "Mostrando X–Y de Z" e os botões de página
+function desenharPaginacao(total: number, inicio: number): void {
+  listaPaginacao.replaceChildren();
+
+  if (total === 0) {
+    navPaginacao.hidden = true;
+    textoPaginacao.textContent = '';
+    return;
+  }
+
+  navPaginacao.hidden = false;
+
+  const totalPaginas = Math.ceil(total / POR_PAGINA);
+  const de = inicio + 1;
+  const ate = Math.min(inicio + POR_PAGINA, total);
+
+  textoPaginacao.textContent =
+    `Mostrando ${de}–${ate} de ${total} ${total === 1 ? 'recurso' : 'recursos'}`;
+
+  // Com uma página só, o texto informa o total e os botões não aparecem.
+  if (totalPaginas < 2) {
+    return;
+  }
+
+  const adicionarBotao = (
+    rotulo: string,
+    destino: number,
+    desabilitado: boolean,
+    ariaLabel: string
+  ): void => {
+    const item = document.createElement('li');
+    item.className = `page-item${desabilitado ? ' disabled' : ''}`;
+
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'page-link';
+    botao.textContent = rotulo;
+    botao.setAttribute('aria-label', ariaLabel);
+    botao.setAttribute('aria-controls', 'grade-recursos');
+    botao.disabled = desabilitado;
+    botao.addEventListener('click', () => irParaPagina(destino));
+
+    item.append(botao);
+    listaPaginacao.append(item);
+  };
+
+  adicionarBotao('‹', paginaAtual - 1, paginaAtual === 1, 'Página anterior');
+
+  for (let numero = 1; numero <= totalPaginas; numero += 1) {
+    const item = document.createElement('li');
+    item.className = `page-item${numero === paginaAtual ? ' active' : ''}`;
+
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'page-link';
+    botao.textContent = String(numero);
+    botao.setAttribute('aria-label', `Página ${numero}`);
+    botao.setAttribute('aria-controls', 'grade-recursos');
+
+    if (numero === paginaAtual) {
+      botao.setAttribute('aria-current', 'page');
+    }
+
+    botao.addEventListener('click', () => irParaPagina(numero));
+
+    item.append(botao);
+    listaPaginacao.append(item);
+  }
+
+  adicionarBotao('›', paginaAtual + 1, paginaAtual === totalPaginas, 'Próxima página');
+}
+
 // Aplica os filtros e atualiza a grade
 function desenhar(): void {
   const grade = pegar<HTMLDivElement>('#grade-recursos');
@@ -421,7 +519,9 @@ function desenhar(): void {
   );
 
   if (filtrados.length === 0) {
+    paginaAtual = 1;
     mostrarEstadoVazio();
+    desenharPaginacao(0, 0);
     return;
   }
 
@@ -435,7 +535,16 @@ function desenhar(): void {
     );
   }
 
-  const cards = ordenados.map((recurso) => {
+  const total = ordenados.length;
+  const totalPaginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+
+  // Se um filtro ou uma atualização diminuiu a lista, a página atual é ajustada.
+  paginaAtual = Math.min(Math.max(paginaAtual, 1), totalPaginas);
+
+  const inicio = (paginaAtual - 1) * POR_PAGINA;
+  const visiveis = ordenados.slice(inicio, inicio + POR_PAGINA);
+
+  const cards = visiveis.map((recurso) => {
     const historico = historicos.get(recurso.id) ?? [];
 
     const concluidas = historico.filter(
@@ -453,6 +562,7 @@ function desenhar(): void {
   });
 
   grade.replaceChildren(...cards);
+  desenharPaginacao(total, inicio);
 }
 
 interface EventoAtividade {
@@ -621,6 +731,7 @@ function configurarFiltros(): void {
   ).forEach((botao) => {
     botao.addEventListener('click', () => {
       filtro.tipo = botao.dataset.filtroTipo as FiltroTipo;
+      paginaAtual = 1;
 
       atualizarBotoes();
       desenhar();
@@ -637,6 +748,7 @@ function configurarFiltros(): void {
       >;
 
       filtro.status = filtro.status === valor ? 'todos' : valor;
+      paginaAtual = 1;
 
       atualizarBotoes();
       desenhar();
@@ -650,6 +762,7 @@ function configurarBusca(): void {
 
   campoBusca.addEventListener('input', () => {
     filtro.busca = campoBusca.value;
+    paginaAtual = 1;
     desenhar();
   });
 }
@@ -683,6 +796,7 @@ function configurarOrdem(): void {
 
   select.addEventListener('change', () => {
     filtro.ordem = select.value as Ordem;
+    paginaAtual = 1;
     desenhar();
   });
 }

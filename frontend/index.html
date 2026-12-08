@@ -156,9 +156,15 @@
               </div>
             </div>
 
-            <div id="grade-recursos" class="row g-3" aria-live="polite">
+            <div id="grade-recursos" class="row g-3" aria-live="polite" tabindex="-1">
               <!-- Os cards serão inseridos pelo TypeScript -->
             </div>
+
+            <nav id="paginacao-recursos-nav" class="mr-paginacao-recursos"
+                 aria-label="Paginação de recursos" hidden>
+              <p id="texto-paginacao-recursos" class="mb-0" aria-live="polite"></p>
+              <ul id="paginacao-recursos" class="pagination mb-0"></ul>
+            </nav>
           </section>
 
           <aside class="mr-atividade" aria-labelledby="titulo-atividade">

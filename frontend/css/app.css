@@ -654,6 +654,50 @@
 
 .mr-recursos { min-width: 0; }
 
+/* Paginação da grade de recursos */
+
+#grade-recursos:focus { outline: none; }
+
+.mr-paginacao-recursos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.mr-paginacao-recursos[hidden] { display: none; }
+
+.mr-paginacao-recursos #texto-paginacao-recursos {
+  color: var(--mr-tinta-2);
+  font-size: 0.9rem;
+}
+
+.mr-paginacao-recursos .page-link { color: var(--mr-tinta-2); }
+
+.mr-paginacao-recursos .page-item.active .page-link {
+  border-color: var(--mr-vermelho);
+  background: var(--mr-vermelho);
+  color: #fff;
+}
+
+.mr-paginacao-recursos .page-item.disabled .page-link {
+  color: var(--mr-tinta-3);
+}
+
+@media (max-width: 767.98px) {
+  .mr-paginacao-recursos {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mr-paginacao-recursos .pagination {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+}
+
 /* Filtros */
 
 .mr-filtros {
