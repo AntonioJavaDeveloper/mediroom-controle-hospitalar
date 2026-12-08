@@ -147,8 +147,76 @@
   </template>
 
   <div id="avisos" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+    <!-- F-22 (Dev B): gaveta de retirada -->
+  <div class="offcanvas offcanvas-end mr-gaveta" tabindex="-1" id="gaveta-retirada"
+       aria-labelledby="gaveta-retirada-titulo">
 
-  <!-- Bootstrap JS (cria a variável global `bootstrap`) -->
+    <div class="offcanvas-header align-items-start">
+      <h2 class="offcanvas-title h4" id="gaveta-retirada-titulo">Registrar retirada</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fechar"></button>
+    </div>
+
+    <form id="form-retirada" class="d-flex flex-column flex-grow-1 overflow-hidden" novalidate>
+      <div class="offcanvas-body">
+
+        <p class="fw-bold mb-0" id="retirada-nome"></p>
+        <p class="text-secondary" id="retirada-patrimonio"></p>
+
+        <div class="mb-3">
+          <label for="responsavel" class="form-label">Responsável pela retirada</label>
+          <input type="text" id="responsavel" name="responsavel" class="form-control"
+                 required aria-describedby="responsavel-erro">
+          <div class="invalid-feedback">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+            <span id="responsavel-erro"></span>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="equipe" class="form-label">Equipe solicitante</label>
+          <select id="equipe" name="equipe" class="form-select"
+                  required aria-describedby="equipe-erro">
+            <option value="">Selecione a equipe</option>
+            <option>UTI Adulto Equipe B</option>
+            <option>Emergência</option>
+            <option>Cardiologia</option>
+            <option>Neurocirurgia</option>
+          </select>
+          <div class="invalid-feedback">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+            <span id="equipe-erro"></span>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="procedimento" class="form-label">Procedimento</label>
+          <input type="text" id="procedimento" name="procedimento" class="form-control"
+                 required aria-describedby="procedimento-erro">
+          <div class="invalid-feedback">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+            <span id="procedimento-erro"></span>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label for="observacao" class="form-label">Observação (opcional)</label>
+          <textarea id="observacao" name="observacao" class="form-control" rows="3"></textarea>
+        </div>
+
+        <p id="retirada-mensagem" class="text-danger mb-0" role="alert"></p>
+      </div>
+
+      <div class="mr-gaveta-rodape border-top p-3">
+        <p class="small text-secondary">Data e hora registradas ao confirmar.</p>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancelar</button>
+          <button type="submit" id="btn-confirmar" class="btn btn-primary flex-grow-1">Confirmar retirada</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+    <!-- Bootstrap JS (cria a variável global `bootstrap`) -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <!-- Nosso código: type="module" é obrigatório para usar import -->
   <script type="module" src="dist/paginas/painel.js"></script>
