@@ -1,0 +1,179 @@
+
+@baseUrl = http://localhost:3000
+
+### CADASTRO DE 7 RESPONSÁVEIS
+
+# @name cadastrarResponsavel1
+POST {{baseUrl}}/responsaveis
+Content-Type: application/json
+
+{
+    "nome": "Ana Oliveira",
+    "credenciais": "RESP0001",
+    "setor": "UTI"
+}
+
+###
+
+# @name cadastrarResponsavel2
+POST {{baseUrl}}/responsaveis
+Content-Type: application/json
+
+{
+    "nome": "Carlos Santos",
+    "credenciais": "RESP0002",
+    "setor": "Emergência"
+}
+
+###
+
+# @name cadastrarResponsavel3
+POST {{baseUrl}}/responsaveis
+Content-Type: application/json
+
+{
+    "nome": "Mariana Costa",
+    "credenciais": "RESP0003",
+    "setor": "Centro Cirúrgico"
+}
+
+###
+
+# @name cadastrarResponsavel4
+POST {{baseUrl}}/responsaveis
+Content-Type: application/json
+
+{
+    "nome": "Pedro Almeida",
+    "credenciais": "RESP0004",
+    "setor": "Enfermaria"
+}
+
+###
+
+# @name cadastrarResponsavel5
+POST {{baseUrl}}/responsaveis
+Content-Type: application/json
+
+{
+    "nome": "Juliana Ferreira",
+    "credenciais": "RESP0005",
+    "setor": "UTI"
+}
+
+###
+
+# @name cadastrarResponsavel6
+POST {{baseUrl}}/responsaveis
+Content-Type: application/json
+
+{
+    "nome": "Ricardo Martins",
+    "credenciais": "RESP0006",
+    "setor": "Pediatria"
+}
+
+###
+
+# @name cadastrarResponsavel7
+POST {{baseUrl}}/responsaveis
+Content-Type: application/json
+
+{
+    "nome": "Fernanda Lima",
+    "credenciais": "RESP0007",
+    "setor": "Emergência"
+}
+
+### CONSULTAR UM RESPONSÁVEL PELO UUID
+
+# @name consultarResponsavel5
+GET {{baseUrl}}/responsaveis/COLOQUE-algum-uuid-aqui-DE-RESPONSAVEL
+
+### ATUALIZAR DOIS RESPONSÁVEIS
+
+# @name atualizarResponsavel5
+PATCH {{baseUrl}}/responsaveis/COLOQUE-algum-uuid-aqui-DE-RESPONSAVEL
+Content-Type: application/json
+
+{
+    "nome": "Carlos Santos Atualizado",
+    "credenciais": "RESP0005",
+    "setor": "UTI"
+}
+
+###
+
+# @name atualizarResponsavel5
+PATCH {{baseUrl}}/responsaveis/COLOQUE-algum-uuid-aqui-DE-RESPONSAVEL
+Content-Type: application/json
+
+{
+    "nome": "Juliana Ferreira Atualizada",
+    "credenciais": "RESP0005",
+    "setor": "Centro Cirúrgico"
+}
+
+### CONSULTAR POR CREDENCIAIS
+
+# @name consultarPorCredenciais
+GET {{baseUrl}}/responsaveis/credenciais?credenciais=RESP0001
+
+
+### LISTAR RESPONSÁVEIS - PAGINAÇÃO DE 2 EM 2
+
+# @name listarResponsaveisPagina1
+GET {{baseUrl}}/responsaveis?pagina=1&limite=2
+
+###
+
+# @name listarResponsaveisPagina2
+GET {{baseUrl}}/responsaveis?pagina=2&limite=2
+
+###
+
+# @name listarResponsaveisPagina3
+GET {{baseUrl}}/responsaveis?pagina=3&limite=2
+
+###
+
+# @name listarResponsaveisPagina4
+GET {{baseUrl}}/responsaveis?pagina=4&limite=2
+
+###
+
+# @name listarResponsaveisPagina20
+GET {{baseUrl}}/responsaveis?pagina=1&limite=20
+
+###
+
+# @name listarResponsaveisPadrao
+GET {{baseUrl}}/responsaveis
+
+###
+
+# @name listarResponsaveisInexistente
+GET {{baseUrl}}/responsaveis?pagina=100&limite=10
+
+
+
+
+
+### CADASTRAR RESPONSÁVEL PARA TESTAR EXCLUSÃO
+
+# @name cadastrarResponsavelParaExcluir
+POST {{baseUrl}}/responsaveis
+Content-Type: application/json
+
+{
+    "nome": "Responsável para teste de exclusão",
+    "credenciais": "EXCLUIR01",
+    "setor": "Teste"
+}
+
+###
+
+### EXCLUIR RESPONSÁVEL
+
+# @name excluirResponsavel
+DELETE {{baseUrl}}/responsaveis/COLOQUE-algum-uuid-aqui-DE-RESPONSAVEL

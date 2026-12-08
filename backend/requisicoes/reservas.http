@@ -1,0 +1,168 @@
+
+@baseUrl = http://localhost:3000
+
+### CADASTRO DE 7 RESERVAS
+
+# Execute primeiro os arquivos:
+# recursos-hospitalares.http
+# responsaveis.http
+#
+# As referências abaixo aproveitam os UUIDs
+# retornados pelos cadastros desses arquivos.
+
+# @name cadastrarReserva1
+POST {{baseUrl}}/reservas
+Content-Type: application/json
+
+{
+    "recursoUuid": "COLOQUE-algum-uuid-aqui-de-RECURSO-HOSPITALAR",
+    "responsavelUuid": "b9afea77-293b-4e5f-a445-80af1674a0c4",
+    "procedimento": "Procedimento A"
+}
+
+###
+
+# @name cadastrarReserva2
+POST {{baseUrl}}/reservas
+Content-Type: application/json
+
+{
+    "recursoUuid": "COLOQUE-algum-uuid-aqui-de-RECURSO-HOSPITALAR",
+    "responsavelUuid": "ab244fe0-c121-4b18-a543-f0f86186574b",
+    "procedimento": "Procedimento B"
+}
+
+###
+
+# @name cadastrarReserva3
+POST {{baseUrl}}/reservas
+Content-Type: application/json
+
+{
+    "recursoUuid": "COLOQUE-algum-uuid-aqui-de-RECURSO-HOSPITALAR",
+    "responsavelUuid": "9de2fd3d-dc46-48c3-877d-aa5e3907be93",
+    "procedimento": "Procedimento C"
+}
+
+###
+
+# @name cadastrarReserva4
+POST {{baseUrl}}/reservas
+Content-Type: application/json
+
+{
+    "recursoUuid": "COLOQUE-algum-uuid-aqui-de-RECURSO-HOSPITALAR",
+    "responsavelUuid": "COLOQUE-algum-uuid-aqui-DE-RESPONSAVEL",
+    "procedimento": "Procedimento D"
+}
+
+###
+
+# @name cadastrarReserva5
+POST {{baseUrl}}/reservas
+Content-Type: application/json
+
+{
+    "recursoUuid": "COLOQUE-algum-uuid-aqui-de-RECURSO-HOSPITALAR",
+    "responsavelUuid": "COLOQUE-algum-uuid-aqui-DE-RESPONSAVEL",
+    "procedimento": "Procedimento E"
+}
+
+###
+
+# @name cadastrarReserva6
+POST {{baseUrl}}/reservas
+Content-Type: application/json
+
+{
+    "recursoUuid": "COLOQUE-algum-uuid-aqui-de-RECURSO-HOSPITALAR",
+    "responsavelUuid": "COLOQUE-algum-uuid-aqui-DE-RESPONSAVEL",
+    "procedimento": "Procedimento F"
+}
+
+###
+
+# @name cadastrarReserva7
+POST {{baseUrl}}/reservas
+Content-Type: application/json
+
+{
+    "recursoUuid": "COLOQUE-algum-uuid-aqui-de-RECURSO-HOSPITALAR",
+    "responsavelUuid": "COLOQUE-algum-uuid-aqui-DE-RESPONSAVEL",
+    "procedimento": "G"
+}
+
+### CONSULTAR UMA RESERVA PELO UUID
+
+# @name consultarReserva1
+GET {{baseUrl}}/reservas/c03eda88-a265-473f-9b67-f35cea26a13b
+
+### LISTAR TODAS AS RESERVAS
+
+# @name listarTodasReservas
+GET {{baseUrl}}/reservas
+
+### LISTAR RESERVAS - PAGINAÇÃO DE 2 EM 2
+
+# @name listarReservasPagina1
+GET {{baseUrl}}/reservas?pagina=1&limite=2
+
+###
+
+# @name listarReservasPagina2
+GET {{baseUrl}}/reservas?pagina=2&limite=2
+
+###
+
+# @name listarReservasPagina3
+GET {{baseUrl}}/reservas?pagina=3&limite=2
+
+###
+
+# @name listarReservasPagina4
+GET {{baseUrl}}/reservas?pagina=4&limite=2
+
+###
+
+# @name listarReservasPagina20
+GET {{baseUrl}}/reservas?pagina=1&limite=20
+
+
+###
+
+# @name listarReservasPaginaPadral
+GET {{baseUrl}}/reservas
+
+
+### CONSULTAR PÁGINA INEXISTENTE
+
+# @name listarReservasPaginaInexistente
+GET {{baseUrl}}/reservas?pagina=100&limite=2
+
+
+
+
+### REGISTRAR DEVOLUÇÃO
+
+# @name registrarDevolucaoReserva1
+PATCH {{baseUrl}}/reservas/COLOQUE-algum-uuid-aqui-DE-RESERVA/devolucao
+
+### CONSULTAR RESERVA APÓS DEVOLUÇÃO - COLOQUE O UUID QUE APARECEU NA QUERY ANTERIOR
+
+# @name consultarReservaDevolvida
+GET {{baseUrl}}/reservas/COLOQUE-algum-uuid-aqui-DE-RESERVA
+
+
+### CONSULTAR RESERVA APÓS DEVOLUÇÃO - - COLOQUE O UUID QUE APARECEU NA QUERY ANTERIOR ANTERIOR
+
+# @name consultarReservaDevolvida
+GET {{baseUrl}}/reservas/COLOQUE-algum-uuid-aqui-DE-RESERVA
+
+### CONSULTAR RECURSO APÓS DEVOLUÇÃO - COPIAR O UUID DO RECUSO HOSPITALAR E CHECAR DISPONIBILIDADE
+# @name consultarRecursoAposDevolucao
+GET {{baseUrl}}/recursos-hospitalares/COLOQUE-algum-uuid-aqui-de-RECURSO-HOSPITALAR
+
+### TENTAR REGISTRAR DEVOLUÇÃO NOVAMENTE
+
+# @name registrarDevolucaoReservaDuplicada
+PATCH {{baseUrl}}/reservas/COLOQUE-algum-uuid-aqui-DE-RESERVA/devolucao

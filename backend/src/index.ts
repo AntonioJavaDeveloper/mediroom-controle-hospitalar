@@ -7,7 +7,7 @@ import { iniciarAplicacao } from '@/bootstrap';
 
 const porta = Number(process.env.PORT ?? 3000);
 
-const app = criarApp();
+const app = criarApp(poolPg);
 
 void iniciarAplicacao({
     bancoDeDados: poolPg,
