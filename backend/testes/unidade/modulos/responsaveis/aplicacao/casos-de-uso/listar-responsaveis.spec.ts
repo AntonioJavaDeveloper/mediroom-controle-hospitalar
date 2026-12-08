@@ -8,9 +8,7 @@ import type { Responsaveis } from '@/modulos/responsaveis/dominio/repositorios/r
 describe('ListarResponsaveis', () => {
     let repositorio: Responsaveis;
     let casoDeUso: ListarResponsaveis;
-
     let listar: Mock<Responsaveis['listar']>;
-
     let responsaveisPersistidos: Responsavel[];
 
     beforeEach(() => {
@@ -31,7 +29,7 @@ describe('ListarResponsaveis', () => {
             }),
         ];
 
-        listar = vi.fn(() => Promise.resolve(responsaveisPersistidos));
+        listar = vi.fn(() => Promise.resolve({ itens: [], totalItens: 0 }));
 
         repositorio = {
             salvar: vi.fn(),
@@ -48,29 +46,44 @@ describe('ListarResponsaveis', () => {
         casoDeUso = new ListarResponsaveis(repositorio);
     });
 
-    it('deve listar os responsáveis cadastrados', async () => {
-        const resultado = await casoDeUso.executar();
+    it('deve listar os responsáveis cadastrados e retornar os metadados da paginação', async () => {
+        listar.mockResolvedValue({
+            itens: responsaveisPersistidos,
+            totalItens: 20,
+        });
+
+        const resultado = await casoDeUso.executar(2, 10);
+
+        expect(resultado.itens).toHaveLength(2);
+        expect(resultado.itens[0]?.obterNome()).toBe('Maria Silva');
+        expect(resultado.itens[1]?.obterNome()).toBe('João Santos');
+        expect(resultado.totalItens).toBe(20);
 
         expect(listar).toHaveBeenCalledOnce();
-
-        expect(resultado).toHaveLength(2);
-        expect(resultado[0]?.obterNome()).toBe('Maria Silva');
-        expect(resultado[1]?.obterNome()).toBe('João Santos');
+        expect(listar).toHaveBeenCalledWith(10, 10);
     });
 
-    it('deve retornar uma lista vazia quando não existirem responsáveis', async () => {
-        listar.mockResolvedValue([]);
+    it('deve retornar uma página vazia quando não existirem responsáveis', async () => {
+        const resultado = await casoDeUso.executar(1, 10);
 
-        const resultado = await casoDeUso.executar();
+        expect(resultado).toEqual({
+            itens: [],
+            totalItens: 0,
+        });
 
-        expect(resultado).toEqual([]);
         expect(listar).toHaveBeenCalledOnce();
+        expect(listar).toHaveBeenCalledWith(0, 10);
     });
 
-    it('deve retornar as mesmas instâncias dos agregados fornecidos pelo repositório', async () => {
-        const resultado = await casoDeUso.executar();
+    it('deve preservar as mesmas instâncias dos agregados fornecidos pelo repositório', async () => {
+        listar.mockResolvedValue({
+            itens: responsaveisPersistidos,
+            totalItens: 2,
+        });
 
-        expect(resultado[0]).toBe(responsaveisPersistidos[0]);
-        expect(resultado[1]).toBe(responsaveisPersistidos[1]);
+        const resultado = await casoDeUso.executar(1, 10);
+
+        expect(resultado.itens[0]).toBe(responsaveisPersistidos[0]);
+        expect(resultado.itens[1]).toBe(responsaveisPersistidos[1]);
     });
 });

@@ -1,3 +1,4 @@
+import type { ResultadoPaginado } from '@/compartilhado/dominio/repositorios/resultado-paginado';
 import type { RecursoHospitalar } from '@/modulos/recursos-hospitalares/dominio/agregados/recurso-hospitalar';
 import type { CodigoPatrimonio } from '@/modulos/recursos-hospitalares/dominio/objetos-de-valor/codigo-patrimonio';
 
@@ -20,5 +21,5 @@ export interface RecursosHospitalares {
 
     existeComPatrimonio(patrimonio: CodigoPatrimonio, ignorarId?: number): Promise<boolean>;
 
-    listar(): Promise<RecursoHospitalar[]>;
+    listar(deslocamento: number, limite: number): Promise<ResultadoPaginado<RecursoHospitalar>>;
 }

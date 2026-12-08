@@ -11,7 +11,7 @@ describe('ListarRecursosHospitalares', () => {
     let casoDeUso: ListarRecursosHospitalares;
 
     beforeEach(() => {
-        listar = vi.fn(() => Promise.resolve([]));
+        listar = vi.fn(() => Promise.resolve({ itens: [], totalItens: 0 }));
 
         repositorio = {
             salvar: vi.fn(),
@@ -29,7 +29,7 @@ describe('ListarRecursosHospitalares', () => {
         casoDeUso = new ListarRecursosHospitalares(repositorio);
     });
 
-    it('deve retornar os recursos hospitalares cadastrados', async () => {
+    it('deve retornar os recursos hospitalares e os metadados da consulta paginada', async () => {
         const recursos = [
             RecursoHospitalar.reconstituir({
                 id: 1,
@@ -47,21 +47,32 @@ describe('ListarRecursosHospitalares', () => {
             }),
         ];
 
-        listar.mockResolvedValue(recursos);
+        listar.mockResolvedValue({
+            itens: recursos,
+            totalItens: 20,
+        });
 
-        const resultado = await casoDeUso.executar();
+        const resultado = await casoDeUso.executar(2, 10);
 
-        expect(resultado).toEqual(recursos);
-        expect(resultado).toHaveLength(2);
+        expect(resultado.itens).toEqual(recursos);
+        expect(resultado.itens).toHaveLength(2);
+        expect(resultado.totalItens).toBe(20);
+        expect(resultado.itens[0]).toBe(recursos[0]);
+        expect(resultado.itens[1]).toBe(recursos[1]);
+
         expect(listar).toHaveBeenCalledOnce();
+        expect(listar).toHaveBeenCalledWith(10, 10);
     });
 
-    it('deve retornar uma lista vazia quando não houver recursos cadastrados', async () => {
-        listar.mockResolvedValue([]);
+    it('deve retornar uma página vazia quando não houver recursos cadastrados', async () => {
+        const resultado = await casoDeUso.executar(1, 10);
 
-        const resultado = await casoDeUso.executar();
+        expect(resultado).toEqual({
+            itens: [],
+            totalItens: 0,
+        });
 
-        expect(resultado).toEqual([]);
         expect(listar).toHaveBeenCalledOnce();
+        expect(listar).toHaveBeenCalledWith(0, 10);
     });
 });

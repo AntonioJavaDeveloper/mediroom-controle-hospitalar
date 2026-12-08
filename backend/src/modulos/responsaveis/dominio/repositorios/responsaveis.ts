@@ -1,3 +1,4 @@
+import type { ResultadoPaginado } from '@/compartilhado/dominio/repositorios/resultado-paginado';
 import type { Responsavel } from '@/modulos/responsaveis/dominio/agregados/responsavel';
 
 export interface Responsaveis {
@@ -17,5 +18,5 @@ export interface Responsaveis {
 
     existeComCredenciais(credenciais: string, ignorarId?: number): Promise<boolean>;
 
-    listar(): Promise<Responsavel[]>;
+    listar(deslocamento: number, limite: number): Promise<ResultadoPaginado<Responsavel>>;
 }
