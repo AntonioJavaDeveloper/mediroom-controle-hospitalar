@@ -208,66 +208,136 @@
   <div id="avisos" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
 
   <div class="offcanvas offcanvas-end mr-gaveta" tabindex="-1" id="gaveta-retirada"
-       aria-labelledby="gaveta-retirada-titulo">
-    <div class="offcanvas-header align-items-start">
-      <h2 class="offcanvas-title h4" id="gaveta-retirada-titulo">Registrar retirada</h2>
-      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Fechar"></button>
+       aria-labelledby="gaveta-retirada-titulo" aria-describedby="gaveta-retirada-subtitulo">
+    <div class="offcanvas-header mr-gaveta-topo">
+      <div class="mr-gaveta-titulos">
+        <h2 class="offcanvas-title mr-gaveta-titulo" id="gaveta-retirada-titulo">Registrar retirada</h2>
+        <p class="mr-gaveta-subtitulo" id="gaveta-retirada-subtitulo">
+          O equipamento ficará indisponível até a devolução.
+        </p>
+      </div>
+      <button type="button" class="mr-gaveta-fechar" data-bs-dismiss="offcanvas" aria-label="Fechar">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
     </div>
 
-    <form id="form-retirada" class="d-flex flex-column flex-grow-1 overflow-hidden" novalidate>
-      <div class="offcanvas-body">
-        <p class="fw-bold mb-0" id="retirada-nome"></p>
-        <p class="text-secondary" id="retirada-patrimonio"></p>
-
-        <div class="mb-3">
-          <label for="responsavel" class="form-label">Responsável pela retirada</label>
-          <input type="text" id="responsavel" name="responsavel" class="form-control"
-                 required aria-describedby="responsavel-erro">
-          <div class="invalid-feedback">
-            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
-            <span id="responsavel-erro"></span>
-          </div>
+    <form id="form-retirada" class="mr-gaveta-form" novalidate>
+      <div class="offcanvas-body mr-gaveta-corpo">
+        <div class="mr-gaveta-resumo-erro" id="retirada-resumo-erro" role="alert" hidden>
+          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+          <p id="retirada-resumo-erro-texto"></p>
         </div>
 
-        <div class="mb-3">
+        <div class="mr-gaveta-recurso">
+          <span class="mr-gaveta-recurso-icone" aria-hidden="true">
+            <i class="bi bi-box-seam" id="retirada-icone"></i>
+          </span>
+          <div class="mr-gaveta-recurso-texto">
+            <p class="mr-gaveta-recurso-nome" id="retirada-nome"></p>
+            <p class="mr-gaveta-recurso-meta">
+              <span id="retirada-patrimonio"></span>
+              <span class="mr-badge mr-badge-livre mr-badge-dot" id="retirada-status">Disponível</span>
+            </p>
+          </div>
+          <button type="button" class="mr-gaveta-trocar" id="retirada-trocar">Trocar</button>
+        </div>
+
+        <div class="mr-gaveta-campo">
+          <label for="responsavel" class="form-label">
+            <span class="mr-gaveta-rotulo-longo">Responsável pela retirada</span>
+            <span class="mr-gaveta-rotulo-mobile">Responsável</span>
+          </label>
+          <div class="mr-gaveta-entrada">
+            <span class="mr-gaveta-avatar" id="responsavel-avatar" aria-hidden="true">AR</span>
+            <select id="responsavel" name="responsavel" class="form-select mr-gaveta-select"
+                    required aria-describedby="responsavel-ajuda responsavel-erro">
+              <option value="Ana Ribeiro">Ana Ribeiro · COREN-SP 123.456</option>
+            </select>
+            <i class="bi bi-chevron-down mr-gaveta-chevron" aria-hidden="true"></i>
+          </div>
+          <p class="mr-gaveta-ajuda" id="responsavel-ajuda">
+            Preenchido pelo seu login. Troque se estiver retirando para outro profissional.
+          </p>
+          <p class="mr-gaveta-erro" id="responsavel-erro" role="alert" hidden>
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <span></span>
+          </p>
+        </div>
+
+        <div class="mr-gaveta-campo">
           <label for="equipe" class="form-label">Equipe solicitante</label>
-          <select id="equipe" name="equipe" class="form-select"
-                  required aria-describedby="equipe-erro">
-            <option value="">Selecione a equipe</option>
-            <option>UTI Adulto Equipe B</option>
-            <option>Emergência</option>
-            <option>Cardiologia</option>
-            <option>Neurocirurgia</option>
-          </select>
-          <div class="invalid-feedback">
-            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
-            <span id="equipe-erro"></span>
+          <div class="mr-gaveta-entrada">
+            <i class="bi bi-people mr-gaveta-icone" aria-hidden="true"></i>
+            <select id="equipe" name="equipe" class="form-select mr-gaveta-select"
+                    required aria-describedby="equipe-erro">
+              <option value="">Selecione a equipe</option>
+              <option value="UTI Adulto · Equipe B">UTI Adulto · Equipe B</option>
+              <option value="Emergência">Emergência</option>
+              <option value="Cardiologia">Cardiologia</option>
+              <option value="Neurocirurgia">Neurocirurgia</option>
+            </select>
+            <i class="bi bi-chevron-down mr-gaveta-chevron" aria-hidden="true"></i>
           </div>
+          <p class="mr-gaveta-erro" id="equipe-erro" role="alert" hidden>
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <span></span>
+          </p>
         </div>
 
-        <div class="mb-3">
+        <div class="mr-gaveta-campo">
           <label for="procedimento" class="form-label">Procedimento</label>
-          <input type="text" id="procedimento" name="procedimento" class="form-control"
-                 required aria-describedby="procedimento-erro">
-          <div class="invalid-feedback">
-            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
-            <span id="procedimento-erro"></span>
+          <div class="mr-gaveta-entrada">
+            <i class="bi bi-clipboard mr-gaveta-icone" aria-hidden="true"></i>
+            <input type="text" id="procedimento" name="procedimento" class="form-control"
+                   placeholder="Ex.: cardioversão elétrica" required
+                   aria-describedby="procedimento-erro">
+          </div>
+          <p class="mr-gaveta-erro" id="procedimento-erro" role="alert" hidden>
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <span></span>
+          </p>
+        </div>
+
+        <div class="mr-gaveta-campo">
+          <label for="observacao" class="form-label">
+            Observação <span class="mr-gaveta-opcional">(opcional)</span>
+          </label>
+          <div class="mr-gaveta-entrada mr-gaveta-entrada-texto">
+            <textarea id="observacao" name="observacao" class="form-control" rows="3"
+                      placeholder="Ex.: levar para o leito 12 da UTI"></textarea>
           </div>
         </div>
 
-        <div class="mb-3">
-          <label for="observacao" class="form-label">Observação (opcional)</label>
-          <textarea id="observacao" name="observacao" class="form-control" rows="3"></textarea>
+        <div class="mr-gaveta-registro">
+          <i class="bi bi-clock" aria-hidden="true"></i>
+          <p>
+            Data e hora da retirada são registradas automaticamente ao confirmar:
+            <span id="retirada-data-hora">—</span>.
+          </p>
         </div>
-
-        <p id="retirada-mensagem" class="text-danger mb-0" role="alert"></p>
       </div>
 
-      <div class="mr-gaveta-rodape border-top p-3">
-        <p class="small text-secondary">Data e hora registradas ao confirmar.</p>
-        <div class="d-flex gap-2">
-          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="offcanvas">Cancelar</button>
-          <button type="submit" id="btn-confirmar" class="btn btn-primary flex-grow-1">Confirmar retirada</button>
+      <div class="mr-gaveta-rodape">
+        <p class="mr-gaveta-esc">Esc para cancelar</p>
+
+        <p class="mr-gaveta-registro-mobile">
+          <i class="bi bi-clock" aria-hidden="true"></i>
+          <span>
+            Data e hora registradas ao confirmar
+            (<span id="retirada-hora">--:--</span>)
+          </span>
+        </p>
+
+        <div class="mr-gaveta-botoes">
+          <button type="button" class="btn mr-gaveta-btn-cancelar" data-bs-dismiss="offcanvas">
+            Cancelar
+          </button>
+          <button type="submit" id="btn-confirmar" class="btn btn-primary mr-gaveta-btn-confirmar">
+            <span class="spinner-border spinner-border-sm" id="retirada-spinner"
+                  aria-hidden="true" hidden></span>
+            <i class="bi bi-arrow-up-right" id="retirada-icone-confirmar" aria-hidden="true"></i>
+            <span id="retirada-texto-confirmar">Confirmar retirada</span>
+          </button>
         </div>
       </div>
     </form>

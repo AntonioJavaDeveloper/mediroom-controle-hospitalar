@@ -2,145 +2,368 @@
 // retirada.ts (F-22): gaveta de retirada com validação
 // ============================================================
 
-// ---------- 1. IMPORTS (todos vêm da base do líder) ----------
+// ---------- 1. IMPORTS ----------
 import * as api from '../api/api.js';                       // funções que falam com a API
 import { USUARIO_ATUAL } from '../api/config.js';           // usuário logado
+import { ErroApi } from '../api/erros.js';                  // erro com status HTTP
 import { pegar } from '../util/dom.js';                     // busca um elemento pelo seletor
+import { avisar } from '../util/aviso.js';                  // toast de sucesso/erro
 import { avisarMovimentacao } from '../util/eventos.js';    // avisa o painel para atualizar
-import type { Recurso } from '../tipos.js';                 // formato de um recurso
+import { data, hora } from '../util/formatar.js';           // formatação de data/hora
+import { tipoDoRecurso } from '../tipos.js';
+import { mostrarConflito } from './conflito.js';            // F-07: bloqueio de conflito
+import type { Recurso, Reserva } from '../tipos.js';
 
 // ---------- 2. ELEMENTOS DA GAVETA ----------
-// "pegar" funciona como querySelector, mas dá um erro claro se o id não existir.
-const elGaveta = pegar('#gaveta-retirada');
+const elGaveta = pegar<HTMLElement>('#gaveta-retirada');
 const form = pegar<HTMLFormElement>('#form-retirada');
 const botao = pegar<HTMLButtonElement>('#btn-confirmar');
-const mensagem = pegar('#retirada-mensagem');
 
-const responsavel = pegar<HTMLInputElement>('#responsavel');
+const responsavel = pegar<HTMLSelectElement>('#responsavel');
 const equipe = pegar<HTMLSelectElement>('#equipe');
 const procedimento = pegar<HTMLInputElement>('#procedimento');
 const observacao = pegar<HTMLTextAreaElement>('#observacao');
 
+const nome = pegar<HTMLElement>('#retirada-nome');
+const patrimonio = pegar<HTMLElement>('#retirada-patrimonio');
+const icone = pegar<HTMLElement>('#retirada-icone');
+const status = pegar<HTMLElement>('#retirada-status');
+const avatar = pegar<HTMLElement>('#responsavel-avatar');
+const dataHora = pegar<HTMLElement>('#retirada-data-hora');
+const horaMobile = pegar<HTMLElement>('#retirada-hora');
+const trocar = pegar<HTMLButtonElement>('#retirada-trocar');
+
+const resumoErro = pegar<HTMLElement>('#retirada-resumo-erro');
+const resumoErroTexto = pegar<HTMLElement>('#retirada-resumo-erro-texto');
+
+const spinner = pegar<HTMLElement>('#retirada-spinner');
+const iconeConfirmar = pegar<HTMLElement>('#retirada-icone-confirmar');
+const textoConfirmar = pegar<HTMLElement>('#retirada-texto-confirmar');
+
+// Campos que a F-22 valida. A observação é opcional.
+type Campo = HTMLInputElement | HTMLSelectElement;
+const campos: Campo[] = [responsavel, equipe, procedimento];
+
+const RESPONSAVEIS = [
+  { nome: USUARIO_ATUAL.nome, registro: USUARIO_ATUAL.registro },
+  { nome: 'Dr. Rafael Costa', registro: 'CRM-SP 112.358' },
+  { nome: 'Enf. Juliana Alves', registro: 'COREN-SP 654.321' },
+];
+
 // Guarda o recurso que está sendo retirado (começa vazio).
 let recursoAtual: Recurso | null = null;
+let resumoAtivo = false;
+let irParaBusca = false;
+let botaoQueAbriu: HTMLElement | null = null;
 
-// ---------- 3. MOSTRAR E LIMPAR ERRO ----------
-// Deixa o campo vermelho e escreve o texto de erro embaixo dele.
-function mostrarErro(campo: HTMLInputElement | HTMLSelectElement, texto: string): void {
+// ---------- 3. APOIO ----------
+function iniciais(nomeCompleto: string): string {
+  const semTitulo = nomeCompleto.replace(/^(Dr\.|Dra\.|Enf\.|Enfª)\s+/u, '').trim();
+  const partes = semTitulo.split(/\s+/u).filter(Boolean);
+
+  return `${partes[0]?.charAt(0) ?? ''}${partes[1]?.charAt(0) ?? ''}`.toUpperCase();
+}
+
+function atualizarAvatar(): void {
+  avatar.textContent = iniciais(responsavel.value);
+}
+
+function montarResponsaveis(): void {
+  responsavel.replaceChildren(
+    ...RESPONSAVEIS.map((pessoa) => {
+      const opcao = document.createElement('option');
+      opcao.value = pessoa.nome;
+      opcao.textContent = `${pessoa.nome} · ${pessoa.registro}`;
+      return opcao;
+    })
+  );
+
+  responsavel.value = USUARIO_ATUAL.nome;
+  atualizarAvatar();
+}
+
+function blocoDeErro(campo: Campo): HTMLElement {
+  return pegar<HTMLElement>(`#${campo.id}-erro`);
+}
+
+function textoDeErro(campo: Campo): string {
+  switch (campo.id) {
+    case 'responsavel':
+      return 'Informe o responsável pela retirada.';
+    case 'equipe':
+      return 'Escolha a equipe solicitante.';
+    case 'procedimento':
+      return 'Informe o procedimento. Ele é obrigatório para a rastreabilidade da retirada.';
+    default:
+      return 'Preencha este campo.';
+  }
+}
+
+function estaPreenchido(campo: Campo): boolean {
+  return campo.value.trim() !== '';
+}
+
+// ---------- 4. MOSTRAR E LIMPAR ERRO ----------
+function mostrarErro(campo: Campo, texto: string): void {
+  const bloco = blocoDeErro(campo);
+  const mensagem = bloco.querySelector<HTMLElement>('span');
+
   campo.classList.add('is-invalid');              // borda de erro do Bootstrap
   campo.setAttribute('aria-invalid', 'true');     // leitor de tela avisa que há erro
-  pegar('#' + campo.id + '-erro').textContent = texto;  // textContent é seguro contra XSS
+  campo.closest('.mr-gaveta-entrada')?.classList.add('is-invalid');
+
+  if (mensagem) {
+    mensagem.textContent = texto;
+  }
+
+  bloco.hidden = false;
 }
 
-function limparErro(campo: HTMLInputElement | HTMLSelectElement): void {
+function limparErro(campo: Campo): void {
+  const bloco = blocoDeErro(campo);
+  const mensagem = bloco.querySelector<HTMLElement>('span');
+
   campo.classList.remove('is-invalid');
   campo.removeAttribute('aria-invalid');
-  pegar('#' + campo.id + '-erro').textContent = '';
+  campo.closest('.mr-gaveta-entrada')?.classList.remove('is-invalid');
+
+  if (mensagem) {
+    mensagem.textContent = '';
+  }
+
+  bloco.hidden = true;
 }
 
-// ---------- 4. VALIDAÇÃO ----------
-// Confere os 3 campos obrigatórios. Devolve true se estiver tudo certo.
-function validar(): boolean {
-  let tudoCerto = true;
-  let primeiroComErro: HTMLInputElement | HTMLSelectElement | null = null;
+function contarErros(): number {
+  return campos.reduce(
+    (total, campo) => total + (campo.classList.contains('is-invalid') ? 1 : 0),
+    0
+  );
+}
 
-  if (responsavel.value.trim() === '') {
-    mostrarErro(responsavel, 'Informe o responsável pela retirada.');
-    tudoCerto = false;
-    primeiroComErro = primeiroComErro ?? responsavel;
-  } else {
-    limparErro(responsavel);
+function atualizarResumo(): void {
+  const total = contarErros();
+
+  if (!resumoAtivo || total === 0) {
+    resumoErro.hidden = true;
+    return;
   }
 
-  if (equipe.value === '') {
-    mostrarErro(equipe, 'Escolha a equipe solicitante.');
-    tudoCerto = false;
-    primeiroComErro = primeiroComErro ?? equipe;
-  } else {
-    limparErro(equipe);
+  resumoErroTexto.textContent = total === 1
+    ? 'Falta 1 informação obrigatória para registrar a retirada.'
+    : `Faltam ${total} informações obrigatórias para registrar a retirada.`;
+
+  resumoErro.hidden = false;
+}
+
+function limparResumo(): void {
+  resumoAtivo = false;
+  resumoErro.hidden = true;
+  resumoErroTexto.textContent = '';
+}
+
+function limparTodosOsErros(): void {
+  campos.forEach(limparErro);
+  limparResumo();
+}
+
+// ---------- 5. VALIDAÇÃO ----------
+function validarCampo(campo: Campo): boolean {
+  if (estaPreenchido(campo)) {
+    limparErro(campo);
+    return true;
   }
 
-  if (procedimento.value.trim() === '') {
-    mostrarErro(procedimento, 'Informe o procedimento para registrar a retirada.');
-    tudoCerto = false;
-    primeiroComErro = primeiroComErro ?? procedimento;
-  } else {
-    limparErro(procedimento);
+  mostrarErro(campo, textoDeErro(campo));
+  return false;
+}
+
+function validarFormulario(): boolean {
+  let primeiroComErro: Campo | null = null;
+
+  for (const campo of campos) {
+    const valido = validarCampo(campo);
+
+    if (!valido && primeiroComErro === null) {
+      primeiroComErro = campo;
+    }
   }
 
-  // O foco vai para o primeiro campo com erro (ajuda quem usa teclado)
+  resumoAtivo = true;
+  atualizarResumo();
+
   if (primeiroComErro !== null) {
+    // O foco vai para o primeiro campo com erro (ajuda quem usa teclado).
     primeiroComErro.focus();
+    primeiroComErro.scrollIntoView({ block: 'nearest' });
+    return false;
   }
-  return tudoCerto;
+
+  return true;
 }
 
-// ---------- 5. ABRIR A GAVETA ----------
-// O card do Dev A chama esta função quando se clica em "Retirar".
+function preencherDataHora(): void {
+  const agora = new Date().toISOString();
+
+  dataHora.textContent = `${data(agora)}, ${hora(agora)}`;
+  horaMobile.textContent = hora(agora);
+}
+
+// ---------- 6. ABRIR A GAVETA ----------
 export function abrirRetirada(recurso: Recurso): void {
+  if (!recurso.disponivel) {
+    avisar(`${recurso.nome} não está disponível para retirada.`, 'erro');
+    return;
+  }
+
   recursoAtual = recurso;
+  irParaBusca = false;
+
+  // O Bootstrap só devolve o foco sozinho quando a gaveta é aberta pelo
+  // data-bs-toggle. Como o card chama abrirRetirada(), guardamos o botão aqui.
+  botaoQueAbriu = document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : null;
+
   form.reset();                  // limpa o que sobrou da vez anterior
-  mensagem.textContent = '';
-  limparErro(responsavel);
-  limparErro(equipe);
-  limparErro(procedimento);
+  limparTodosOsErros();
 
-  pegar('#retirada-nome').textContent = recurso.nome;
-  pegar('#retirada-patrimonio').textContent = recurso.patrimonio;
+  const tipo = tipoDoRecurso(recurso);
 
-  // Já preenche o responsável com quem está logado
+  nome.textContent = recurso.nome;
+  patrimonio.textContent = recurso.patrimonio;
+  icone.className = tipo === 'sala' ? 'bi bi-door-open' : 'bi bi-box-seam';
+
+  status.className = 'mr-badge mr-badge-livre mr-badge-dot';
+  status.textContent = 'Disponível';
+
+  // Já preenche o responsável com quem está logado (prevenção de erros).
   responsavel.value = USUARIO_ATUAL.nome;
+  atualizarAvatar();
 
-  // O Bootstrap cuida de Esc, do foco e do fundo escuro
+  preencherDataHora();
+
+  // O Bootstrap cuida de Esc, do foco dentro da gaveta, do fundo escuro
+  // e de devolver o foco ao botão que abriu.
   bootstrap.Offcanvas.getOrCreateInstance(elGaveta).show();
 }
 
-// ---------- 6. VALIDAR AO SAIR DO CAMPO ----------
-// "blur" acontece quando o cursor sai do campo.
-procedimento.addEventListener('blur', () => {
-  if (procedimento.value.trim() === '') {
-    mostrarErro(procedimento, 'Informe o procedimento para registrar a retirada.');
-  } else {
-    limparErro(procedimento);
-  }
-});
+// ---------- 7. VALIDAR AO SAIR DO CAMPO ----------
+for (const campo of campos) {
+  campo.addEventListener('blur', () => {
+    if (estaPreenchido(campo)) {
+      limparErro(campo);
+    } else {
+      mostrarErro(campo, textoDeErro(campo));
+    }
 
-// ---------- 7. CONFIRMAR A RETIRADA ----------
-form.addEventListener('submit', async (evento) => {
-  evento.preventDefault();               // não deixa a página recarregar
+    atualizarResumo();
+  });
 
-  if (recursoAtual === null) {
-    return;
-  }
-  if (!validar()) {
-    return;                              // faltou campo: os erros já aparecem na tela
-  }
+  // Assim que o usuário corrige, o erro some.
+  const eventoDeCorrecao = campo instanceof HTMLSelectElement ? 'change' : 'input';
 
-  // Trava o botão para evitar clique duplo
-  botao.disabled = true;
-  botao.textContent = 'Registrando...';
-  mensagem.textContent = '';
+  campo.addEventListener(eventoDeCorrecao, () => {
+    if (estaPreenchido(campo)) {
+      limparErro(campo);
+      atualizarResumo();
+    }
+  });
+}
+
+responsavel.addEventListener('change', atualizarAvatar);
+
+// ---------- 8. ENVIO ----------
+function prepararEnvio(ocupado: boolean): void {
+  botao.disabled = ocupado;
+  botao.setAttribute('aria-busy', String(ocupado));
+
+  spinner.hidden = !ocupado;
+  iconeConfirmar.hidden = ocupado;
+  textoConfirmar.textContent = ocupado ? 'Registrando...' : 'Confirmar retirada';
+}
+
+function fecharGaveta(): void {
+  bootstrap.Offcanvas.getOrCreateInstance(elGaveta).hide();
+}
+
+function reservaDoErro(dados: unknown): Reserva | null {
+  return dados !== null && typeof dados === 'object' ? (dados as Reserva) : null;
+}
+
+async function registrarRetirada(recurso: Recurso): Promise<void> {
+  prepararEnvio(true);
 
   try {
-    // Envia para a API e espera a resposta (POST /api/reservas/checkout)
-       const reserva = await api.registrarRetirada({
-      recurso_id: recursoAtual.id,
+    const reserva = await api.registrarRetirada({
+      recurso_id: recurso.id,
       responsavel: responsavel.value.trim(),
-      setor: equipe.value,                 
+      setor: equipe.value,
       procedimento: procedimento.value.trim(),
       observacao: observacao.value.trim(),
     });
 
-    // Deu certo: fecha a gaveta e avisa o painel para atualizar o card
-    bootstrap.Offcanvas.getOrCreateInstance(elGaveta).hide();
+    // Sucesso: fecha a gaveta, mostra o toast e avisa o painel.
+    fecharGaveta();
+
+    const verbo = tipoDoRecurso(recurso) === 'sala' ? 'reservada' : 'retirado';
+    avisar(`${recurso.nome} ${verbo} às ${hora(reserva.data_retirada)}`);
+
     avisarMovimentacao({ tipo: 'retirada', reserva });
   } catch (erro) {
-    // Deu errado (ex.: 409, recurso já em uso): mostra a mensagem na gaveta
-    mensagem.textContent =
-      erro instanceof Error ? erro.message : 'Não foi possível registrar a retirada.';
+    if (erro instanceof ErroApi && erro.status === 409) {
+      // F-07: outra equipe chegou primeiro.
+      mostrarConflito(recurso, reservaDoErro(erro.dados));
+      return;
+    }
+
+    // Outros erros: toast, mantendo o que o usuário digitou.
+    const mensagem = erro instanceof Error
+      ? erro.message
+      : 'Não foi possível registrar a retirada.';
+
+    avisar(mensagem, 'erro');
   } finally {
-    // Roda sempre: devolve o botão ao normal
-    botao.disabled = false;
-    botao.textContent = 'Confirmar retirada';
+    prepararEnvio(false);
   }
+}
+
+form.addEventListener('submit', (evento) => {
+  evento.preventDefault();               // não deixa a página recarregar
+
+  if (recursoAtual === null || botao.disabled) {
+    return;
+  }
+
+  if (!validarFormulario()) {
+    return;                              // faltou campo: os erros já aparecem na tela
+  }
+
+  void registrarRetirada(recursoAtual);
 });
+
+// ---------- 9. TROCAR DE RECURSO ----------
+// "Trocar" fecha a gaveta e leva o foco para a busca do painel.
+trocar.addEventListener('click', () => {
+  irParaBusca = true;
+  fecharGaveta();
+});
+
+elGaveta.addEventListener('hidden.bs.offcanvas', () => {
+  if (irParaBusca) {
+    irParaBusca = false;
+    document.querySelector<HTMLInputElement>('#busca-principal')?.focus();
+    botaoQueAbriu = null;
+    return;
+  }
+
+  // Esc, Cancelar ou clique no fundo: volta para o botão que abriu.
+  if (botaoQueAbriu?.isConnected) {
+    botaoQueAbriu.focus();
+  }
+
+  botaoQueAbriu = null;
+});
+
+// Monta a lista de responsáveis assim que o módulo carrega.
+montarResponsaveis();
