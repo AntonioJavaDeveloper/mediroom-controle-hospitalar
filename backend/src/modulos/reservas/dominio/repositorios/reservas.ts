@@ -1,3 +1,4 @@
+import type { ResultadoPaginado } from '@/compartilhado/dominio/repositorios/resultado-paginado';
 import type { Reserva } from '@/modulos/reservas/dominio/agregados/reserva';
 
 export interface Reservas {
@@ -13,5 +14,5 @@ export interface Reservas {
 
     existeReservaAtivaParaRecurso(recursoId: number): Promise<boolean>;
 
-    listar(): Promise<Reserva[]>;
+    listar(deslocamento: number, limite: number): Promise<ResultadoPaginado<Reserva>>;
 }

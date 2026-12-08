@@ -2,83 +2,92 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
 
 import { ListarReservas } from '@/modulos/reservas/aplicacao/casos-de-uso/listar-reservas';
-import { Reserva } from '@/modulos/reservas/dominio/agregados/reserva';
-import type { Reservas } from '@/modulos/reservas/dominio/repositorios/reservas';
+import type { ConsultasReservas } from '@/modulos/reservas/aplicacao/contratos/consultas-reservas';
+import type { ReservaConsulta } from '@/modulos/reservas/aplicacao/dtos/reserva-consulta';
 
 describe('ListarReservas', () => {
-    let repositorio: Reservas;
+    let consultas: ConsultasReservas;
     let casoDeUso: ListarReservas;
-
-    let listar: Mock<Reservas['listar']>;
-
-    let reservasPersistidas: Reserva[];
+    let listar: Mock<ConsultasReservas['listar']>;
+    let reservasConsultadas: ReservaConsulta[];
 
     beforeEach(() => {
-        reservasPersistidas = [
-            Reserva.reconstituir({
-                id: 1,
+        reservasConsultadas = [
+            {
                 uuid: '550e8400-e29b-41d4-a716-446655440001',
-                recursoId: 10,
-                responsavelId: 20,
+                recursoUuid: '550e8400-e29b-41d4-a716-446655440010',
+                responsavelUuid: '550e8400-e29b-41d4-a716-446655440020',
                 procedimento: 'Cirurgia cardíaca',
                 dataRetirada: new Date('2026-12-07T10:00:00.000Z'),
                 dataDevolucao: null,
-            }),
-            Reserva.reconstituir({
-                id: 2,
+                ativa: true,
+            },
+            {
                 uuid: '550e8400-e29b-41d4-a716-446655440002',
-                recursoId: 11,
-                responsavelId: 21,
+                recursoUuid: '550e8400-e29b-41d4-a716-446655440011',
+                responsavelUuid: '550e8400-e29b-41d4-a716-446655440021',
                 procedimento: 'Exame de imagem',
                 dataRetirada: new Date('2026-12-07T11:00:00.000Z'),
                 dataDevolucao: new Date('2026-12-07T12:00:00.000Z'),
-            }),
+                ativa: false,
+            },
         ];
 
-        listar = vi.fn(() => Promise.resolve(reservasPersistidas));
+        listar = vi.fn(() => Promise.resolve({ itens: [], totalItens: 0 }));
 
-        repositorio = {
-            salvar: vi.fn(),
-            atualizar: vi.fn(),
+        consultas = {
             buscarPorUuid: vi.fn(),
-            buscarPorUuidParaAtualizacao: vi.fn(),
-            buscarPorIdInterno: vi.fn(),
-            existeReservaAtivaParaRecurso: vi.fn(),
             listar,
         };
 
-        casoDeUso = new ListarReservas(repositorio);
+        casoDeUso = new ListarReservas(consultas);
     });
 
-    it('deve consultar e retornar as reservas cadastradas', async () => {
-        const resultado = await casoDeUso.executar();
+    it('deve listar as reservas e retornar os metadados da paginação', async () => {
+        listar.mockResolvedValue({
+            itens: reservasConsultadas,
+            totalItens: 20,
+        });
+
+        const resultado = await casoDeUso.executar(2, 10);
+
+        expect(resultado.itens).toHaveLength(2);
+        expect(resultado.itens[0]?.uuid).toBe(reservasConsultadas[0]?.uuid);
+        expect(resultado.itens[0]?.procedimento).toBe('Cirurgia cardíaca');
+        expect(resultado.itens[0]?.ativa).toBe(true);
+
+        expect(resultado.itens[1]?.uuid).toBe(reservasConsultadas[1]?.uuid);
+        expect(resultado.itens[1]?.procedimento).toBe('Exame de imagem');
+        expect(resultado.itens[1]?.ativa).toBe(false);
+
+        expect(resultado.totalItens).toBe(20);
 
         expect(listar).toHaveBeenCalledOnce();
-
-        expect(resultado).toHaveLength(2);
-        expect(resultado[0]?.obterId()).toBe(1);
-        expect(resultado[0]?.obterProcedimento()).toBe('Cirurgia cardíaca');
-        expect(resultado[0]?.estaAtiva()).toBe(true);
-
-        expect(resultado[1]?.obterId()).toBe(2);
-        expect(resultado[1]?.obterProcedimento()).toBe('Exame de imagem');
-        expect(resultado[1]?.estaAtiva()).toBe(false);
+        expect(listar).toHaveBeenCalledWith(10, 10);
     });
 
-    it('deve retornar uma lista vazia quando não houver reservas cadastradas', async () => {
-        listar.mockResolvedValue([]);
+    it('deve retornar uma página vazia quando não houver reservas cadastradas', async () => {
+        const resultado = await casoDeUso.executar(1, 10);
 
-        const resultado = await casoDeUso.executar();
+        expect(resultado).toEqual({
+            itens: [],
+            totalItens: 0,
+        });
 
         expect(listar).toHaveBeenCalledOnce();
-        expect(resultado).toEqual([]);
+        expect(listar).toHaveBeenCalledWith(0, 10);
     });
 
-    it('deve retornar as mesmas instâncias de reservas fornecidas pelo repositório', async () => {
-        const resultado = await casoDeUso.executar();
+    it('deve preservar as mesmas projeções fornecidas pela consulta', async () => {
+        listar.mockResolvedValue({
+            itens: reservasConsultadas,
+            totalItens: 2,
+        });
 
-        expect(resultado).toBe(reservasPersistidas);
-        expect(resultado[0]).toBe(reservasPersistidas[0]);
-        expect(resultado[1]).toBe(reservasPersistidas[1]);
+        const resultado = await casoDeUso.executar(1, 10);
+
+        expect(resultado.itens).toBe(reservasConsultadas);
+        expect(resultado.itens[0]).toBe(reservasConsultadas[0]);
+        expect(resultado.itens[1]).toBe(reservasConsultadas[1]);
     });
 });
