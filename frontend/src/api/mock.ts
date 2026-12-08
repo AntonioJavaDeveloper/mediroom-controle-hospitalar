@@ -14,6 +14,7 @@ const recursos: Recurso[] = [
   { id: 5, nome: 'Monitor Multiparâmetro 04', patrimonio: 'PAT-EQ-0210', disponivel: false },
   { id: 6, nome: 'Videolaringoscópio 01', patrimonio: 'PAT-EQ-0408', disponivel: true },
   { id: 7, nome: 'Ultrassom Portátil 02', patrimonio: 'PAT-EQ-0091', disponivel: true },
+  { id: 8, nome: 'Ultrassom Portátil 03', patrimonio: 'PAT-EQ-0093', disponivel: true },
 ];
 
 const reservas: Reserva[] = [
@@ -28,6 +29,31 @@ const reservas: Reserva[] = [
     data_devolucao: '2026-12-02T13:31:00.000Z' },
   // ...adicione mais para testar a paginação do histórico
 ];
+
+// Cenário da F-07: com o conflito ligado, o Ultrassom 01 aparece livre
+// (painel desatualizado) e é tomado por outra equipe na primeira tentativa.
+// Assim a tela de bloqueio mostra as duas alternativas do design: 02 e 03.
+if (SIMULAR_CONFLITO) {
+  const ultrassom01 = recursos.find((recurso) => recurso.id === 4);
+
+  if (ultrassom01) {
+    ultrassom01.disponivel = true;
+  }
+
+  const indice = reservas.findIndex(
+    (reserva) => reserva.recurso_id === 4 && reserva.data_devolucao === null
+  );
+
+  if (indice >= 0) {
+    reservas.splice(indice, 1);
+  }
+}
+
+// O cenário de conflito remove uma reserva da lista; por isso o próximo id
+// vem do maior id existente, e não do tamanho do array (evita id repetido).
+function proximoIdReserva(): number {
+  return reservas.reduce((maior, reserva) => Math.max(maior, reserva.id), 0) + 1;
+}
 
 export async function listarRecursos(): Promise<Recurso[]> {
   await esperar(600);
@@ -47,13 +73,18 @@ export async function registrarRetirada(dados: NovaRetirada): Promise<Reserva> {
     throw new ErroApi(400, 'Informe o responsável e o procedimento.');
   }
 
-  // Para testar a F-07: finge que outra pessoa retirou um segundo antes
+  // Para testar a F-07: finge que outra pessoa retirou há 3h27min.
   if (SIMULAR_CONFLITO && !conflitoJaSimulado) {
     conflitoJaSimulado = true;
     recurso.disponivel = false;
-    reservas.push({ id: reservas.length + 1, recurso_id: recurso.id, responsavel: 'Dr. Rafael Costa',
+
+    const retiradaSimulada = new Date(
+      Date.now() - (3 * 60 + 27) * 60 * 1000
+    ).toISOString();
+
+    reservas.push({ id: proximoIdReserva(), recurso_id: recurso.id, responsavel: 'Dr. Rafael Costa',
       setor: 'Emergência', procedimento: 'Avaliação FAST (trauma)',
-      data_retirada: new Date().toISOString(), data_devolucao: null });
+      data_retirada: retiradaSimulada, data_devolucao: null });
   }
 
   if (!recurso.disponivel) {
@@ -62,7 +93,7 @@ export async function registrarRetirada(dados: NovaRetirada): Promise<Reserva> {
   }
 
   recurso.disponivel = false;
-  const nova: Reserva = { id: reservas.length + 1, ...dados, data_retirada: new Date().toISOString(), data_devolucao: null };
+  const nova: Reserva = { id: proximoIdReserva(), ...dados, data_retirada: new Date().toISOString(), data_devolucao: null };
   reservas.push(nova);
   return structuredClone(nova);
 }

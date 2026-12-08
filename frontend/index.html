@@ -223,6 +223,66 @@
 
     <form id="form-retirada" class="mr-gaveta-form" novalidate>
       <div class="offcanvas-body mr-gaveta-corpo">
+        <!-- F-07: conflito (design 05 · Bloqueio de conflito) -->
+        <div class="mr-conflito" id="retirada-conflito" hidden>
+          <div class="mr-conflito-alerta" id="retirada-conflito-alerta" role="alert" tabindex="-1">
+            <i class="bi bi-lock mr-conflito-alerta-icone" aria-hidden="true"></i>
+            <div class="mr-conflito-alerta-texto">
+              <p class="mr-conflito-alerta-titulo" id="retirada-conflito-titulo"></p>
+              <p class="mr-conflito-alerta-explicacao" id="retirada-conflito-explicacao"></p>
+            </div>
+          </div>
+
+          <section class="mr-conflito-auditoria" id="retirada-conflito-auditoria"
+                   aria-labelledby="retirada-conflito-quem" hidden>
+            <div class="mr-conflito-auditoria-topo">
+              <h3 class="mr-conflito-rotulo" id="retirada-conflito-quem">
+                <i class="bi bi-shield-lock" aria-hidden="true"></i>
+                Quem está com o equipamento
+              </h3>
+              <p class="mr-conflito-movimentacao" id="retirada-conflito-movimentacao"></p>
+            </div>
+
+            <div class="mr-conflito-pessoa">
+              <span class="mr-conflito-avatar" id="retirada-conflito-avatar" aria-hidden="true"></span>
+              <div class="mr-conflito-pessoa-texto">
+                <p class="mr-conflito-pessoa-nome" id="retirada-conflito-responsavel"></p>
+                <p class="mr-conflito-pessoa-setor" id="retirada-conflito-setor"></p>
+              </div>
+              <span class="mr-badge mr-badge-uso mr-badge-dot">Em uso</span>
+            </div>
+
+            <dl class="mr-conflito-dados">
+              <div class="mr-conflito-dado">
+                <dt>Procedimento</dt>
+                <dd id="retirada-conflito-procedimento"></dd>
+              </div>
+              <div class="mr-conflito-dado">
+                <dt>Retirado em</dt>
+                <dd id="retirada-conflito-retirada"></dd>
+              </div>
+              <div class="mr-conflito-dado">
+                <dt>Tempo em uso</dt>
+                <dd id="retirada-conflito-tempo"></dd>
+              </div>
+              <div class="mr-conflito-dado">
+                <dt>Devolução</dt>
+                <dd class="mr-conflito-nao-registrada">Não registrada</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="mr-conflito-alternativas" aria-labelledby="retirada-conflito-disponiveis">
+            <h3 class="mr-conflito-subtitulo" id="retirada-conflito-disponiveis">Disponíveis agora</h3>
+            <p class="mr-conflito-ajuda">
+              Sua equipe e o procedimento já preenchidos serão mantidos.
+            </p>
+
+            <div class="mr-conflito-lista" id="retirada-conflito-lista"></div>
+            <p class="mr-conflito-vazio" id="retirada-conflito-vazio" hidden></p>
+          </section>
+        </div>
+
         <div class="mr-gaveta-resumo-erro" id="retirada-resumo-erro" role="alert" hidden>
           <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
           <p id="retirada-resumo-erro-texto"></p>
@@ -317,7 +377,7 @@
         </div>
       </div>
 
-      <div class="mr-gaveta-rodape">
+      <div class="mr-gaveta-rodape mr-gaveta-rodape-normal">
         <p class="mr-gaveta-esc">Esc para cancelar</p>
 
         <p class="mr-gaveta-registro-mobile">
@@ -337,6 +397,14 @@
                   aria-hidden="true" hidden></span>
             <i class="bi bi-arrow-up-right" id="retirada-icone-confirmar" aria-hidden="true"></i>
             <span id="retirada-texto-confirmar">Confirmar retirada</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mr-gaveta-rodape mr-gaveta-rodape-conflito" id="retirada-conflito-rodape" hidden>
+        <div class="mr-gaveta-botoes">
+          <button type="button" class="btn mr-gaveta-btn-cancelar" data-bs-dismiss="offcanvas">
+            Voltar ao painel
           </button>
         </div>
       </div>

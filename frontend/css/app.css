@@ -165,8 +165,21 @@
 }
 #conteudo { padding: 1.5rem; }
 
-/* Marca */
-.mr-marca { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+/* Marca — clicável: leva de volta ao painel */
+.mr-marca {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.mr-marca:hover .mr-marca-nome { color: var(--mr-vermelho-texto); }
+.mr-marca:focus-visible {
+  outline: 2px solid var(--mr-tinta);
+  outline-offset: 4px;
+}
 .mr-logo {
   width: 2.25rem; height: 2.25rem;
   display: inline-flex; align-items: center; justify-content: center;
@@ -2248,6 +2261,380 @@
     flex: 0 0 auto;
     height: 48px;
     padding: 0 12px;
+    font-size: 15px;
+  }
+}
+
+/* ========================================
+   F-07 — Bloqueio de conflito (design 05)
+   ======================================== */
+
+.mr-conflito {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.mr-conflito[hidden] { display: none; }
+
+/* No conflito, o formulário normal e o rodapé normal dão lugar ao bloqueio. */
+#gaveta-retirada.mr-em-conflito .mr-gaveta-corpo > :not(.mr-conflito) {
+  display: none;
+}
+
+#gaveta-retirada.mr-em-conflito .mr-gaveta-rodape-normal {
+  display: none;
+}
+
+.mr-gaveta-rodape-conflito[hidden] { display: none; }
+
+.mr-gaveta-rodape-conflito {
+  justify-content: flex-end;
+}
+
+/* Alerta vinho */
+
+.mr-conflito-alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--mr-vinho-borda);
+  border-radius: 12px;
+  background: var(--mr-vinho-fundo);
+}
+
+/* O alerta recebe foco para o leitor de tela; ele não é um controle,
+   então não desenha o anel de foco como um botão. */
+.mr-conflito-alerta:focus,
+.mr-conflito-alerta:focus-visible {
+  outline: none;
+}
+
+.mr-conflito-alerta-icone {
+  flex: 0 0 20px;
+  width: 20px;
+  color: var(--mr-vinho);
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.mr-conflito-alerta-texto {
+  min-width: 0;
+}
+
+.mr-conflito-alerta-titulo {
+  margin: 0 0 4px;
+  color: var(--mr-vinho);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.mr-conflito-alerta-explicacao {
+  margin: 0;
+  color: var(--mr-tinta-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+/* Registro de auditoria */
+
+.mr-conflito-auditoria {
+  overflow: hidden;
+  border: 1px solid var(--mr-linha);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.mr-conflito-auditoria[hidden] { display: none; }
+
+.mr-conflito-auditoria-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--mr-linha);
+}
+
+.mr-conflito-rotulo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--mr-tinta-2);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.mr-conflito-rotulo i {
+  flex: 0 0 14px;
+  font-size: 14px;
+}
+
+.mr-conflito-movimentacao {
+  margin: 0;
+  color: var(--mr-tinta-3);
+  font-size: 11.5px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.mr-conflito-pessoa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--mr-linha);
+}
+
+.mr-conflito-avatar {
+  display: inline-flex;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #F6D9D2;
+  color: #8A1F0F;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.mr-conflito-pessoa-texto {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mr-conflito-pessoa-nome {
+  margin: 0;
+  color: var(--mr-tinta);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.mr-conflito-pessoa-setor {
+  margin: 2px 0 0;
+  color: var(--mr-tinta-3);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.mr-conflito-dados {
+  margin: 0;
+}
+
+.mr-conflito-dado {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 16px;
+}
+
+.mr-conflito-dado + .mr-conflito-dado {
+  border-top: 1px solid var(--mr-linha);
+}
+
+.mr-conflito-dado dt {
+  flex: 0 0 auto;
+  color: var(--mr-tinta-3);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mr-conflito-dado dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--mr-tinta);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.mr-conflito-dado dd.mr-conflito-nao-registrada {
+  color: var(--mr-vinho);
+}
+
+/* Alternativas livres */
+
+.mr-conflito-alternativas {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mr-conflito-subtitulo {
+  margin: 0;
+  color: var(--mr-tinta);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.mr-conflito-ajuda {
+  margin: 0 0 8px;
+  color: var(--mr-tinta-3);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mr-conflito-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mr-conflito-alt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--mr-linha);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.mr-conflito-alt-icone {
+  display: inline-flex;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--mr-fundo);
+  color: var(--mr-tinta-2);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.mr-conflito-alt-texto {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mr-conflito-alt-nome {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  color: var(--mr-tinta);
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.mr-conflito-alt-meta {
+  margin: 0;
+  color: var(--mr-tinta-3);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.mr-conflito-alt-btn {
+  display: inline-flex;
+  flex: 0 0 auto;
+  min-width: 112px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--mr-vermelho);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.mr-conflito-alt-btn:hover { background: var(--mr-vermelho-hover); }
+
+.mr-conflito-alt-btn:focus-visible {
+  outline: 2px solid var(--mr-tinta);
+  outline-offset: 2px;
+}
+
+.mr-conflito-alt-btn:disabled {
+  background: var(--mr-linha-2);
+  color: var(--mr-tinta-3);
+  cursor: not-allowed;
+}
+
+.mr-conflito-alt-btn .spinner-border {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+
+.mr-conflito-vazio {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--mr-linha-2);
+  border-radius: 10px;
+  color: var(--mr-tinta-3);
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.mr-conflito-vazio[hidden] { display: none; }
+
+/* Celular */
+
+@media (max-width: 767.98px) {
+  .mr-conflito { gap: 16px; }
+
+  .mr-conflito-alerta { padding: 14px; }
+
+  .mr-conflito-auditoria-topo {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .mr-conflito-pessoa { flex-wrap: wrap; }
+
+  .mr-conflito-dado { gap: 10px; }
+
+  .mr-conflito-dado dt,
+  .mr-conflito-dado dd { font-size: 13px; }
+
+  .mr-conflito-alt {
+    flex-wrap: wrap;
+    padding: 12px;
+  }
+
+  .mr-conflito-alt-btn {
+    width: 100%;
+    height: 44px;
+    font-size: 14px;
+  }
+
+  /* O rodapé normal esconde o botão secundário no celular; no conflito
+     "Voltar ao painel" é a única saída e precisa continuar visível. */
+  .mr-gaveta-rodape-conflito .mr-gaveta-btn-cancelar {
+    display: inline-flex;
+    width: 100%;
+    height: 48px;
     font-size: 15px;
   }
 }

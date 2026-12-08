@@ -39,13 +39,13 @@ export function montarLayout(paginaAtiva: Pagina): void {
     ITENS.filter((i) => i.secao === secao).map((i) => itemMenu(i, paginaAtiva)).join('');
 
   pegar('#menu-lateral').innerHTML = `
-    <div class="mr-marca">
+    <a class="mr-marca" href="index.html" aria-label="MediRoom — ir para o painel">
       <span class="mr-logo"><i class="bi bi-activity" aria-hidden="true"></i></span>
       <span>
         <span class="mr-marca-nome">Medi<span class="mr-marca-room">Room</span></span>
         <span class="mr-marca-sub">Rastreabilidade cirúrgica</span>
       </span>
-    </div>
+    </a>
 
     <div class="mr-menu-secao">Operação</div>
     ${grupo('Operação')}

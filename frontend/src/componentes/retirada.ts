@@ -11,13 +11,14 @@ import { avisar } from '../util/aviso.js';                  // toast de sucesso/
 import { avisarMovimentacao } from '../util/eventos.js';    // avisa o painel para atualizar
 import { data, hora } from '../util/formatar.js';           // formatação de data/hora
 import { tipoDoRecurso } from '../tipos.js';
-import { mostrarConflito } from './conflito.js';            // F-07: bloqueio de conflito
+import { limparConflito, mostrarConflito } from './conflito.js'; // F-07: bloqueio de conflito
 import type { Recurso, Reserva } from '../tipos.js';
 
 // ---------- 2. ELEMENTOS DA GAVETA ----------
 const elGaveta = pegar<HTMLElement>('#gaveta-retirada');
 const form = pegar<HTMLFormElement>('#form-retirada');
 const botao = pegar<HTMLButtonElement>('#btn-confirmar');
+const subtitulo = pegar<HTMLElement>('#gaveta-retirada-subtitulo');
 
 const responsavel = pegar<HTMLSelectElement>('#responsavel');
 const equipe = pegar<HTMLSelectElement>('#equipe');
@@ -226,9 +227,14 @@ export function abrirRetirada(recurso: Recurso): void {
     : null;
 
   form.reset();                  // limpa o que sobrou da vez anterior
+  limparConflito();              // a gaveta pode ter ficado no estado de conflito
   limparTodosOsErros();
 
   const tipo = tipoDoRecurso(recurso);
+
+  subtitulo.textContent = tipo === 'sala'
+    ? 'A sala ficará indisponível até a devolução.'
+    : 'O equipamento ficará indisponível até a devolução.';
 
   nome.textContent = recurso.nome;
   patrimonio.textContent = recurso.patrimonio;
@@ -275,7 +281,11 @@ responsavel.addEventListener('change', atualizarAvatar);
 
 // ---------- 8. ENVIO ----------
 function prepararEnvio(ocupado: boolean): void {
-  botao.disabled = ocupado;
+  // No conflito o recurso está em uso: o botão continua desabilitado mesmo
+  // depois que a requisição termina (o conflito tem o seu próprio rodapé).
+  const emConflito = elGaveta.classList.contains('mr-em-conflito');
+
+  botao.disabled = ocupado || emConflito;
   botao.setAttribute('aria-busy', String(ocupado));
 
   spinner.hidden = !ocupado;
@@ -350,6 +360,8 @@ trocar.addEventListener('click', () => {
 });
 
 elGaveta.addEventListener('hidden.bs.offcanvas', () => {
+  limparConflito();
+
   if (irParaBusca) {
     irParaBusca = false;
     document.querySelector<HTMLInputElement>('#busca-principal')?.focus();
