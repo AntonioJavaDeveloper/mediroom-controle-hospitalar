@@ -22,6 +22,10 @@ const filtro = {
   busca: '',
 };
 
+// Controle dos estados de carregamento
+let primeiroCarregamento = true;
+let carregando = false;
+
 // Normaliza texto para pesquisa
 function normalizar(texto: string): string {
   return texto
@@ -51,6 +55,111 @@ function ehHoje(valor: string | null): boolean {
   return dataLocal(data) === dataLocal(new Date());
 }
 
+// Exibe os seis cards de skeleton
+function mostrarSkeleton(): void {
+  const grade = pegar<HTMLDivElement>('#grade-recursos');
+
+  const skeleton = Array.from({ length: 6 }, () => `
+    <div class="col-12 col-md-6 col-xl-4">
+      <article class="card mr-skeleton-card" aria-hidden="true">
+        <div class="card-body">
+          <div class="mr-skeleton mr-skeleton-icone"></div>
+          <div class="mr-skeleton mr-skeleton-titulo"></div>
+          <div class="mr-skeleton mr-skeleton-texto"></div>
+          <div class="mr-skeleton mr-skeleton-detalhe"></div>
+          <div class="mr-skeleton mr-skeleton-botao"></div>
+        </div>
+      </article>
+    </div>
+  `).join('');
+
+  grade.innerHTML = skeleton;
+}
+
+// Exibe o estado vazio
+function mostrarEstadoVazio(): void {
+  const grade = pegar<HTMLDivElement>('#grade-recursos');
+
+  const mensagem = document.createElement('div');
+  mensagem.className = 'col-12';
+
+  const conteudo = document.createElement('div');
+  conteudo.className = 'mr-estado-vazio text-center';
+
+  const icone = document.createElement('i');
+  icone.className = 'bi bi-search';
+  icone.setAttribute('aria-hidden', 'true');
+
+  const titulo = document.createElement('h3');
+  titulo.className = 'h5 mt-3';
+  titulo.textContent = 'Nenhum recurso encontrado';
+
+  const descricao = document.createElement('p');
+  descricao.className = 'text-muted';
+
+  descricao.textContent = filtro.busca
+    ? `Não encontramos recursos para "${filtro.busca}". Tente outro termo ou ajuste os filtros.`
+    : 'Nenhum recurso corresponde aos filtros selecionados. Experimente ajustar sua busca.';
+
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'btn btn-outline-primary';
+  botao.textContent = 'Limpar busca e filtros';
+
+  botao.addEventListener('click', () => {
+    filtro.tipo = 'todos';
+    filtro.status = 'todos';
+    filtro.busca = '';
+
+    const campoBusca = pegar<HTMLInputElement>('.mr-busca');
+    campoBusca.value = '';
+
+    atualizarBotoes('[data-filtro-tipo]', 'todos');
+    atualizarBotoes('[data-filtro-status]', 'todos');
+
+    desenhar();
+  });
+
+  conteudo.append(icone, titulo, descricao, botao);
+  mensagem.append(conteudo);
+  grade.replaceChildren(mensagem);
+}
+
+// Exibe o estado de erro
+function mostrarErro(): void {
+  const grade = pegar<HTMLDivElement>('#grade-recursos');
+
+  const coluna = document.createElement('div');
+  coluna.className = 'col-12';
+
+  const alerta = document.createElement('div');
+  alerta.className = 'alert alert-danger mr-estado-erro';
+  alerta.setAttribute('role', 'alert');
+
+  const icone = document.createElement('i');
+  icone.className = 'bi bi-exclamation-triangle';
+  icone.setAttribute('aria-hidden', 'true');
+
+  const titulo = document.createElement('strong');
+  titulo.textContent = 'Não foi possível carregar os recursos.';
+
+  const descricao = document.createElement('p');
+  descricao.textContent = 'Verifique sua conexão e tente novamente.';
+
+  const botao = document.createElement('button');
+  botao.type = 'button';
+  botao.className = 'btn btn-outline-danger btn-sm';
+  botao.textContent = 'Tentar novamente';
+
+  botao.addEventListener('click', () => {
+    void carregar();
+  });
+
+  alerta.append(icone, titulo, descricao, botao);
+  coluna.append(alerta);
+  grade.replaceChildren(coluna);
+}
+
 // Calcula e atualiza os indicadores
 function atualizarIndicadores(): void {
   const salas = recursosCarregados.filter(
@@ -77,7 +186,6 @@ function atualizarIndicadores(): void {
     (reserva) => ehHoje(reserva.data_devolucao)
   ).length;
 
-  // Atualiza os números
   pegar('#kpi-salas-livres').textContent =
     `${salasLivres}/${salas.length}`;
 
@@ -89,7 +197,6 @@ function atualizarIndicadores(): void {
   pegar('#kpi-devolucoes').textContent =
     String(devolucoesHoje);
 
-  // Atualiza as barras de progresso
   const progressoSalas = salas.length > 0
     ? (salasLivres / salas.length) * 100
     : 0;
@@ -123,14 +230,12 @@ function atualizarIndicadores(): void {
 function desenhar(): void {
   const grade = pegar<HTMLDivElement>('#grade-recursos');
 
-  // Identifica as reservas ainda ativas
   const reservasAtivas = new Map(
     reservasCarregadas
       .filter((reserva) => reserva.data_devolucao === null)
       .map((reserva) => [reserva.recurso_id, reserva])
   );
 
-  // Filtra os recursos
   const filtrados = recursosCarregados.filter((recurso) => {
     const tipo = tipoDoRecurso(recurso);
 
@@ -159,26 +264,30 @@ function desenhar(): void {
     );
   });
 
-  // Cria os cards dos resultados
+  if (filtrados.length === 0) {
+    mostrarEstadoVazio();
+    return;
+  }
+
   const cards = filtrados.map((recurso) => {
     const reserva = reservasAtivas.get(recurso.id);
     return criarCard(recurso, reserva);
   });
 
-  // Atualiza a grade
   grade.replaceChildren(...cards);
-
-  if (filtrados.length === 0) {
-    grade.textContent = 'Nenhum recurso encontrado.';
-  }
 }
 
 // Atualiza os dados e os indicadores
 async function carregar(): Promise<void> {
-  const grade = pegar<HTMLDivElement>('#grade-recursos');
+  if (carregando) return;
+
+  carregando = true;
+
+  if (primeiroCarregamento) {
+    mostrarSkeleton();
+  }
 
   try {
-    // Busca recursos e reservas simultaneamente
     const [recursos, reservas] = await Promise.all([
       listarRecursos(),
       listarReservas(),
@@ -192,7 +301,11 @@ async function carregar(): Promise<void> {
 
   } catch (erro) {
     console.error('Erro ao carregar painel:', erro);
-    grade.textContent = 'Não foi possível carregar os recursos.';
+    mostrarErro();
+
+  } finally {
+    primeiroCarregamento = false;
+    carregando = false;
   }
 }
 
