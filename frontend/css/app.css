@@ -214,3 +214,77 @@
   outline-offset: 3px;
   box-shadow: 0 0 0 5px rgba(227, 38, 19, 0.15);
 }
+
+
+/* ========================================
+   F-11 — Indicadores e filtros do painel
+======================================== */
+
+/* Cards dos indicadores */
+.mr-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.75rem;
+  height: 100%;
+  min-height: 130px;
+  padding: 1.25rem;
+  background: var(--bs-white);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.75rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.mr-kpi > span {
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.mr-kpi > strong {
+  color: var(--bs-emphasis-color);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* Barras de progresso */
+.mr-kpi .progress {
+  height: 7px;
+  overflow: hidden;
+  background-color: var(--bs-tertiary-bg);
+  border-radius: 10px;
+}
+
+.mr-kpi .progress-bar {
+  background-color: var(--bs-primary);
+  border-radius: 10px;
+  transition: width 0.3s ease;
+}
+
+/* Grupos de filtros */
+[data-filtro-tipo],
+[data-filtro-status] {
+  min-height: 38px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+[data-filtro-tipo]:focus-visible,
+[data-filtro-status]:focus-visible {
+  outline: 3px solid var(--bs-primary-border-subtle);
+  outline-offset: 2px;
+}
+
+/* Ajustes para telas menores */
+@media (max-width: 576px) {
+  .mr-kpi {
+    min-height: 115px;
+    padding: 1rem;
+  }
+
+  .mr-kpi > strong {
+    font-size: 1.5rem;
+  }
+}
