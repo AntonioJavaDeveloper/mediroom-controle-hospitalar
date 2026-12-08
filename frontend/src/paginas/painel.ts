@@ -1,15 +1,17 @@
-
 import { listarRecursos, listarReservas } from '../api/api.js';
+import { USUARIO_ATUAL } from '../api/config.js';
 import { pegar } from '../util/dom.js';
 import { criarCard } from '../componentes/card-recurso.js';
 import { montarLayout } from '../componentes/layout.js';
 import { aoMovimentar } from '../util/eventos.js';
 import { tipoDoRecurso } from '../tipos.js';
+import { hora } from '../util/formatar.js';
 import type { Recurso, Reserva } from '../tipos.js';
 
 // Tipos dos filtros
 type FiltroTipo = 'todos' | 'sala' | 'equipamento';
 type FiltroStatus = 'todos' | 'livre' | 'uso';
+type Ordem = 'padrao' | 'nome' | 'patrimonio';
 
 // Dados carregados da API
 let recursosCarregados: Recurso[] = [];
@@ -20,11 +22,13 @@ const filtro = {
   tipo: 'todos' as FiltroTipo,
   status: 'todos' as FiltroStatus,
   busca: '',
+  ordem: 'padrao' as Ordem,
 };
 
 // Controle dos estados de carregamento
 let primeiroCarregamento = true;
 let carregando = false;
+let ultimaAtualizacao = 0;
 
 // Normaliza texto para pesquisa
 function normalizar(texto: string): string {
@@ -55,20 +59,51 @@ function ehHoje(valor: string | null): boolean {
   return dataLocal(data) === dataLocal(new Date());
 }
 
+function capitalizar(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+function plural(n: number, singular: string, pluralTexto: string): string {
+  return `${n} ${n === 1 ? singular : pluralTexto}`;
+}
+
+// Cabeçalho da página: saudação, dia e unidade
+function montarCabecalho(): void {
+  const primeiroNome = USUARIO_ATUAL.nome.split(' ')[0] ?? 'Ana';
+  const agora = new Date();
+  const periodo = agora.getHours() < 12
+    ? 'Bom dia'
+    : agora.getHours() < 18
+      ? 'Boa tarde'
+      : 'Boa noite';
+
+  pegar('#saudacao').textContent = `${periodo}, ${primeiroNome}`;
+
+  const formato = new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
+  pegar('#data-pagina').textContent =
+    `${capitalizar(formato.format(agora))} · Centro Cirúrgico, Bloco A`;
+}
+
 // Exibe os seis cards de skeleton
 function mostrarSkeleton(): void {
   const grade = pegar<HTMLDivElement>('#grade-recursos');
 
   const skeleton = Array.from({ length: 6 }, () => `
     <div class="col-12 col-md-6 col-xl-4">
-      <article class="card mr-skeleton-card" aria-hidden="true">
-        <div class="card-body">
+      <article class="mr-recurso-card mr-skeleton-card" aria-hidden="true">
+        <div class="mr-recurso-topo">
           <div class="mr-skeleton mr-skeleton-icone"></div>
-          <div class="mr-skeleton mr-skeleton-titulo"></div>
-          <div class="mr-skeleton mr-skeleton-texto"></div>
-          <div class="mr-skeleton mr-skeleton-detalhe"></div>
-          <div class="mr-skeleton mr-skeleton-botao"></div>
+          <div class="mr-skeleton mr-skeleton-badge"></div>
         </div>
+        <div class="mr-skeleton mr-skeleton-titulo"></div>
+        <div class="mr-skeleton mr-skeleton-texto"></div>
+        <div class="mr-skeleton mr-skeleton-detalhe"></div>
+        <div class="mr-skeleton mr-skeleton-botao"></div>
       </article>
     </div>
   `).join('');
@@ -92,19 +127,46 @@ function mostrarEstadoVazio(): void {
 
   const titulo = document.createElement('h3');
   titulo.className = 'h5 mt-3';
-  titulo.textContent = 'Nenhum recurso encontrado';
+
+  titulo.textContent = filtro.busca
+    ? `Nenhum recurso encontrado para “${filtro.busca}”`
+    : 'Nenhum recurso encontrado';
 
   const descricao = document.createElement('p');
   descricao.className = 'text-muted';
 
   descricao.textContent = filtro.busca
-    ? `Não encontramos recursos para "${filtro.busca}". Tente outro termo ou ajuste os filtros.`
-    : 'Nenhum recurso corresponde aos filtros selecionados. Experimente ajustar sua busca.';
+    ? 'Confira a grafia, tente um termo mais curto ou busque pelo código de patrimônio (ex.: PAT-EQ-0142).'
+    : 'Ajuste os filtros para encontrar o recurso que você procura.';
+
+  const acoes = document.createElement('div');
+  acoes.className = 'mr-estado-acoes';
 
   const botao = document.createElement('button');
   botao.type = 'button';
-  botao.className = 'btn btn-outline-primary';
-  botao.textContent = 'Limpar busca e filtros';
+  botao.className = 'mr-btn-acao mr-btn-secundario mr-btn-pequeno';
+
+  const iconeLimpar = document.createElement('i');
+  iconeLimpar.className = 'bi bi-x-lg';
+  iconeLimpar.setAttribute('aria-hidden', 'true');
+
+  const textoLimpar = document.createElement('span');
+  textoLimpar.textContent = 'Limpar busca';
+
+  botao.append(iconeLimpar, textoLimpar);
+
+  const link = document.createElement('a');
+  link.href = 'cadastro.html';
+  link.className = 'mr-link-acao';
+
+  const iconeCadastro = document.createElement('i');
+  iconeCadastro.className = 'bi bi-plus-lg';
+  iconeCadastro.setAttribute('aria-hidden', 'true');
+
+  const textoCadastro = document.createElement('span');
+  textoCadastro.textContent = 'Cadastrar novo ativo';
+
+  link.append(iconeCadastro, textoCadastro);
 
   botao.addEventListener('click', () => {
     filtro.tipo = 'todos';
@@ -114,13 +176,12 @@ function mostrarEstadoVazio(): void {
     const campoBusca = pegar<HTMLInputElement>('.mr-busca');
     campoBusca.value = '';
 
-    atualizarBotoes('[data-filtro-tipo]', 'todos');
-    atualizarBotoes('[data-filtro-status]', 'todos');
-
+    atualizarBotoes();
     desenhar();
   });
 
-  conteudo.append(icone, titulo, descricao, botao);
+  acoes.append(botao, link);
+  conteudo.append(icone, titulo, descricao, acoes);
   mensagem.append(conteudo);
   grade.replaceChildren(mensagem);
 }
@@ -178,24 +239,36 @@ function atualizarIndicadores(): void {
     (recurso) => recurso.disponivel
   ).length;
 
-  const emUso = recursosCarregados.filter(
-    (recurso) => !recurso.disponivel
-  ).length;
+  const salasEmUso = salas.length - salasLivres;
+  const equipamentosEmUso = equipamentos.length - equipamentosDisponiveis;
+  const emUso = salasEmUso + equipamentosEmUso;
 
   const devolucoesHoje = reservasCarregadas.filter(
     (reserva) => ehHoje(reserva.data_devolucao)
-  ).length;
+  );
 
-  pegar('#kpi-salas-livres').textContent =
-    `${salasLivres}/${salas.length}`;
+  const ultimaDevolucao = devolucoesHoje
+    .map((reserva) => reserva.data_devolucao)
+    .filter((valor): valor is string => valor !== null)
+    .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0];
 
-  pegar('#kpi-equipamentos').textContent =
-    `${equipamentosDisponiveis}/${equipamentos.length}`;
+  pegar('#kpi-salas-livres').textContent = String(salasLivres);
+  pegar('#kpi-salas-total').textContent = String(salas.length);
+  pegar('#kpi-salas-sub').textContent = `${salasEmUso} em uso no momento`;
+
+  pegar('#kpi-equipamentos').textContent = String(equipamentosDisponiveis);
+  pegar('#kpi-equipamentos-total').textContent = String(equipamentos.length);
+  pegar('#kpi-equipamentos-sub').textContent = 'Prontos para retirada';
 
   pegar('#kpi-em-uso').textContent = String(emUso);
+  pegar('#kpi-em-uso-sub').textContent =
+    `${plural(equipamentosEmUso, 'equipamento', 'equipamentos')} · ` +
+    plural(salasEmUso, 'sala', 'salas');
 
-  pegar('#kpi-devolucoes').textContent =
-    String(devolucoesHoje);
+  pegar('#kpi-devolucoes').textContent = String(devolucoesHoje.length);
+  pegar('#kpi-devolucoes-sub').textContent = ultimaDevolucao
+    ? `Última às ${hora(ultimaDevolucao)}`
+    : 'Nenhuma devolução hoje';
 
   const progressoSalas = salas.length > 0
     ? (salasLivres / salas.length) * 100
@@ -213,68 +286,294 @@ function atualizarIndicadores(): void {
   barraSalas.style.width = `${progressoSalas}%`;
   barraEquipamentos.style.width = `${progressoEquipamentos}%`;
 
-  barraSalas.setAttribute('aria-valuenow', String(progressoSalas));
-  barraEquipamentos.setAttribute(
+  barraSalas.parentElement?.setAttribute(
     'aria-valuenow',
-    String(progressoEquipamentos)
+    String(Math.round(progressoSalas))
   );
 
-  barraSalas.setAttribute('aria-valuemin', '0');
-  barraSalas.setAttribute('aria-valuemax', '100');
+  barraEquipamentos.parentElement?.setAttribute(
+    'aria-valuenow',
+    String(Math.round(progressoEquipamentos))
+  );
+}
 
-  barraEquipamentos.setAttribute('aria-valuemin', '0');
-  barraEquipamentos.setAttribute('aria-valuemax', '100');
+function responsavelAtivo(recursoId: number): string {
+  return reservasCarregadas.find(
+    (reserva) =>
+      reserva.recurso_id === recursoId &&
+      reserva.data_devolucao === null
+  )?.responsavel ?? '';
+}
+
+function combinaTipo(recurso: Recurso, tipo: FiltroTipo): boolean {
+  return tipo === 'todos' || tipoDoRecurso(recurso) === tipo;
+}
+
+function combinaStatus(recurso: Recurso, status: FiltroStatus): boolean {
+  return (
+    status === 'todos' ||
+    (status === 'livre' && recurso.disponivel) ||
+    (status === 'uso' && !recurso.disponivel)
+  );
+}
+
+function combinaBusca(recurso: Recurso): boolean {
+  const termo = normalizar(filtro.busca);
+
+  if (!termo) return true;
+
+  const texto = normalizar(
+    `${recurso.nome} ${recurso.patrimonio} ${responsavelAtivo(recurso.id)}`
+  );
+
+  return texto.includes(termo);
+}
+
+// Atualiza os números das abas e dos chips
+function atualizarContadores(): void {
+  const porBusca = recursosCarregados.filter(combinaBusca);
+
+  const porBuscaStatus = porBusca.filter(
+    (recurso) => combinaStatus(recurso, filtro.status)
+  );
+
+  const porBuscaTipo = porBusca.filter(
+    (recurso) => combinaTipo(recurso, filtro.tipo)
+  );
+
+  const tipos: FiltroTipo[] = ['todos', 'sala', 'equipamento'];
+
+  tipos.forEach((tipo) => {
+    const elemento = document.querySelector<HTMLElement>(
+      `[data-contagem-tipo="${tipo}"]`
+    );
+
+    if (!elemento) return;
+
+    elemento.textContent = String(
+      porBuscaStatus.filter((recurso) => combinaTipo(recurso, tipo)).length
+    );
+  });
+
+  const livres = porBuscaTipo.filter(
+    (recurso) => recurso.disponivel
+  ).length;
+
+  const emUso = porBuscaTipo.length - livres;
+
+  const contagemLivre = document.querySelector<HTMLElement>(
+    '[data-contagem-status="livre"]'
+  );
+
+  const contagemUso = document.querySelector<HTMLElement>(
+    '[data-contagem-status="uso"]'
+  );
+
+  if (contagemLivre) contagemLivre.textContent = String(livres);
+  if (contagemUso) contagemUso.textContent = String(emUso);
+}
+
+// Atualiza a aparência dos filtros
+function atualizarBotoes(): void {
+  document.querySelectorAll<HTMLButtonElement>(
+    '[data-filtro-tipo]'
+  ).forEach((botao) => {
+    const ativo = botao.dataset.filtroTipo === filtro.tipo;
+
+    botao.classList.toggle('ativo', ativo);
+    botao.setAttribute('aria-pressed', String(ativo));
+  });
+
+  document.querySelectorAll<HTMLButtonElement>(
+    '[data-filtro-status]'
+  ).forEach((botao) => {
+    const ativo = botao.dataset.filtroStatus === filtro.status;
+
+    botao.classList.toggle('ativo', ativo);
+    botao.setAttribute('aria-pressed', String(ativo));
+  });
 }
 
 // Aplica os filtros e atualiza a grade
 function desenhar(): void {
   const grade = pegar<HTMLDivElement>('#grade-recursos');
 
-  const reservasAtivas = new Map(
-    reservasCarregadas
-      .filter((reserva) => reserva.data_devolucao === null)
-      .map((reserva) => [reserva.recurso_id, reserva])
-  );
+  atualizarContadores();
 
-  const filtrados = recursosCarregados.filter((recurso) => {
-    const tipo = tipoDoRecurso(recurso);
+  const reservasAtivas = new Map<number, Reserva>();
+  const historicos = new Map<number, Reserva[]>();
 
-    const correspondeTipo =
-      filtro.tipo === 'todos' || tipo === filtro.tipo;
+  reservasCarregadas.forEach((reserva) => {
+    const lista = historicos.get(reserva.recurso_id) ?? [];
+    lista.push(reserva);
+    historicos.set(reserva.recurso_id, lista);
 
-    const correspondeStatus =
-      filtro.status === 'todos' ||
-      (filtro.status === 'livre' && recurso.disponivel) ||
-      (filtro.status === 'uso' && !recurso.disponivel);
-
-    const responsavel =
-      reservasAtivas.get(recurso.id)?.responsavel ?? '';
-
-    const textoPesquisa = normalizar(
-      `${recurso.nome} ${recurso.patrimonio} ${responsavel}`
-    );
-
-    const correspondeBusca =
-      textoPesquisa.includes(normalizar(filtro.busca));
-
-    return (
-      correspondeTipo &&
-      correspondeStatus &&
-      correspondeBusca
-    );
+    if (reserva.data_devolucao === null) {
+      reservasAtivas.set(reserva.recurso_id, reserva);
+    }
   });
+
+  const filtrados = recursosCarregados.filter(
+    (recurso) =>
+      combinaTipo(recurso, filtro.tipo) &&
+      combinaStatus(recurso, filtro.status) &&
+      combinaBusca(recurso)
+  );
 
   if (filtrados.length === 0) {
     mostrarEstadoVazio();
     return;
   }
 
-  const cards = filtrados.map((recurso) => {
-    const reserva = reservasAtivas.get(recurso.id);
-    return criarCard(recurso, reserva);
+  const ordenados = [...filtrados];
+
+  if (filtro.ordem === 'nome') {
+    ordenados.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+  } else if (filtro.ordem === 'patrimonio') {
+    ordenados.sort((a, b) =>
+      a.patrimonio.localeCompare(b.patrimonio, 'pt-BR')
+    );
+  }
+
+  const cards = ordenados.map((recurso) => {
+    const historico = historicos.get(recurso.id) ?? [];
+
+    const concluidas = historico.filter(
+      (reserva): reserva is Reserva & { data_devolucao: string } =>
+        reserva.data_devolucao !== null
+    );
+
+    const ultima = concluidas.sort(
+      (a, b) =>
+        new Date(b.data_devolucao).getTime() -
+        new Date(a.data_devolucao).getTime()
+    )[0];
+
+    return criarCard(recurso, reservasAtivas.get(recurso.id), ultima);
   });
 
   grade.replaceChildren(...cards);
+}
+
+interface EventoAtividade {
+  tipo: 'retirada' | 'devolucao';
+  quando: string;
+  reserva: Reserva;
+}
+
+// Desenha a lista de atividade recente
+function desenharAtividade(): void {
+  const lista = pegar<HTMLDivElement>('#lista-atividade');
+
+  const recursosPorId = new Map<number, Recurso>();
+  recursosCarregados.forEach((recurso) => {
+    recursosPorId.set(recurso.id, recurso);
+  });
+
+  const eventos: EventoAtividade[] = [];
+
+  reservasCarregadas.forEach((reserva) => {
+    if (reserva.data_devolucao) {
+      eventos.push({
+        tipo: 'devolucao',
+        quando: reserva.data_devolucao,
+        reserva,
+      });
+    } else {
+      eventos.push({
+        tipo: 'retirada',
+        quando: reserva.data_retirada,
+        reserva,
+      });
+    }
+  });
+
+  eventos.sort(
+    (a, b) => new Date(b.quando).getTime() - new Date(a.quando).getTime()
+  );
+
+  const visiveis = eventos.slice(0, 6);
+
+  if (visiveis.length === 0) {
+    const vazio = document.createElement('p');
+    vazio.className = 'mr-atividade-vazia';
+    vazio.textContent = 'Nenhuma movimentação recente.';
+    lista.replaceChildren(vazio);
+    return;
+  }
+
+  const fragmento = document.createDocumentFragment();
+
+  visiveis.forEach((evento) => {
+    const recurso = recursosPorId.get(evento.reserva.recurso_id);
+    if (!recurso) return;
+
+    const sala = tipoDoRecurso(recurso) === 'sala';
+
+    const item = document.createElement('div');
+    item.className = 'mr-atividade-item';
+
+    const tile = document.createElement('span');
+    tile.className = `mr-atividade-icone ${
+      evento.tipo === 'retirada' ? 'saida' : 'entrada'
+    }`;
+
+    const icone = document.createElement('i');
+    icone.className = evento.tipo === 'retirada'
+      ? 'bi bi-arrow-up-right'
+      : 'bi bi-arrow-counterclockwise';
+    icone.setAttribute('aria-hidden', 'true');
+    tile.append(icone);
+
+    const texto = document.createElement('div');
+    texto.className = 'mr-atividade-texto';
+
+    const nome = document.createElement('strong');
+    nome.textContent = recurso.nome;
+
+    const quem = document.createElement('span');
+    const verbo = evento.tipo === 'retirada'
+      ? (sala ? 'Reservada' : 'Retirado')
+      : (sala ? 'Liberada' : 'Devolvido');
+    quem.textContent = `${verbo} por ${evento.reserva.responsavel}`;
+
+    texto.append(nome, quem);
+
+    const horario = document.createElement('time');
+    horario.dateTime = evento.quando;
+    horario.textContent = hora(evento.quando);
+
+    item.append(tile, texto, horario);
+    fragmento.append(item);
+  });
+
+  lista.replaceChildren(fragmento);
+}
+
+function atualizarMenu(): void {
+  const ativas = reservasCarregadas.filter(
+    (reserva) => reserva.data_devolucao === null
+  ).length;
+
+  pegar('#contador-movimentacoes').textContent = String(ativas);
+}
+
+// Mantém o selo "Atualizado há X s" coerente com a última carga
+function atualizarSelo(): void {
+  if (ultimaAtualizacao === 0) return;
+
+  const segundos = Math.max(
+    0,
+    Math.round((Date.now() - ultimaAtualizacao) / 1000)
+  );
+
+  const selo = pegar('#selo-sync');
+
+  if (segundos >= 60) {
+    selo.textContent = 'Atualizado há mais de 1 min';
+  } else {
+    selo.textContent = `Atualizado há ${segundos} s`;
+  }
 }
 
 // Atualiza os dados e os indicadores
@@ -285,6 +584,7 @@ async function carregar(): Promise<void> {
 
   if (primeiroCarregamento) {
     mostrarSkeleton();
+    pegar('#grade-recursos').setAttribute('aria-busy', 'true');
   }
 
   try {
@@ -295,9 +595,13 @@ async function carregar(): Promise<void> {
 
     recursosCarregados = recursos;
     reservasCarregadas = reservas;
+    ultimaAtualizacao = Date.now();
 
     atualizarIndicadores();
     desenhar();
+    desenharAtividade();
+    atualizarMenu();
+    atualizarSelo();
 
   } catch (erro) {
     console.error('Erro ao carregar painel:', erro);
@@ -306,61 +610,35 @@ async function carregar(): Promise<void> {
   } finally {
     primeiroCarregamento = false;
     carregando = false;
+    pegar('#grade-recursos').removeAttribute('aria-busy');
   }
 }
 
-// Atualiza a aparência dos botões de filtro
-function atualizarBotoes(
-  seletor: string,
-  valorSelecionado: string
-): void {
-  const botoes = document.querySelectorAll<HTMLButtonElement>(
-    seletor
-  );
-
-  botoes.forEach((botao) => {
-    const selecionado =
-      botao.dataset.filtroTipo === valorSelecionado ||
-      botao.dataset.filtroStatus === valorSelecionado;
-
-    botao.classList.toggle('btn-primary', selecionado);
-    botao.classList.toggle('btn-outline-secondary', !selecionado);
-
-    botao.setAttribute('aria-pressed', String(selecionado));
-  });
-}
-
 // Configura os filtros por tipo
-function configurarFiltroTipo(): void {
-  const botoes = document.querySelectorAll<HTMLButtonElement>(
+function configurarFiltros(): void {
+  document.querySelectorAll<HTMLButtonElement>(
     '[data-filtro-tipo]'
-  );
-
-  botoes.forEach((botao) => {
+  ).forEach((botao) => {
     botao.addEventListener('click', () => {
-      const valor = botao.dataset.filtroTipo as FiltroTipo;
+      filtro.tipo = botao.dataset.filtroTipo as FiltroTipo;
 
-      filtro.tipo = valor;
-
-      atualizarBotoes('[data-filtro-tipo]', valor);
+      atualizarBotoes();
       desenhar();
     });
   });
-}
 
-// Configura os filtros por disponibilidade
-function configurarFiltroStatus(): void {
-  const botoes = document.querySelectorAll<HTMLButtonElement>(
+  document.querySelectorAll<HTMLButtonElement>(
     '[data-filtro-status]'
-  );
-
-  botoes.forEach((botao) => {
+  ).forEach((botao) => {
     botao.addEventListener('click', () => {
-      const valor = botao.dataset.filtroStatus as FiltroStatus;
+      const valor = botao.dataset.filtroStatus as Exclude<
+        FiltroStatus,
+        'todos'
+      >;
 
-      filtro.status = valor;
+      filtro.status = filtro.status === valor ? 'todos' : valor;
 
-      atualizarBotoes('[data-filtro-status]', valor);
+      atualizarBotoes();
       desenhar();
     });
   });
@@ -376,15 +654,54 @@ function configurarBusca(): void {
   });
 }
 
+// Atalho "/" para focar a busca
+function configurarAtalhoBusca(): void {
+  document.addEventListener('keydown', (evento) => {
+    if (
+      evento.key !== '/' ||
+      evento.ctrlKey ||
+      evento.metaKey ||
+      evento.altKey
+    ) {
+      return;
+    }
+
+    const alvo = evento.target as HTMLElement | null;
+
+    if (alvo?.matches('input, textarea, select, [contenteditable="true"]')) {
+      return;
+    }
+
+    evento.preventDefault();
+    pegar<HTMLInputElement>('.mr-busca').focus();
+  });
+}
+
+// Configura a ordenação da grade
+function configurarOrdem(): void {
+  const select = pegar<HTMLSelectElement>('#ordenar-recursos');
+
+  select.addEventListener('change', () => {
+    filtro.ordem = select.value as Ordem;
+    desenhar();
+  });
+}
+
 // Monta o layout
 montarLayout('painel');
 
+// Monta o cabeçalho e o estado inicial dos filtros
+montarCabecalho();
+atualizarBotoes();
+
 // Configura os controles
-configurarFiltroTipo();
-configurarFiltroStatus();
+configurarFiltros();
 configurarBusca();
+configurarAtalhoBusca();
+configurarOrdem();
 
 // Carrega o painel ao abrir a página
+window.setInterval(atualizarSelo, 1000);
 void carregar();
 
 // Destaca o card movimentado

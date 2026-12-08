@@ -66,9 +66,11 @@ export function montarLayout(paginaAtiva: Pagina): void {
 
   pegar('#barra-superior').innerHTML = `
     <div class="mr-busca-caixa">
+      <label class="visually-hidden" for="busca-principal">Buscar sala, equipamento ou patrimônio</label>
       <i class="bi bi-search" aria-hidden="true"></i>
-      <input type="search" class="form-control mr-busca" placeholder="Buscar sala, equipamento ou patrimônio"
-             aria-label="Buscar sala, equipamento ou patrimônio">
+      <input type="search" id="busca-principal" class="form-control mr-busca"
+             placeholder="Buscar sala, equipamento ou patrimônio">
+      <kbd class="mr-atalho-busca" aria-hidden="true">/</kbd>
     </div>
     <span id="selo-sync" class="mr-selo-sync">Ao vivo</span>
     <button type="button" id="btn-nova-retirada" class="btn btn-primary">
