@@ -6,10 +6,26 @@ export interface Recurso {
   disponivel: boolean;
 }
 
+/** Linha da tabela responsavel (GET/POST /api/responsavel) */
+export interface Responsavel {
+  id: number;
+  nome: string;
+  credenciais: string;
+  setor: string;
+}
+
+/** O que o front envia no POST /api/responsavel/criar */
+export interface NovoResponsavel {
+  nome: string;
+  credenciais: string;
+  setor: string;
+}
+
 /** Linha da tabela reservas */
 export interface Reserva {
   id: number;
   recurso_id: number;
+  responsavel_id?: number;     // usado no checkout novo; o back antigo não devolve
   responsavel: string;
   setor: string;              // ⚠️ confirmar com o back (pergunta 2)
   procedimento: string;        // ⚠️ confirmar com o back (pergunta 2)
@@ -21,9 +37,9 @@ export interface Reserva {
 /** O que o front envia no POST /api/reservas/checkout */
 export interface NovaRetirada {
   recurso_id: number;
-  responsavel: string;
-  setor: string;
+  responsavel_id: number;
   procedimento: string;
+  setor?: string;              // apoio da UI/mock; o back atual ignora
   observacao?: string;
 }
 

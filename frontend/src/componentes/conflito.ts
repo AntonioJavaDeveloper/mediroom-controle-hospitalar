@@ -24,6 +24,7 @@ const titulo = pegar<HTMLElement>('#retirada-conflito-titulo');
 const explicacao = pegar<HTMLElement>('#retirada-conflito-explicacao');
 
 const auditoria = pegar<HTMLElement>('#retirada-conflito-auditoria');
+const quemTexto = pegar<HTMLElement>('#retirada-conflito-quem-texto');
 const movimentacao = pegar<HTMLElement>('#retirada-conflito-movimentacao');
 const avatar = pegar<HTMLElement>('#retirada-conflito-avatar');
 const responsavel = pegar<HTMLElement>('#retirada-conflito-responsavel');
@@ -231,6 +232,13 @@ async function retirarAlternativa(recurso: Recurso, botao: HTMLButtonElement): P
     return;
   }
 
+  const responsavelId = Number(campoResponsavel.value);
+
+  if (!Number.isInteger(responsavelId) || responsavelId < 1) {
+    avisar('Selecione um responsável válido.', 'erro');
+    return;
+  }
+
   definirBotoesDesabilitados(true);
   botao.setAttribute('aria-busy', 'true');
   botao.replaceChildren();
@@ -248,7 +256,7 @@ async function retirarAlternativa(recurso: Recurso, botao: HTMLButtonElement): P
     // Reaproveita responsável, equipe, procedimento e observação digitados.
     const nova = await api.registrarRetirada({
       recurso_id: recurso.id,
-      responsavel: campoResponsavel.value.trim(),
+      responsavel_id: responsavelId,
       setor: campoEquipe.value,
       procedimento: campoProcedimento.value.trim(),
       observacao: campoObservacao.value.trim(),
@@ -320,6 +328,7 @@ export function mostrarConflito(
 
   if (ativa !== null) {
     preencherAuditoria(ativa);
+    quemTexto.textContent = sala ? 'Quem está com a sala' : 'Quem está com o equipamento';
     auditoria.hidden = false;
 
     // O painel de fundo estava desatualizado: atualiza o card que estava "livre".

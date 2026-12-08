@@ -12,7 +12,7 @@ import { avisarMovimentacao } from '../util/eventos.js';    // avisa o painel pa
 import { data, hora } from '../util/formatar.js';           // formatação de data/hora
 import { tipoDoRecurso } from '../tipos.js';
 import { limparConflito, mostrarConflito } from './conflito.js'; // F-07: bloqueio de conflito
-import type { Recurso, Reserva } from '../tipos.js';
+import type { Recurso, Reserva, Responsavel } from '../tipos.js';
 
 // ---------- 2. ELEMENTOS DA GAVETA ----------
 const elGaveta = pegar<HTMLElement>('#gaveta-retirada');
@@ -45,11 +45,14 @@ const textoConfirmar = pegar<HTMLElement>('#retirada-texto-confirmar');
 type Campo = HTMLInputElement | HTMLSelectElement;
 const campos: Campo[] = [responsavel, equipe, procedimento];
 
-const RESPONSAVEIS = [
-  { nome: USUARIO_ATUAL.nome, registro: USUARIO_ATUAL.registro },
-  { nome: 'Dr. Rafael Costa', registro: 'CRM-SP 112.358' },
-  { nome: 'Enf. Juliana Alves', registro: 'COREN-SP 654.321' },
+// Usado só enquanto a lista da API não chega (ou se ela falhar).
+const RESPONSAVEIS_PADRAO: Responsavel[] = [
+  { id: 1, nome: USUARIO_ATUAL.nome, credenciais: USUARIO_ATUAL.registro, setor: 'UTI Adulto' },
+  { id: 2, nome: 'Dr. Rafael Costa', credenciais: 'CRM-SP 112.358', setor: 'Emergência' },
+  { id: 3, nome: 'Enf. Juliana Alves', credenciais: 'COREN-SP 654.321', setor: 'UTI Adulto' },
 ];
+
+let responsaveis: Responsavel[] = [...RESPONSAVEIS_PADRAO];
 
 // Guarda o recurso que está sendo retirado (começa vazio).
 let recursoAtual: Recurso | null = null;
@@ -65,22 +68,99 @@ function iniciais(nomeCompleto: string): string {
   return `${partes[0]?.charAt(0) ?? ''}${partes[1]?.charAt(0) ?? ''}`.toUpperCase();
 }
 
-function atualizarAvatar(): void {
-  avatar.textContent = iniciais(responsavel.value);
+function responsavelSelecionado(): Responsavel | undefined {
+  return responsaveis.find((pessoa) => String(pessoa.id) === responsavel.value);
 }
 
-function montarResponsaveis(): void {
+function atualizarAvatar(): void {
+  const pessoa = responsavelSelecionado();
+  const texto = pessoa?.nome ?? responsavel.selectedOptions[0]?.text ?? '';
+  avatar.textContent = iniciais(texto);
+}
+
+function montarOpcoes(): void {
   responsavel.replaceChildren(
-    ...RESPONSAVEIS.map((pessoa) => {
+    ...responsaveis.map((pessoa) => {
       const opcao = document.createElement('option');
-      opcao.value = pessoa.nome;
-      opcao.textContent = `${pessoa.nome} · ${pessoa.registro}`;
+      opcao.value = String(pessoa.id);
+      opcao.textContent = `${pessoa.nome} · ${pessoa.credenciais}`;
       return opcao;
     })
   );
 
-  responsavel.value = USUARIO_ATUAL.nome;
+  if (responsaveis.length === 0) {
+    const vazia = document.createElement('option');
+    vazia.value = '';
+    vazia.textContent = 'Nenhum responsável cadastrado';
+    vazia.disabled = true;
+    vazia.selected = true;
+    responsavel.append(vazia);
+  }
+}
+
+// Setores cadastrados que ainda não existem no select de equipe entram como opção.
+function garantirSetoresNaEquipe(): void {
+  const existentes = new Set(Array.from(equipe.options).map((item) => item.value));
+
+  for (const pessoa of responsaveis) {
+    const setor = pessoa.setor.trim();
+
+    if (setor === '' || existentes.has(setor)) {
+      continue;
+    }
+
+    const opcao = document.createElement('option');
+    opcao.value = setor;
+    opcao.textContent = setor;
+    equipe.append(opcao);
+    existentes.add(setor);
+  }
+}
+
+// Se o setor do responsável existir nas opções da equipe, já seleciona.
+function sincronizarEquipe(): void {
+  const pessoa = responsavelSelecionado();
+
+  if (!pessoa) {
+    return;
+  }
+
+  const opcao = Array.from(equipe.options).find((item) => item.value === pessoa.setor);
+
+  if (opcao) {
+    equipe.value = pessoa.setor;
+  }
+}
+
+async function carregarResponsaveis(): Promise<void> {
+  const valorAnterior = responsavel.value;
+
+  try {
+    const lista = await api.listarResponsaveis();
+
+    if (lista.length > 0) {
+      responsaveis = lista;
+    }
+  } catch {
+    // Mantém o fallback local para a retirada não ficar sem opções.
+  }
+
+  montarOpcoes();
+  garantirSetoresNaEquipe();
+
+  const atual = responsaveis.find((pessoa) => pessoa.nome === USUARIO_ATUAL.nome)
+    ?? responsaveis[0];
+
+  const valorFinal = valorAnterior !== '' &&
+    responsaveis.some((pessoa) => String(pessoa.id) === valorAnterior)
+    ? valorAnterior
+    : atual
+      ? String(atual.id)
+      : '';
+
+  responsavel.value = valorFinal;
   atualizarAvatar();
+  sincronizarEquipe();
 }
 
 function blocoDeErro(campo: Campo): HTMLElement {
@@ -244,8 +324,12 @@ export function abrirRetirada(recurso: Recurso): void {
   status.textContent = 'Disponível';
 
   // Já preenche o responsável com quem está logado (prevenção de erros).
-  responsavel.value = USUARIO_ATUAL.nome;
+  const atual = responsaveis.find((pessoa) => pessoa.nome === USUARIO_ATUAL.nome)
+    ?? responsaveis[0];
+
+  responsavel.value = atual ? String(atual.id) : '';
   atualizarAvatar();
+  sincronizarEquipe();
 
   preencherDataHora();
 
@@ -277,7 +361,10 @@ for (const campo of campos) {
   });
 }
 
-responsavel.addEventListener('change', atualizarAvatar);
+responsavel.addEventListener('change', () => {
+  atualizarAvatar();
+  sincronizarEquipe();
+});
 
 // ---------- 8. ENVIO ----------
 function prepararEnvio(ocupado: boolean): void {
@@ -302,12 +389,19 @@ function reservaDoErro(dados: unknown): Reserva | null {
 }
 
 async function registrarRetirada(recurso: Recurso): Promise<void> {
+  const selecionado = responsavelSelecionado();
+
+  if (!selecionado) {
+    avisar('Selecione um responsável válido.', 'erro');
+    return;
+  }
+
   prepararEnvio(true);
 
   try {
     const reserva = await api.registrarRetirada({
       recurso_id: recurso.id,
-      responsavel: responsavel.value.trim(),
+      responsavel_id: selecionado.id,
       setor: equipe.value,
       procedimento: procedimento.value.trim(),
       observacao: observacao.value.trim(),
@@ -377,5 +471,8 @@ elGaveta.addEventListener('hidden.bs.offcanvas', () => {
   botaoQueAbriu = null;
 });
 
-// Monta a lista de responsáveis assim que o módulo carrega.
-montarResponsaveis();
+// Monta o fallback na hora e atualiza com a lista da API em seguida.
+montarOpcoes();
+garantirSetoresNaEquipe();
+atualizarAvatar();
+void carregarResponsaveis();

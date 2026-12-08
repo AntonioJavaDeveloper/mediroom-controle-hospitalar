@@ -1,7 +1,7 @@
 import { pegar } from '../util/dom.js';
 import { USUARIO_ATUAL } from '../api/config.js';
 
-type Pagina = 'painel' | 'historico' | 'cadastro';
+type Pagina = 'painel' | 'historico' | 'cadastro' | 'responsaveis';
 
 interface ItemMenu {
   id: Pagina;
@@ -16,6 +16,7 @@ const ITENS: ItemMenu[] = [
   { id: 'painel', secao: 'Operação', rotulo: 'Painel de recursos', curto: 'Painel', icone: 'grid', href: 'index.html' },
   { id: 'historico', secao: 'Operação', rotulo: 'Movimentações', curto: 'Movimentações', icone: 'clock-history', href: 'historico.html' },
   { id: 'cadastro', secao: 'Gestão', rotulo: 'Cadastrar ativo', curto: 'Cadastrar', icone: 'plus-square', href: 'cadastro.html' },
+  { id: 'responsaveis', secao: 'Gestão', rotulo: 'Responsáveis', curto: 'Responsáveis', icone: 'people', href: 'responsaveis.html' },
 ];
 
 function itemMenu(item: ItemMenu, paginaAtiva: Pagina): string {

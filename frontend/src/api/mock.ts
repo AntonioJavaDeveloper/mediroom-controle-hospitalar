@@ -1,9 +1,77 @@
 import { ErroApi } from './erros.js';
 import { SIMULAR_CONFLITO } from './config.js';
-import type { Recurso, Reserva, NovaRetirada, NovoRecurso } from '../tipos.js';
+import type {
+  Recurso,
+  Reserva,
+  NovaRetirada,
+  NovoRecurso,
+  Responsavel,
+  NovoResponsavel,
+} from '../tipos.js';
 
 const esperar = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 let conflitoJaSimulado = false;
+
+// Responsáveis ficam no localStorage para sobreviver à troca de página
+// (responsaveis.html -> index.html), já que o mock é em memória.
+const CHAVE_RESPONSAVEIS = 'mediroom:responsaveis';
+
+const RESPONSAVEIS_PADRAO: Responsavel[] = [
+  { id: 1, nome: 'Ana Ribeiro', credenciais: 'COREN-SP 123.456', setor: 'UTI Adulto' },
+  { id: 2, nome: 'Dr. Rafael Costa', credenciais: 'CRM-SP 112.358', setor: 'Emergência' },
+  { id: 3, nome: 'Enf. Juliana Alves', credenciais: 'COREN-SP 654.321', setor: 'UTI Adulto' },
+];
+
+function ehResponsavel(item: unknown): item is Responsavel {
+  if (typeof item !== 'object' || item === null) {
+    return false;
+  }
+
+  const candidato = item as Partial<Responsavel>;
+
+  return (
+    typeof candidato.id === 'number' &&
+    typeof candidato.nome === 'string' &&
+    typeof candidato.credenciais === 'string' &&
+    typeof candidato.setor === 'string'
+  );
+}
+
+function lerResponsaveis(): Responsavel[] {
+  try {
+    const bruto = localStorage.getItem(CHAVE_RESPONSAVEIS);
+
+    if (bruto === null) {
+      return structuredClone(RESPONSAVEIS_PADRAO);
+    }
+
+    const dados: unknown = JSON.parse(bruto);
+
+    if (!Array.isArray(dados)) {
+      return structuredClone(RESPONSAVEIS_PADRAO);
+    }
+
+    const validos = dados.filter(ehResponsavel);
+
+    return validos.length > 0 ? validos : structuredClone(RESPONSAVEIS_PADRAO);
+  } catch {
+    return structuredClone(RESPONSAVEIS_PADRAO);
+  }
+}
+
+let responsaveis: Responsavel[] = lerResponsaveis();
+
+function salvarResponsaveis(): void {
+  try {
+    localStorage.setItem(CHAVE_RESPONSAVEIS, JSON.stringify(responsaveis));
+  } catch {
+    // Sem localStorage (modo privado/navegador antigo): segue só em memória.
+  }
+}
+
+function proximoIdResponsavel(): number {
+  return responsaveis.reduce((maior, item) => Math.max(maior, item.id), 0) + 1;
+}
 
 // Mesmos dados do design (design/png/Desktop/02 · Painel de recursos.png)
 const recursos: Recurso[] = [
@@ -70,6 +138,47 @@ export async function listarRecursos(): Promise<Recurso[]> {
   return structuredClone(recursos); // devolve uma CÓPIA, como uma API de verdade
 }
 
+export async function listarResponsaveis(): Promise<Responsavel[]> {
+  await esperar(300);
+  return structuredClone(responsaveis);
+}
+
+export async function cadastrarResponsavel(dados: NovoResponsavel): Promise<Responsavel> {
+  await esperar(600);
+
+  const nome = dados.nome.trim();
+  const credenciais = dados.credenciais.trim();
+  const setor = dados.setor.trim();
+
+  if (!nome || !credenciais || !setor) {
+    throw new ErroApi(400, 'Os campos nome, credenciais e setor são obrigatórios.');
+  }
+
+  const duplicado = responsaveis.find(
+    (item) => item.credenciais.trim().toLowerCase() === credenciais.toLowerCase()
+  );
+
+  if (duplicado) {
+    throw new ErroApi(
+      400,
+      `A credencial ${credenciais} já está cadastrada no sistema, ` +
+        'por favor informe outra credencial a ser cadastrada'
+    );
+  }
+
+  const novo: Responsavel = {
+    id: proximoIdResponsavel(),
+    nome,
+    credenciais,
+    setor,
+  };
+
+  responsaveis.push(novo);
+  salvarResponsaveis();
+
+  return structuredClone(novo);
+}
+
 export async function listarReservas(): Promise<Reserva[]> {
   await esperar(600);
   return structuredClone(reservas);
@@ -77,10 +186,15 @@ export async function listarReservas(): Promise<Reserva[]> {
 
 export async function registrarRetirada(dados: NovaRetirada): Promise<Reserva> {
   await esperar(600);
+
   const recurso = recursos.find((r) => r.id === dados.recurso_id);
   if (!recurso) throw new ErroApi(404, 'Recurso não encontrado.');
-  if (!dados.responsavel.trim() || !dados.procedimento.trim()) {
-    throw new ErroApi(400, 'Informe o responsável e o procedimento.');
+
+  const responsavel = responsaveis.find((r) => r.id === dados.responsavel_id);
+  if (!responsavel) throw new ErroApi(404, 'Responsável não encontrado.');
+
+  if (!dados.procedimento.trim()) {
+    throw new ErroApi(400, 'Informe o procedimento.');
   }
 
   // Para testar a F-07: finge que outra pessoa retirou há 3h27min.
@@ -92,9 +206,18 @@ export async function registrarRetirada(dados: NovaRetirada): Promise<Reserva> {
       Date.now() - (3 * 60 + 27) * 60 * 1000
     ).toISOString();
 
-    reservas.push({ id: proximoIdReserva(), recurso_id: recurso.id, responsavel: 'Dr. Rafael Costa',
-      setor: 'Emergência', procedimento: 'Avaliação FAST (trauma)',
-      data_retirada: retiradaSimulada, data_devolucao: null });
+    const conflitante = responsaveis.find((r) => r.nome === 'Dr. Rafael Costa') ?? responsavel;
+
+    reservas.push({
+      id: proximoIdReserva(),
+      recurso_id: recurso.id,
+      responsavel_id: conflitante.id,
+      responsavel: conflitante.nome,
+      setor: conflitante.setor,
+      procedimento: 'Avaliação FAST (trauma)',
+      data_retirada: retiradaSimulada,
+      data_devolucao: null,
+    });
   }
 
   if (!recurso.disponivel) {
@@ -103,7 +226,18 @@ export async function registrarRetirada(dados: NovaRetirada): Promise<Reserva> {
   }
 
   recurso.disponivel = false;
-  const nova: Reserva = { id: proximoIdReserva(), ...dados, data_retirada: new Date().toISOString(), data_devolucao: null };
+
+  const nova: Reserva = {
+    id: proximoIdReserva(),
+    recurso_id: recurso.id,
+    responsavel_id: responsavel.id,
+    responsavel: responsavel.nome,
+    setor: dados.setor && dados.setor.trim() !== '' ? dados.setor : responsavel.setor,
+    procedimento: dados.procedimento.trim(),
+    data_retirada: new Date().toISOString(),
+    data_devolucao: null,
+  };
+
   reservas.push(nova);
   return structuredClone(nova);
 }
