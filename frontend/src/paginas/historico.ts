@@ -29,6 +29,7 @@ const campoTipo = pegar<HTMLSelectElement>('#tipo');
 const reservas: Reserva[] = [];
 const recursos = new Map<number, Recurso>();
 let paginaAtual = 1;
+let primeiroCarregamento = true;
 
 const abas: { nome: Aba; botao: HTMLButtonElement; contador: HTMLElement }[] = [
     {
@@ -326,8 +327,87 @@ function ligarEventos(): void {
     pegar<HTMLButtonElement>('#btn-exportar').addEventListener('click', exportarCsv);
 }
 
-async function carregar(): Promise<void> {
+function blocoSkeleton(extra = ''): HTMLDivElement {
+    const bloco = document.createElement('div');
+    bloco.className = `mr-skeleton${extra ? ` ${extra}` : ''}`;
+    return bloco;
+}
+
+function celulaTextoSkeleton(linhas: number): HTMLTableCellElement {
+    const celula = document.createElement('td');
+    const textos = document.createElement('div');
+    textos.className = 'mr-skeleton-textos';
+
+    for (let i = 0; i < linhas; i++) {
+        textos.append(
+            blocoSkeleton(
+                i === 0 ? 'mr-skeleton-texto' : 'mr-skeleton-texto curto',
+            ),
+        );
+    }
+
+    celula.append(textos);
+    return celula;
+}
+
+function celulaRecursoSkeleton(): HTMLTableCellElement {
+    const celula = document.createElement('td');
+    const recurso = document.createElement('div');
+    recurso.className = 'mr-skeleton-recurso';
+
+    const icone = blocoSkeleton('mr-skeleton-icone');
+    const textos = document.createElement('div');
+    textos.className = 'mr-skeleton-textos';
+    textos.append(
+        blocoSkeleton('mr-skeleton-texto'),
+        blocoSkeleton('mr-skeleton-texto curto'),
+    );
+
+    recurso.append(icone, textos);
+    celula.append(recurso);
+    return celula;
+}
+
+function celulaAcaoSkeleton(): HTMLTableCellElement {
+    const celula = document.createElement('td');
+    celula.append(blocoSkeleton('mr-skeleton-acao'));
+    return celula;
+}
+
+function mostrarSkeleton(): void {
+    const fragmento = document.createDocumentFragment();
+
+    for (let i = 0; i < 6; i++) {
+        const linha = document.createElement('tr');
+        linha.className = 'mr-skeleton-linha';
+        linha.setAttribute('aria-hidden', 'true');
+
+        linha.append(
+            celulaRecursoSkeleton(),
+            celulaTextoSkeleton(2),
+            celulaTextoSkeleton(1),
+            celulaTextoSkeleton(2),
+            celulaTextoSkeleton(2),
+            celulaTextoSkeleton(1),
+            celulaAcaoSkeleton(),
+        );
+
+        fragmento.append(linha);
+    }
+
+    corpo.replaceChildren(fragmento);
+    corpo.setAttribute('aria-busy', 'true');
+    textoPaginacao.textContent = 'Carregando movimentações...';
     mensagem.textContent = 'Carregando movimentações...';
+    mensagem.setAttribute('role', 'status');
+    mensagem.classList.remove('mr-alerta-erro', 'text-secondary');
+}
+
+async function carregar(): Promise<void> {
+    if (primeiroCarregamento) {
+        mostrarSkeleton();
+    }
+
     try {
         const [listaReservas, listaRecursos] = await Promise.all([
             api.listarReservas(),
@@ -341,11 +421,16 @@ async function carregar(): Promise<void> {
         for (const recurso of listaRecursos) recursos.set(recurso.id, recurso);
         desenhar();
     } catch (erro) {
+        corpo.replaceChildren();
+        textoPaginacao.textContent = '';
         const detalhe = erro instanceof Error ? erro.message : 'Erro inesperado.';
         mensagem.textContent = `Não foi possível carregar o histórico. ${detalhe}`;
         mensagem.setAttribute('role', 'alert');
         mensagem.classList.add('mr-alerta-erro');
         console.error('Erro ao carregar histórico de movimentações:', erro);
+    } finally {
+        primeiroCarregamento = false;
+        corpo.removeAttribute('aria-busy');
     }
 }
 
