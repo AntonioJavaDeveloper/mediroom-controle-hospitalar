@@ -47,9 +47,9 @@ const campos: Campo[] = [responsavel, equipe, procedimento];
 
 // Usado só enquanto a lista da API não chega (ou se ela falhar).
 const RESPONSAVEIS_PADRAO: Responsavel[] = [
-  { id: 1, nome: USUARIO_ATUAL.nome, credenciais: USUARIO_ATUAL.registro, setor: 'UTI Adulto' },
-  { id: 2, nome: 'Dr. Rafael Costa', credenciais: 'CRM-SP 112.358', setor: 'Emergência' },
-  { id: 3, nome: 'Enf. Juliana Alves', credenciais: 'COREN-SP 654.321', setor: 'UTI Adulto' },
+  { id: 'local-1', nome: USUARIO_ATUAL.nome, credenciais: USUARIO_ATUAL.registro, setor: 'UTI Adulto' },
+  { id: 'local-2', nome: 'Dr. Rafael Costa', credenciais: 'CRM-SP 112.358', setor: 'Emergência' },
+  { id: 'local-3', nome: 'Enf. Juliana Alves', credenciais: 'COREN-SP 654.321', setor: 'UTI Adulto' },
 ];
 
 let responsaveis: Responsavel[] = [...RESPONSAVEIS_PADRAO];

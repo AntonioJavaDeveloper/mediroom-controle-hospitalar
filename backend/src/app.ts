@@ -1,3 +1,4 @@
+import cors from 'cors';
 import express from 'express';
 import type { Pool } from 'pg';
 
@@ -46,6 +47,27 @@ import { ReservasRotas } from '@/modulos/reservas/apresentacao/rotas/reservas-ro
 
 export function criarApp(pool: Pool) {
     const app = express();
+
+    // O front é servido por outro host/porta (Ex.: Live Server em 127.0.0.1:5500).
+    const origensPermitidas = new Set(
+        [
+            'http://127.0.0.1:5500',
+            'http://localhost:5500',
+            ...(process.env.FRONTEND_ORIGIN ?? '').split(','),
+        ]
+            .map((origem) => origem.trim())
+            .filter((origem) => origem !== ''),
+    );
+
+    app.use(
+        cors({
+            origin: (origem, callback) => {
+                const permitida = origem === undefined || origensPermitidas.has(origem);
+
+                callback(null, permitida);
+            },
+        }),
+    );
 
     app.use(express.json());
 

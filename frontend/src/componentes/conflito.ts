@@ -70,7 +70,7 @@ function reservaDoErro(dados: unknown): Reserva | null {
   const candidato = dados as Partial<Reserva>;
 
   if (
-    typeof candidato.id !== 'number' ||
+    typeof candidato.id !== 'string' ||
     typeof candidato.responsavel !== 'string' ||
     typeof candidato.data_retirada !== 'string'
   ) {
@@ -79,7 +79,8 @@ function reservaDoErro(dados: unknown): Reserva | null {
 
   return {
     id: candidato.id,
-    recurso_id: typeof candidato.recurso_id === 'number' ? candidato.recurso_id : 0,
+    recurso_id: typeof candidato.recurso_id === 'string' ? candidato.recurso_id : '',
+    responsavel_id: typeof candidato.responsavel_id === 'string' ? candidato.responsavel_id : '',
     responsavel: candidato.responsavel,
     setor: typeof candidato.setor === 'string' ? candidato.setor : '',
     procedimento: typeof candidato.procedimento === 'string' ? candidato.procedimento : '',
@@ -92,7 +93,7 @@ function reservaDoErro(dados: unknown): Reserva | null {
 
 // ---------- 5. AUDITORIA ----------
 function preencherAuditoria(reserva: Reserva): void {
-  movimentacao.textContent = `Movimentação #${reserva.id}`;
+  movimentacao.textContent = `Movimentação #${reserva.id.slice(0, 8)}`;
 
   avatar.textContent = iniciais(reserva.responsavel);
   responsavel.textContent = textoOuTraco(reserva.responsavel);
@@ -176,7 +177,7 @@ async function carregarAlternativas(recurso: Recurso): Promise<void> {
     }
 
     // Última devolução de cada recurso, para a linha de apoio da alternativa.
-    const ultimaDevolucao = new Map<number, string>();
+    const ultimaDevolucao = new Map<string, string>();
 
     for (const reserva of reservas) {
       if (reserva.data_devolucao === null) {
@@ -232,9 +233,9 @@ async function retirarAlternativa(recurso: Recurso, botao: HTMLButtonElement): P
     return;
   }
 
-  const responsavelId = Number(campoResponsavel.value);
+  const responsavelId = campoResponsavel.value.trim();
 
-  if (!Number.isInteger(responsavelId) || responsavelId < 1) {
+  if (responsavelId === '') {
     avisar('Selecione um responsável válido.', 'erro');
     return;
   }
@@ -303,7 +304,7 @@ export function mostrarConflito(
   // O back real pode mandar um corpo de erro diferente; só usa a auditoria
   // quando os campos mínimos da reserva estão presentes.
   const ativa = reservaAtiva !== null &&
-    typeof reservaAtiva.id === 'number' &&
+    typeof reservaAtiva.id === 'string' &&
     typeof reservaAtiva.responsavel === 'string' &&
     typeof reservaAtiva.data_retirada === 'string'
     ? reservaAtiva

@@ -3,6 +3,7 @@ import type { Recurso, Reserva } from '../tipos.js';
 import { pegar } from '../util/dom.js';
 import { data, duracao, hora } from '../util/formatar.js';
 import { montarLayout } from '../componentes/layout.js';
+import { tipoDoRecurso as tipoDoRecursoCadastrado } from '../tipos.js';
 
 const POR_PAGINA = 10;
 
@@ -27,7 +28,7 @@ const campoPeriodo = pegar<HTMLSelectElement>('#periodo');
 const campoTipo = pegar<HTMLSelectElement>('#tipo');
 
 const reservas: Reserva[] = [];
-const recursos = new Map<number, Recurso>();
+const recursos = new Map<string, Recurso>();
 let paginaAtual = 1;
 let primeiroCarregamento = true;
 
@@ -61,7 +62,9 @@ function recursoDaReserva(reserva: Reserva): Recurso | undefined {
 }
 
 function tipoDoRecurso(reserva: Reserva): Exclude<Tipo, 'todos'> {
-    return recursoDaReserva(reserva)?.patrimonio.startsWith('PAT-SC') ? 'sala' : 'equipamento';
+    const recurso = recursoDaReserva(reserva);
+
+    return recurso && tipoDoRecursoCadastrado(recurso) === 'sala' ? 'sala' : 'equipamento';
 }
 
 function passaNosFiltros(reserva: Reserva): boolean {

@@ -310,7 +310,7 @@ function atualizarIndicadores(): void {
   );
 }
 
-function responsavelAtivo(recursoId: number): string {
+function responsavelAtivo(recursoId: string): string {
   return reservasCarregadas.find(
     (reserva) =>
       reserva.recurso_id === recursoId &&
@@ -498,8 +498,8 @@ function desenhar(): void {
 
   atualizarContadores();
 
-  const reservasAtivas = new Map<number, Reserva>();
-  const historicos = new Map<number, Reserva[]>();
+  const reservasAtivas = new Map<string, Reserva>();
+  const historicos = new Map<string, Reserva[]>();
 
   reservasCarregadas.forEach((reserva) => {
     const lista = historicos.get(reserva.recurso_id) ?? [];
@@ -575,7 +575,7 @@ interface EventoAtividade {
 function desenharAtividade(): void {
   const lista = pegar<HTMLDivElement>('#lista-atividade');
 
-  const recursosPorId = new Map<number, Recurso>();
+  const recursosPorId = new Map<string, Recurso>();
   recursosCarregados.forEach((recurso) => {
     recursosPorId.set(recurso.id, recurso);
   });
@@ -819,7 +819,7 @@ window.setInterval(atualizarSelo, 1000);
 void carregar();
 
 // Destaca o card movimentado
-function destacarCard(recursoId: number): void {
+function destacarCard(recursoId: string): void {
   const grade = pegar<HTMLDivElement>('#grade-recursos');
 
   const card = grade.querySelector<HTMLElement>(
