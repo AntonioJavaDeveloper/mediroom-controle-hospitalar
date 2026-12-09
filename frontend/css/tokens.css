@@ -2,7 +2,8 @@
   /* Marca J&J */
   --mr-vermelho: #EB1700;
   --mr-vermelho-hover: #C41400;
-  --mr-vermelho-texto: #C41400;   /* vermelho para texto e links (mais contraste) */
+  --mr-vermelho-texto-rgb: 196, 20, 0;   /* fonte única do vermelho de texto/link */
+  --mr-vermelho-texto: rgb(var(--mr-vermelho-texto-rgb));
   --mr-vermelho-suave: #FDEDEA;
 
   /* Neutros quentes */
@@ -19,6 +20,59 @@
   --mr-ambar: #8F5600;  --mr-ambar-fundo: #FFF3DC;  --mr-ambar-borda: #F2D49A;   /* Em uso */
   --mr-vinho: #8E1330;  --mr-vinho-fundo: #FCEEF1;  --mr-vinho-borda: #F1C3CE;   /* Erro */
 
+  /* ============================================================
+     Camada semântica (passo 1: fundação de tokens)
+     Aliases com os MESMOS valores atuais. Nenhuma mudança visual.
+     A partir daqui os componentes devem consumir estes tokens,
+     para que a troca da paleta aconteça em um único lugar.
+  ============================================================ */
+
+  /* Superfícies e texto */
+  --mr-superficie: #FFFFFF;
+  --mr-texto-inverso: #FFFFFF;
+
+  /* Foco: grafite, o mesmo já usado nos anéis customizados */
+  --mr-foco: var(--mr-tinta);
+
+  /* Botões */
+  --mr-btn-primario-fundo: var(--mr-vermelho);
+  --mr-btn-primario-fundo-hover: var(--mr-vermelho-hover);
+  --mr-btn-primario-texto: var(--mr-texto-inverso);
+  --mr-btn-primario-desabilitado-fundo: var(--mr-linha-2);
+  --mr-btn-primario-desabilitado-texto: var(--mr-tinta-3);
+  --mr-btn-secundario-fundo: var(--mr-superficie);
+  --mr-btn-secundario-borda: var(--mr-linha-2);
+  --mr-btn-secundario-texto: var(--mr-tinta);
+  --mr-btn-secundario-fundo-hover: var(--mr-fundo);
+  --mr-btn-foco-anel: 0 0 0 2px var(--mr-superficie), 0 0 0 4px var(--mr-foco);
+
+  /* Inputs */
+  --mr-input-fundo: var(--mr-superficie);
+  --mr-input-borda: var(--mr-linha-2);
+  --mr-input-texto: var(--mr-tinta);
+  --mr-input-placeholder: var(--mr-tinta-3);
+  --mr-input-foco-borda: var(--mr-tinta);
+  --mr-input-foco-anel: 0 0 0 1px var(--mr-tinta);
+  --mr-input-erro: var(--mr-vinho);
+
+  /* Avatares */
+  --mr-avatar-fundo: #F6D9D2;
+  --mr-avatar-texto: #8A1F0F;
+
+  /* Destaque temporário do recurso movimentado */
+  --mr-destaque-cor: #2E7D5B;
+  --mr-destaque-halo: rgba(46, 125, 91, 0.16);
+  --mr-destaque-halo-zero: rgba(46, 125, 91, 0);
+
+  /* Sombras */
+  --mr-sombra-suave: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --mr-sombra-sm: 0 1px 2px rgba(28, 27, 26, 0.06);
+  --mr-sombra-card-ativa: 0 1px 2px rgba(28, 27, 26, 0.08);
+  --mr-sombra-popover: 0 12px 30px rgba(28, 27, 26, 0.14);
+  --mr-sombra-gaveta: -24px 0 48px rgba(28, 27, 26, 0.16);
+  --mr-sombra-confirmacao: 0 24px 60px rgba(28, 27, 26, 0.22);
+  --mr-sombra-modal: 0 24px 64px rgba(28, 27, 26, 0.24);
+
   /* Ensinando o Bootstrap a usar as nossas cores */
   --bs-body-font-family: 'Nunito Sans', system-ui, sans-serif;
   --bs-body-color: var(--mr-tinta);
@@ -27,8 +81,8 @@
   --bs-border-color: var(--mr-linha);
   --bs-border-radius: 0.5rem;     /* 8px */
   --bs-border-radius-lg: 0.75rem; /* 12px */
-  --bs-link-color-rgb: 196, 20, 0;
-  --bs-link-hover-color-rgb: 196, 20, 0;
+  --bs-link-color-rgb: var(--mr-vermelho-texto-rgb);
+  --bs-link-hover-color-rgb: var(--mr-vermelho-texto-rgb);
   --bs-form-invalid-color: var(--mr-vinho);
   --bs-form-invalid-border-color: var(--mr-vinho);
   --bs-form-valid-color: var(--mr-verde);
@@ -37,25 +91,26 @@
 
 /* Botão principal = vermelho J&J */
 .btn-primary {
-  --bs-btn-bg: var(--mr-vermelho);
-  --bs-btn-border-color: var(--mr-vermelho);
-  --bs-btn-hover-bg: var(--mr-vermelho-hover);
-  --bs-btn-hover-border-color: var(--mr-vermelho-hover);
-  --bs-btn-active-bg: var(--mr-vermelho-hover);
-  --bs-btn-active-border-color: var(--mr-vermelho-hover);
-  --bs-btn-disabled-bg: var(--mr-linha-2);
-  --bs-btn-disabled-border-color: var(--mr-linha-2);
-  --bs-btn-disabled-color: var(--mr-tinta-3);
+  --bs-btn-color: var(--mr-btn-primario-texto);
+  --bs-btn-bg: var(--mr-btn-primario-fundo);
+  --bs-btn-border-color: var(--mr-btn-primario-fundo);
+  --bs-btn-hover-bg: var(--mr-btn-primario-fundo-hover);
+  --bs-btn-hover-border-color: var(--mr-btn-primario-fundo-hover);
+  --bs-btn-active-bg: var(--mr-btn-primario-fundo-hover);
+  --bs-btn-active-border-color: var(--mr-btn-primario-fundo-hover);
+  --bs-btn-disabled-bg: var(--mr-btn-primario-desabilitado-fundo);
+  --bs-btn-disabled-border-color: var(--mr-btn-primario-desabilitado-fundo);
+  --bs-btn-disabled-color: var(--mr-btn-primario-desabilitado-texto);
 }
 
 .btn {
   --bs-btn-font-weight: 700;
   /* Foco grafite: não confunde com marca (vermelho) nem erro (vinho) */
-  --bs-btn-focus-box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--mr-tinta);
+  --bs-btn-focus-box-shadow: var(--mr-btn-foco-anel);
 }
 
 .form-control:focus,
 .form-select:focus {
-  border-color: var(--mr-tinta);
-  box-shadow: 0 0 0 1px var(--mr-tinta);
+  border-color: var(--mr-input-foco-borda);
+  box-shadow: var(--mr-input-foco-anel);
 }
