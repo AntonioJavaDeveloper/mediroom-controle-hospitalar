@@ -12,3 +12,11 @@ export function duracao(inicioIso: string, fimIso: string | null): string {
   const m = minutos % 60;
   return h > 0 ? `${h}h ${m}min` : `${m}min`;
 }
+
+/** Iniciais do nome, ignorando o título: "Dr. Wellington Rubem" -> "WR". */
+export function iniciais(nomeCompleto: string): string {
+  const semTitulo = nomeCompleto.replace(/^(Dr\.|Dra\.|Enf\.|Enfª)\s+/u, '').trim();
+  const partes = semTitulo.split(/\s+/u).filter(Boolean);
+
+  return `${partes[0]?.charAt(0) ?? ''}${partes[1]?.charAt(0) ?? ''}`.toUpperCase();
+}

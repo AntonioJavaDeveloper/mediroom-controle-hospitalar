@@ -9,9 +9,11 @@ import { ErroApi } from '../api/erros.js';                  // erro com status H
 import { pegar } from '../util/dom.js';                     // busca um elemento pelo seletor
 import { avisar } from '../util/aviso.js';                  // toast de sucesso/erro
 import { avisarMovimentacao } from '../util/eventos.js';    // avisa o painel para atualizar
-import { data, hora } from '../util/formatar.js';           // formatação de data/hora
+import { data, hora, iniciais } from '../util/formatar.js';   // formatação de data/hora
 import { tipoDoRecurso } from '../tipos.js';
 import { limparConflito, mostrarConflito } from './conflito.js'; // F-07: bloqueio de conflito
+import { confirmarRetirada } from './confirmacao-retirada.js';   // confirmação em modal central
+import type { ResumoRetirada } from './confirmacao-retirada.js';
 import type { Recurso, Reserva, Responsavel } from '../tipos.js';
 
 // ---------- 2. ELEMENTOS DA GAVETA ----------
@@ -64,19 +66,13 @@ let responsaveis: Responsavel[] = [...RESPONSAVEIS_PADRAO];
 let recursoAtual: Recurso | null = null;
 let recursosDisponiveis: Recurso[] = [];
 let modoSelecao = false;         // gaveta aberta pelo botão "Nova retirada"
+let abrirConfirmacao: (() => void) | null = null; // modal a abrir após fechar a gaveta
 let enviando = false;
 let resumoAtivo = false;
 let irParaBusca = false;
 let botaoQueAbriu: HTMLElement | null = null;
 
 // ---------- 3. APOIO ----------
-function iniciais(nomeCompleto: string): string {
-  const semTitulo = nomeCompleto.replace(/^(Dr\.|Dra\.|Enf\.|Enfª)\s+/u, '').trim();
-  const partes = semTitulo.split(/\s+/u).filter(Boolean);
-
-  return `${partes[0]?.charAt(0) ?? ''}${partes[1]?.charAt(0) ?? ''}`.toUpperCase();
-}
-
 function responsavelSelecionado(): Responsavel | undefined {
   return responsaveis.find((pessoa) => String(pessoa.id) === responsavel.value);
 }
@@ -540,16 +536,22 @@ function fecharGaveta(): void {
   bootstrap.Offcanvas.getOrCreateInstance(elGaveta).hide();
 }
 
+// Reabre a gaveta com os dados preenchidos (usado quando o modal é cancelado
+// ou quando a retirada falha e o usuário precisa corrigir algo).
+function reabrirGaveta(): void {
+  bootstrap.Offcanvas.getOrCreateInstance(elGaveta).show();
+}
+
 function reservaDoErro(dados: unknown): Reserva | null {
   return dados !== null && typeof dados === 'object' ? (dados as Reserva) : null;
 }
 
-async function registrarRetirada(recurso: Recurso): Promise<void> {
+async function registrarRetirada(recurso: Recurso): Promise<string | null> {
   const selecionado = responsavelSelecionado();
 
   if (!selecionado) {
     avisar('Selecione um responsável válido.', 'erro');
-    return;
+    return null;
   }
 
   prepararEnvio(true);
@@ -563,18 +565,17 @@ async function registrarRetirada(recurso: Recurso): Promise<void> {
       observacao: observacao.value.trim(),
     });
 
-    // Sucesso: fecha a gaveta, mostra o toast e avisa o painel.
+    // Sucesso: fecha a gaveta e avisa o painel. A confirmação visual
+    // (visto + hora) fica no modal de confirmação.
     fecharGaveta();
-
-    const verbo = tipoDoRecurso(recurso) === 'sala' ? 'reservada' : 'retirado';
-    avisar(`${recurso.nome} ${verbo} às ${hora(reserva.data_retirada)}`);
-
     avisarMovimentacao({ tipo: 'retirada', reserva });
+
+    return hora(reserva.data_retirada);
   } catch (erro) {
     if (erro instanceof ErroApi && erro.status === 409) {
       // F-07: outra equipe chegou primeiro.
       mostrarConflito(recurso, reservaDoErro(erro.dados));
-      return;
+      return null;
     }
 
     // Outros erros: toast, mantendo o que o usuário digitou.
@@ -583,9 +584,28 @@ async function registrarRetirada(recurso: Recurso): Promise<void> {
       : 'Não foi possível registrar a retirada.';
 
     avisar(mensagem, 'erro');
+    return null;
   } finally {
     prepararEnvio(false);
   }
+}
+
+// Monta o resumo mostrado no modal de confirmação
+function montarResumo(recurso: Recurso): ResumoRetirada {
+  const selecionado = responsavelSelecionado();
+  const sala = tipoDoRecurso(recurso) === 'sala';
+
+  return {
+    nome: recurso.nome,
+    patrimonio: recurso.patrimonio,
+    icone: sala ? 'bi-door-open' : 'bi-box-seam',
+    responsavel: selecionado?.nome ?? '',
+    registro: selecionado?.credenciais ?? '',
+    equipe: equipe.value,
+    procedimento: procedimento.value.trim(),
+    observacao: observacao.value.trim(),
+    verbo: sala ? 'reservada' : 'retirado',
+  };
 }
 
 form.addEventListener('submit', (evento) => {
@@ -599,7 +619,14 @@ form.addEventListener('submit', (evento) => {
     return;                              // faltou campo: os erros já aparecem na tela
   }
 
-  void registrarRetirada(recursoAtual);
+  const recurso = recursoAtual;
+
+  // Fecha a gaveta e só então abre o modal de confirmação (evita que as duas
+  // armadilhas de foco do Bootstrap — gaveta e modal — briguem entre si).
+  fecharGaveta();
+  abrirConfirmacao = () => {
+    confirmarRetirada(montarResumo(recurso), () => registrarRetirada(recurso), reabrirGaveta);
+  };
 });
 
 // ---------- 9. TROCAR DE RECURSO ----------
@@ -628,6 +655,14 @@ trocar.addEventListener('click', () => {
 elGaveta.addEventListener('hidden.bs.offcanvas', () => {
   modoSelecao = false;
   limparConflito();
+
+  // A gaveta fechou porque a retirada vai ser confirmada no modal central.
+  if (abrirConfirmacao) {
+    const abrir = abrirConfirmacao;
+    abrirConfirmacao = null;
+    abrir();
+    return;
+  }
 
   if (irParaBusca) {
     irParaBusca = false;

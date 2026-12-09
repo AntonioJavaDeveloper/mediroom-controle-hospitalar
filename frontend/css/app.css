@@ -3568,3 +3568,206 @@
   font-size: 18px;
   line-height: 1.2;
 }
+
+/* ---------- Confirmação da retirada (modal central) ---------- */
+
+/* O [hidden] do Bootstrap é sobrescrito por display:flex/grid; força aqui. */
+.mr-confirmacao [hidden] { display: none !important; }
+
+.mr-confirmacao .modal-content {
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(28, 27, 26, 0.22);
+}
+
+.mr-confirmacao-corpo {
+  padding: 28px 28px 6px;
+  text-align: center;
+}
+
+.mr-confirmacao-icone {
+  display: inline-flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--mr-vermelho-suave);
+  color: var(--mr-vermelho-texto);
+  font-size: 22px;
+}
+
+.mr-confirmacao-titulo {
+  margin: 0 0 6px;
+  color: var(--mr-tinta);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.mr-confirmacao-subtitulo {
+  margin: 0 0 18px;
+  color: var(--mr-tinta-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* Bloco com o responsável (avatar + nome + registro) */
+.mr-confirmacao-pessoa {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  text-align: left;
+  background: var(--mr-fundo);
+  border: 1px solid var(--mr-linha);
+  border-radius: 12px;
+}
+
+/* Avatar: mesmas cores da gaveta, só um pouco maior para o modal */
+.mr-confirmacao-avatar {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  font-size: 13px;
+}
+
+.mr-confirmacao-pessoa strong {
+  display: block;
+  color: var(--mr-tinta);
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.mr-confirmacao-pessoa div span {
+  color: var(--mr-tinta-3);
+  font-size: 12.5px;
+}
+
+/* Lista de conferência */
+.mr-confirmacao-lista {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+  text-align: left;
+}
+
+.mr-confirmacao-linha {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+}
+
+.mr-confirmacao-linha dt {
+  margin: 0;
+  color: var(--mr-tinta-3);
+  font-weight: 700;
+}
+
+.mr-confirmacao-linha dd {
+  margin: 0;
+  color: var(--mr-tinta);
+  font-weight: 700;
+  text-align: right;
+}
+
+.mr-confirmacao-aviso {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: var(--mr-tinta-3);
+  font-size: 12.5px;
+}
+
+.mr-confirmacao-rodape {
+  gap: 10px;
+  padding: 0 28px 24px;
+  border: 0;
+}
+
+.mr-confirmacao-rodape .btn { flex: 1 1 0; }
+
+.mr-confirmacao-ok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.mr-confirmacao-cancelar {
+  border: 1px solid var(--mr-linha-2);
+  background: #fff;
+  color: var(--mr-tinta);
+  font-weight: 700;
+}
+
+.mr-confirmacao-cancelar:hover {
+  background: var(--mr-fundo);
+  border-color: var(--mr-tinta-3);
+}
+
+/* Sucesso: visto desenhado + hora */
+.mr-confirmacao-sucesso {
+  padding: 34px 28px 30px;
+  text-align: center;
+}
+
+.mr-confirmacao-hora {
+  margin: 0 0 4px;
+  color: var(--mr-tinta);
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* O título recebe foco por script (leitor de tela), sem anel visível */
+.mr-confirmacao-sucesso h2:focus { outline: none; }
+
+.mr-visto {
+  width: 84px;
+  height: 84px;
+  margin-bottom: 10px;
+}
+
+.mr-visto-circulo,
+.mr-visto-marca {
+  fill: none;
+  stroke: var(--mr-verde);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.mr-visto-circulo { stroke-width: 2.5; }
+.mr-visto-marca { stroke-width: 3.5; }
+
+/* As animações só existem com a classe --ok, então rodam a cada abertura */
+.mr-confirmacao--ok .mr-visto-circulo { animation: mr-visto-traco 0.5s ease-out forwards; }
+.mr-confirmacao--ok .mr-visto-marca { animation: mr-visto-traco 0.35s ease-out 0.45s forwards; }
+.mr-confirmacao--ok .mr-confirmacao-sucesso { animation: mr-visto-pop 0.32s ease-out; }
+
+@keyframes mr-visto-traco {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes mr-visto-pop {
+  from { opacity: 0.6; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mr-confirmacao--ok .mr-visto-circulo,
+  .mr-confirmacao--ok .mr-visto-marca,
+  .mr-confirmacao--ok .mr-confirmacao-sucesso {
+    animation: none;
+  }
+
+  .mr-visto-circulo,
+  .mr-visto-marca { stroke-dashoffset: 0; }
+}
