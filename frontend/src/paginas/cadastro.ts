@@ -13,7 +13,6 @@ const REGRAS: Record<TipoRecurso, { prefixo: string; digitos: number; regex: Reg
 const form = pegar<HTMLFormElement>("#form-cadastro");
 const campoNome = pegar<HTMLInputElement>("#nome");
 const campoPatrimonio = pegar<HTMLInputElement>("#patrimonio");
-const campoDisponivel = pegar<HTMLInputElement>("#disponivel");
 const radioSala = pegar<HTMLInputElement>("#tipo-sala");
 const botaoSugestao = pegar<HTMLButtonElement>("#btn-sugestao");
 const textoSugestao = pegar<HTMLElement>("#btn-sugestao-texto");
@@ -103,7 +102,6 @@ function montarPrevia(): void {
 function atualizarPrevia(): void {
   const tipo = tipoSelecionado();
   const regra = REGRAS[tipo];
-  const disponivel = campoDisponivel.checked;
 
   pegar("#previa-icone").className = `bi ${tipo === "sala" ? "bi-door-open" : "bi-box-seam"}`;
   pegar("#previa-nome").textContent = campoNome.value.trim() || "Nome do ativo";
@@ -112,16 +110,12 @@ function atualizarPrevia(): void {
     campoPatrimonio.value.trim().toUpperCase() || regra.prefixo + "0".repeat(regra.digitos);
 
   const badge = pegar("#previa-badge");
-  badge.className = `mr-badge mr-badge-dot ${disponivel ? "mr-badge-livre" : "mr-badge-indisponivel"}`;
-  badge.textContent = disponivel ? "Disponível" : "Indisponível";
+  badge.className = "mr-badge mr-badge-dot mr-badge-livre";
+  badge.textContent = "Disponível";
 
-  pegar("#previa-status").className = `mr-info-linha ${disponivel ? "mr-info-livre" : ""}`;
-  pegar("#previa-status-icone").className = `bi ${disponivel ? "bi-check-circle" : "bi-slash-circle"}`;
-  pegar("#previa-status-texto").textContent = disponivel
-    ? "Pronto para a primeira retirada"
-    : "Ainda não liberado para retirada";
-
-  pegar("#previa-botao").classList.toggle("mr-btn-desabilitado", !disponivel);
+  pegar("#previa-status").className = "mr-info-linha mr-info-livre";
+  pegar("#previa-status-icone").className = "bi bi-check-circle";
+  pegar("#previa-status-texto").textContent = "Pronto para a primeira retirada";
 }
 
 /* ---------- Validação ---------- */
@@ -175,7 +169,7 @@ async function enviar(evento: SubmitEvent): Promise<void> {
   const dados: NovoRecurso = {
     nome: campoNome.value.trim(),
     patrimonio: campoPatrimonio.value.trim().toUpperCase(),
-    disponivel: campoDisponivel.checked,
+    disponivel: true,
   };
 
   // innerHTML (e não textContent) para o ícone do botão não se perder.
@@ -192,8 +186,13 @@ async function enviar(evento: SubmitEvent): Promise<void> {
   } catch (erro) {
     botaoCadastrar.disabled = false;
     botaoCadastrar.innerHTML = htmlOriginal;
-    if (erro instanceof ErroApi && erro.status === 409 && erro.dados) {
-      mostrarDuplicado(erro.dados as Recurso);
+    if (erro instanceof ErroApi && erro.status === 409) {
+      const dono = recursos.find((r) => r.patrimonio === dados.patrimonio);
+      if (dono) {
+        mostrarDuplicado(dono);
+      } else {
+        marcarErro(campoPatrimonio, erro.message);
+      }
       campoPatrimonio.focus();
     } else if (erro instanceof ErroApi) {
       mensagemGeral.textContent = erro.message;
@@ -229,8 +228,6 @@ async function iniciar(): Promise<void> {
     esconderSugestao();
     atualizarPrevia();
   });
-
-  campoDisponivel.addEventListener("change", atualizarPrevia);
 
   for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="tipo"]')) {
     radio.addEventListener("change", () => {

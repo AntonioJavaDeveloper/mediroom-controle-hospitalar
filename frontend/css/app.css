@@ -822,6 +822,54 @@
   outline-offset: 2px;
 }
 
+/*
+ * Menu do seletor de ordenação: Chrome/Edge com "customizable select"
+ * desenham o picker como um cartão arredondado, no padrão dos demais selects.
+ * Em navegadores sem suporte, o menu nativo continua funcionando.
+ */
+@supports (appearance: base-select) {
+  .mr-ordenar select,
+  .mr-ordenar select::picker(select) {
+    appearance: base-select;
+  }
+
+  .mr-ordenar select {
+    display: inline-flex;
+    align-items: center;
+    border: 0;
+    background: transparent;
+  }
+
+  .mr-ordenar select::picker-icon { display: none; }
+
+  .mr-ordenar select::picker(select) {
+    margin-top: 8px;
+    padding: 6px;
+    min-width: 150px;
+    background: #fff;
+    border: 1px solid var(--mr-linha-2);
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(28, 27, 26, 0.14);
+  }
+
+  .mr-ordenar select option {
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: var(--mr-tinta);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .mr-ordenar select option:checked {
+    background: var(--mr-verde-fundo);
+    color: var(--mr-verde);
+    font-weight: 700;
+  }
+
+  .mr-ordenar select option::checkmark { display: none; }
+}
+
 .mr-segmento:focus-visible,
 .mr-chip:focus-visible {
   outline: 2px solid var(--mr-tinta);
