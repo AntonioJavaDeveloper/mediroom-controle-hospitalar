@@ -3,6 +3,8 @@ import type { Recurso, Reserva } from '../tipos.js';
 import { pegar } from '../util/dom.js';
 import { data, duracao, hora } from '../util/formatar.js';
 import { montarLayout } from '../componentes/layout.js';
+import { abrirDevolucao } from '../componentes/devolucao.js';
+import { aoMovimentar } from '../util/eventos.js';
 import { tipoDoRecurso as tipoDoRecursoCadastrado } from '../tipos.js';
 
 const POR_PAGINA = 10;
@@ -139,11 +141,12 @@ function desenharLinha(reserva: Reserva): HTMLTableRowElement {
     );
 
     const celulaAcao = pegar('[data-acao]', linha);
-    if (reserva.data_devolucao === null) {
-        const devolver = document.createElement('a');
-        devolver.className = 'btn btn-sm btn-outline-secondary mt-2';
-        devolver.href = 'index.html';
+    if (reserva.data_devolucao === null && recurso) {
+        const devolver = document.createElement('button');
+        devolver.type = 'button';
+        devolver.className = 'btn btn-sm btn-primary mt-2';
         devolver.textContent = 'Devolver';
+        devolver.addEventListener('click', () => abrirDevolucao(recurso, reserva));
         celulaAcao.append(devolver);
     } else {
         celulaAcao.textContent = '—';
@@ -416,6 +419,8 @@ async function carregar(): Promise<void> {
             api.listarReservas(),
             api.listarRecursos(),
         ]);
+        reservas.length = 0;
+        recursos.clear();
         reservas.push(
             ...listaReservas.sort(
                 (a, b) => new Date(b.data_retirada).getTime() - new Date(a.data_retirada).getTime(),
@@ -439,4 +444,7 @@ async function carregar(): Promise<void> {
 
 montarLayout('historico');
 ligarEventos();
+aoMovimentar(() => {
+    void carregar();
+});
 void carregar();

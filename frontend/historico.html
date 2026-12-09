@@ -171,6 +171,99 @@
             </div>
         </div>
 
+        <!-- F-13: devolução (check-in) — modal do design 06/07/M3 -->
+        <div class="modal fade mr-modal-devolucao" id="modal-devolucao" tabindex="-1"
+             aria-labelledby="modal-devolucao-titulo" aria-describedby="modal-devolucao-subtitulo"
+             aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                <form class="modal-content" id="form-devolucao" novalidate>
+                    <div class="modal-header mr-devolucao-topo">
+                        <span class="mr-devolucao-topo-icone" aria-hidden="true">
+                            <i class="bi bi-arrow-counterclockwise"></i>
+                        </span>
+
+                        <div class="mr-devolucao-titulos">
+                            <h2 class="modal-title mr-devolucao-titulo" id="modal-devolucao-titulo">
+                                Registrar devolução
+                            </h2>
+                            <p class="mr-devolucao-subtitulo" id="modal-devolucao-subtitulo">
+                                Confira os dados antes de liberar o equipamento.
+                            </p>
+                        </div>
+
+                        <button type="button" class="mr-devolucao-fechar" data-bs-dismiss="modal" aria-label="Fechar">
+                            <i class="bi bi-x-lg" aria-hidden="true"></i>
+                        </button>
+                    </div>
+
+                    <div class="modal-body mr-devolucao-corpo">
+                        <div class="mr-gaveta-recurso mr-devolucao-recurso">
+                            <span class="mr-gaveta-recurso-icone" aria-hidden="true">
+                                <i class="bi bi-box-seam" id="devolucao-icone"></i>
+                            </span>
+                            <div class="mr-gaveta-recurso-texto">
+                                <p class="mr-gaveta-recurso-nome" id="devolucao-nome"></p>
+                                <p class="mr-gaveta-recurso-meta">
+                                    <span id="devolucao-patrimonio"></span>
+                                    <span class="mr-badge mr-badge-uso mr-badge-dot" id="devolucao-status">Em uso</span>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="mr-devolucao-conferencia">
+                            <dl class="mr-devolucao-lista">
+                                <div class="mr-devolucao-linha">
+                                    <dt>Retirado por</dt>
+                                    <dd id="devolucao-responsavel"></dd>
+                                </div>
+                                <div class="mr-devolucao-linha">
+                                    <dt>Procedimento</dt>
+                                    <dd id="devolucao-procedimento"></dd>
+                                </div>
+                                <div class="mr-devolucao-linha">
+                                    <dt>Retirada</dt>
+                                    <dd id="devolucao-retirada"></dd>
+                                </div>
+                                <div class="mr-devolucao-linha">
+                                    <dt>Devolução</dt>
+                                    <dd class="mr-devolucao-agora" id="devolucao-data"></dd>
+                                </div>
+                                <div class="mr-devolucao-linha">
+                                    <dt>Tempo de uso</dt>
+                                    <dd id="devolucao-tempo"></dd>
+                                </div>
+                            </dl>
+                        </div>
+
+                        <div class="mr-devolucao-campo">
+                            <label for="devolucao-observacao" class="form-label">
+                                Observação <span class="mr-devolucao-opcional">(opcional)</span>
+                            </label>
+                            <textarea id="devolucao-observacao" name="observacao" class="form-control"
+                                      rows="3" placeholder="Ex.: gel condutor reposto; sonda limpa"></textarea>
+                        </div>
+
+                        <p class="mr-devolucao-apoio">
+                            <i class="bi bi-check-circle" aria-hidden="true"></i>
+                            <span>Fica disponível assim que você confirmar.</span>
+                        </p>
+                    </div>
+
+                    <div class="modal-footer mr-devolucao-rodape">
+                        <button type="submit" id="btn-confirmar-devolucao" class="btn btn-primary mr-devolucao-btn-confirmar">
+                            <span class="spinner-border spinner-border-sm" id="devolucao-spinner"
+                                  aria-hidden="true" hidden></span>
+                            <i class="bi bi-check-lg" id="devolucao-icone-confirmar" aria-hidden="true"></i>
+                            <span id="devolucao-texto-confirmar">Confirmar devolução</span>
+                        </button>
+                        <button type="button" class="btn mr-devolucao-btn-cancelar" data-bs-dismiss="modal">
+                            Cancelar
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
         <div id="avisos" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
 
         <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
