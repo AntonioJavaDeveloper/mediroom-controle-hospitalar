@@ -3392,6 +3392,18 @@
   line-height: 1;
 }
 
+/* Prefixo fixo do patrimônio, definido pelo tipo do ativo */
+.mr-entrada-prefixo {
+  flex: 0 0 auto;
+  padding-right: 10px;
+  border-right: 1px solid var(--mr-linha);
+  color: var(--mr-tinta-2);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+
 .mr-entrada-alerta {
   display: none;
   flex: 0 0 18px;

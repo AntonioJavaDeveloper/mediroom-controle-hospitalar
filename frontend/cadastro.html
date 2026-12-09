@@ -99,8 +99,9 @@
               <div class="mr-campo">
                 <label for="patrimonio" class="form-label">Código de patrimônio</label>
                 <div class="mr-entrada">
-                  <i class="bi bi-hash mr-entrada-icone" aria-hidden="true"></i>
+                  <span id="patrimonio-prefixo" class="mr-entrada-prefixo" aria-hidden="true">PAT-SC-</span>
                   <input type="text" id="patrimonio" name="patrimonio" class="form-control" required
+                         autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="000"
                          aria-describedby="patrimonio-ajuda patrimonio-erro">
                   <i class="bi bi-exclamation-triangle mr-entrada-alerta" aria-hidden="true"></i>
                 </div>
@@ -132,7 +133,7 @@
             <div id="previa"></div>
             <p id="patrimonio-ajuda" class="mr-nota mt-3 mb-0">
               <i class="bi bi-info-circle" aria-hidden="true"></i>
-              <span>Padrão de patrimônio: PAT-SC-000 para salas e PAT-EQ-0000 para equipamentos.</span>
+              <span>O prefixo do patrimônio é definido pelo tipo do ativo: PAT-SC- para salas e PAT-EQ- para equipamentos. Depois do prefixo, digite até 10 letras ou números.</span>
             </p>
           </aside>
         </div>

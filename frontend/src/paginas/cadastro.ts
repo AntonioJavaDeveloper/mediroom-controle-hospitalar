@@ -5,14 +5,18 @@ import { pegar } from "../util/dom.js";
 import { avisar } from "../util/aviso.js";
 import { montarLayout } from "../componentes/layout.js";
 
-const REGRAS: Record<TipoRecurso, { prefixo: string; digitos: number; regex: RegExp }> = {
-  sala: { prefixo: "PAT-SC-", digitos: 3, regex: /^PAT-SC-\d{3}$/ },
-  equipamento: { prefixo: "PAT-EQ-", digitos: 4, regex: /^PAT-EQ-\d{4}$/ },
+type RegraPatrimonio = { prefixo: string; digitos: number; max: number; regex: RegExp };
+
+/* O prefixo é fixo por tipo; depois dele, até 10 letras ou números. */
+const REGRAS: Record<TipoRecurso, RegraPatrimonio> = {
+  sala: { prefixo: "PAT-SC-", digitos: 3, max: 10, regex: /^PAT-SC-[A-Z0-9]{1,10}$/ },
+  equipamento: { prefixo: "PAT-EQ-", digitos: 4, max: 10, regex: /^PAT-EQ-[A-Z0-9]{1,10}$/ },
 };
 
 const form = pegar<HTMLFormElement>("#form-cadastro");
 const campoNome = pegar<HTMLInputElement>("#nome");
 const campoPatrimonio = pegar<HTMLInputElement>("#patrimonio");
+const campoPrefixo = pegar<HTMLElement>("#patrimonio-prefixo");
 const radioSala = pegar<HTMLInputElement>("#tipo-sala");
 const botaoSugestao = pegar<HTMLButtonElement>("#btn-sugestao");
 const textoSugestao = pegar<HTMLElement>("#btn-sugestao-texto");
@@ -24,6 +28,25 @@ let recursos: Recurso[] = [];
 
 function tipoSelecionado(): TipoRecurso {
   return radioSala.checked ? "sala" : "equipamento";
+}
+
+function regraAtual(): RegraPatrimonio {
+  return REGRAS[tipoSelecionado()];
+}
+
+function codigoCompleto(): string {
+  return regraAtual().prefixo + campoPatrimonio.value;
+}
+
+/* O prefixo é fixo por tipo: o usuário digita só a parte final do código. */
+function aplicarTipoNoPatrimonio(): void {
+  const regra = regraAtual();
+  campoPrefixo.textContent = regra.prefixo;
+  campoPatrimonio.maxLength = regra.max;
+  campoPatrimonio.placeholder = "0".repeat(regra.digitos);
+  campoPatrimonio.value = "";
+  limparErro(campoPatrimonio);
+  esconderSugestao();
 }
 
 function marcarErro(campo: HTMLInputElement, mensagem: string): void {
@@ -38,19 +61,27 @@ function limparErro(campo: HTMLInputElement): void {
   pegar(`#${campo.id}-erro`).textContent = "";
 }
 
-function proximoCodigo(tipo: TipoRecurso): string {
-  const { prefixo, digitos } = REGRAS[tipo];
+function proximoCodigo(tipo: TipoRecurso): string | null {
+  const { prefixo, digitos, max } = REGRAS[tipo];
   let maior = 0;
   for (const r of recursos) {
     if (!r.patrimonio.startsWith(prefixo)) continue;
-    const numero = Number.parseInt(r.patrimonio.slice(prefixo.length), 10);
-    if (!Number.isNaN(numero) && numero > maior) maior = numero;
+    const sufixo = r.patrimonio.slice(prefixo.length);
+    // Só sufixos totalmente numéricos entram na contagem sequencial.
+    if (!/^\d+$/.test(sufixo)) continue;
+    const numero = Number(sufixo);
+    if (numero > maior) maior = numero;
   }
-  return prefixo + String(maior + 1).padStart(digitos, "0");
+  const sufixo = String(maior + 1).padStart(digitos, "0");
+  return sufixo.length <= max ? prefixo + sufixo : null;
 }
 
 function mostrarSugestao(): void {
   const codigo = proximoCodigo(tipoSelecionado());
+  if (!codigo) {
+    esconderSugestao();
+    return;
+  }
   textoSugestao.textContent = `Usar ${codigo}, o próximo código livre`;
   botaoSugestao.dataset.codigo = codigo;
   botaoSugestao.hidden = false;
@@ -107,7 +138,7 @@ function atualizarPrevia(): void {
   pegar("#previa-nome").textContent = campoNome.value.trim() || "Nome do ativo";
   pegar("#previa-tipo").textContent = tipo === "sala" ? "Sala cirúrgica" : "Equipamento";
   pegar("#previa-patrimonio").textContent =
-    campoPatrimonio.value.trim().toUpperCase() || regra.prefixo + "0".repeat(regra.digitos);
+    campoPatrimonio.value !== "" ? codigoCompleto() : regra.prefixo + "0".repeat(regra.digitos);
 
   const badge = pegar("#previa-badge");
   badge.className = "mr-badge mr-badge-dot mr-badge-livre";
@@ -132,16 +163,16 @@ function validarNome(): boolean {
 function validarPatrimonio(): boolean {
   const tipo = tipoSelecionado();
   const regra = REGRAS[tipo];
-  const codigo = campoPatrimonio.value.trim().toUpperCase();
+  const sufixo = campoPatrimonio.value;
   esconderSugestao();
 
-  if (codigo === "") {
-    marcarErro(campoPatrimonio, "Informe o código de patrimônio.");
+  if (sufixo === "") {
+    marcarErro(campoPatrimonio, `Informe o código após ${regra.prefixo}.`);
     return false;
   }
+  const codigo = regra.prefixo + sufixo;
   if (!regra.regex.test(codigo)) {
-    const exemplo = regra.prefixo + "0".repeat(regra.digitos);
-    marcarErro(campoPatrimonio, `Use o padrão ${exemplo} para ${tipo === "sala" ? "salas" : "equipamentos"}.`);
+    marcarErro(campoPatrimonio, "Use até 10 letras ou números, sem espaços ou símbolos.");
     return false;
   }
   const dono = recursos.find((r) => r.patrimonio === codigo);
@@ -168,7 +199,7 @@ async function enviar(evento: SubmitEvent): Promise<void> {
 
   const dados: NovoRecurso = {
     nome: campoNome.value.trim(),
-    patrimonio: campoPatrimonio.value.trim().toUpperCase(),
+    patrimonio: codigoCompleto(),
     disponivel: true,
   };
 
@@ -206,6 +237,7 @@ async function iniciar(): Promise<void> {
   montarLayout("cadastro");
 
   montarPrevia();
+  aplicarTipoNoPatrimonio();
   atualizarPrevia();
 
   try {
@@ -221,9 +253,15 @@ async function iniciar(): Promise<void> {
   });
 
   campoPatrimonio.addEventListener("blur", () => {
-    if (campoPatrimonio.value.trim() !== "") validarPatrimonio();
+    if (campoPatrimonio.value !== "") validarPatrimonio();
   });
   campoPatrimonio.addEventListener("input", () => {
+    const regra = regraAtual();
+    const sufixo = campoPatrimonio.value
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .slice(0, regra.max);
+    if (campoPatrimonio.value !== sufixo) campoPatrimonio.value = sufixo;
     limparErro(campoPatrimonio);
     esconderSugestao();
     atualizarPrevia();
@@ -231,13 +269,14 @@ async function iniciar(): Promise<void> {
 
   for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="tipo"]')) {
     radio.addEventListener("change", () => {
-      if (campoPatrimonio.value.trim() !== "") validarPatrimonio();
+      aplicarTipoNoPatrimonio();
       atualizarPrevia();
     });
   }
 
   botaoSugestao.addEventListener("click", () => {
-    campoPatrimonio.value = botaoSugestao.dataset.codigo ?? "";
+    const codigo = botaoSugestao.dataset.codigo ?? "";
+    campoPatrimonio.value = codigo.slice(regraAtual().prefixo.length);
     limparErro(campoPatrimonio);
     esconderSugestao();
     atualizarPrevia();
