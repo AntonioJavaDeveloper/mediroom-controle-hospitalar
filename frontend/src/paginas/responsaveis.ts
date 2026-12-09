@@ -7,6 +7,7 @@ import { cadastrarResponsavel, listarResponsaveis } from '../api/api.js';
 import { ErroApi } from '../api/erros.js';
 import { montarLayout } from '../componentes/layout.js';
 import { avisar } from '../util/aviso.js';
+import { registrarFalha, registrarSucesso } from '../util/conexao.js';
 import { pegar } from '../util/dom.js';
 import type { Responsavel } from '../tipos.js';
 
@@ -197,12 +198,14 @@ async function carregar(): Promise<void> {
   try {
     responsaveis = await listarResponsaveis();
     desenharLista();
+    registrarSucesso();
   } catch (erro) {
     const mensagem = erro instanceof Error
       ? erro.message
       : 'Não foi possível carregar os responsáveis.';
 
     avisar(mensagem, 'erro');
+    registrarFalha();
 
     tabela.hidden = true;
     vazio.hidden = false;

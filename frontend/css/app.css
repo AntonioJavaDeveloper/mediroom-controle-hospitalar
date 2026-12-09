@@ -339,24 +339,35 @@
   color: var(--mr-tinta-3);
 }
 .mr-busca { padding-left: 2.5rem; padding-right: 2.75rem; background: #fff; }
-.mr-selo-sync {
+/* Indicador de conexão do painel: "Ao vivo" (ok) ou "Reconectando..." (falha) */
+.live-indicator {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
   padding: 0.2rem 0.65rem;
   border-radius: 999px;
+  border: 1px solid;
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--mr-verde);
-  background: var(--mr-verde-fundo);
-  border: 1px solid var(--mr-verde-borda);
+  /* Não é clicável: sem cursor de mão e sem hover */
+  cursor: default;
 }
-.mr-selo-sync::before {
+.live-indicator::before {
   content: "";
   width: 0.5rem; height: 0.5rem;
   border-radius: 50%;
   background: currentColor;
+}
+.live-indicator--ok {
+  color: var(--mr-verde);
+  background: var(--mr-verde-fundo);
+  border-color: var(--mr-verde-borda);
+}
+.live-indicator--error {
+  color: var(--mr-ambar);
+  background: var(--mr-ambar-fundo);
+  border-color: var(--mr-ambar-borda);
 }
 
 /* Celular: o menu vira a barra de baixo */

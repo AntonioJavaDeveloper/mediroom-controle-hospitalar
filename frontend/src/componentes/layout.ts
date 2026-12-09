@@ -1,4 +1,5 @@
 import { pegar } from '../util/dom.js';
+import { aplicarEstadoConexao } from '../util/conexao.js';
 import { USUARIO_ATUAL } from '../api/config.js';
 
 type Pagina = 'painel' | 'historico' | 'cadastro' | 'responsaveis';
@@ -73,8 +74,11 @@ export function montarLayout(paginaAtiva: Pagina): void {
              placeholder="Buscar sala, equipamento ou patrimônio">
       <kbd class="mr-atalho-busca" aria-hidden="true">/</kbd>
     </div>
-    <span id="selo-sync" class="mr-selo-sync">Ao vivo</span>
+    <span id="selo-sync" class="live-indicator live-indicator--ok" role="status" aria-live="polite">Ao vivo</span>
     <button type="button" id="btn-nova-retirada" class="btn btn-primary">
       <i class="bi bi-plus-lg" aria-hidden="true"></i> Nova retirada
     </button>`;
+
+  // Restaura o estado de conexão que a página anterior deixou salvo
+  aplicarEstadoConexao();
 }

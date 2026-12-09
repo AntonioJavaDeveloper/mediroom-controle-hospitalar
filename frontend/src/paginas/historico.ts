@@ -5,6 +5,7 @@ import { data, duracao, hora } from '../util/formatar.js';
 import { montarLayout } from '../componentes/layout.js';
 import { abrirDevolucao } from '../componentes/devolucao.js';
 import { aoMovimentar } from '../util/eventos.js';
+import { registrarFalha, registrarSucesso } from '../util/conexao.js';
 import { tipoDoRecurso as tipoDoRecursoCadastrado } from '../tipos.js';
 
 const POR_PAGINA = 10;
@@ -445,6 +446,7 @@ async function carregar(): Promise<void> {
         );
         for (const recurso of listaRecursos) recursos.set(recurso.id, recurso);
         desenhar();
+        registrarSucesso();
     } catch (erro) {
         corpo.replaceChildren();
         textoPaginacao.textContent = '';
@@ -453,6 +455,7 @@ async function carregar(): Promise<void> {
         mensagem.setAttribute('role', 'alert');
         mensagem.classList.add('mr-alerta-erro');
         console.error('Erro ao carregar histórico de movimentações:', erro);
+        registrarFalha();
     } finally {
         primeiroCarregamento = false;
         corpo.removeAttribute('aria-busy');

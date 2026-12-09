@@ -1,6 +1,7 @@
 import { listarRecursos, listarReservas } from '../api/api.js';
 import { USUARIO_ATUAL } from '../api/config.js';
 import { pegar } from '../util/dom.js';
+import { registrarFalha, registrarSucesso } from '../util/conexao.js';
 import { criarCard } from '../componentes/card-recurso.js';
 import { montarLayout } from '../componentes/layout.js';
 import { aoMovimentar } from '../util/eventos.js';
@@ -12,6 +13,10 @@ import type { Recurso, Reserva } from '../tipos.js';
 type FiltroTipo = 'todos' | 'sala' | 'equipamento';
 type FiltroStatus = 'todos' | 'livre' | 'uso';
 type Ordem = 'padrao' | 'nome' | 'patrimonio';
+
+// De quanto em quanto tempo o painel busca dados novos (polling).
+// É só mudar este número para acelerar ou desacelerar a atualização.
+const POLLING_INTERVAL_MS = 15000; // 15 segundos
 
 // Dados carregados da API
 let recursosCarregados: Recurso[] = [];
@@ -28,7 +33,12 @@ const filtro = {
 // Controle dos estados de carregamento
 let primeiroCarregamento = true;
 let carregando = false;
-let ultimaAtualizacao = 0;
+
+// Controle do polling: guarda o intervalo atual
+let intervaloPolling: number | null = null;
+
+// "Impressão digital" dos últimos dados recebidos (evita redesenhar sem mudança)
+let assinaturaDados = '';
 
 // Paginação da grade: 9 cards por página (3 colunas x 3 linhas no desktop)
 const POR_PAGINA = 9;
@@ -668,26 +678,12 @@ function atualizarMenu(): void {
   pegar('#contador-movimentacoes').textContent = String(ativas);
 }
 
-// Mantém o selo "Atualizado há X s" coerente com a última carga
-function atualizarSelo(): void {
-  if (ultimaAtualizacao === 0) return;
-
-  const segundos = Math.max(
-    0,
-    Math.round((Date.now() - ultimaAtualizacao) / 1000)
-  );
-
-  const selo = pegar('#selo-sync');
-
-  if (segundos >= 60) {
-    selo.textContent = 'Atualizado há mais de 1 min';
-  } else {
-    selo.textContent = `Atualizado há ${segundos} s`;
-  }
-}
+// Selo do topo: o estado vive em util/conexao.ts, compartilhado entre as páginas
 
 // Atualiza os dados e os indicadores
 async function carregar(): Promise<void> {
+  // Se a busca anterior ainda não terminou, pula este ciclo
+  // (nunca roda duas requisições ao mesmo tempo).
   if (carregando) return;
 
   carregando = true;
@@ -703,19 +699,34 @@ async function carregar(): Promise<void> {
       listarReservas(),
     ]);
 
-    recursosCarregados = recursos;
-    reservasCarregadas = reservas;
-    ultimaAtualizacao = Date.now();
+    // Deu certo: volta o selo verde "Ao vivo".
+    registrarSucesso();
 
-    atualizarIndicadores();
-    desenhar();
-    desenharAtividade();
-    atualizarMenu();
-    atualizarSelo();
+    // Compara os dados novos com os anteriores: se nada mudou,
+    // não redesenha (evita o "pisca-pisca" da tela).
+    const assinatura = JSON.stringify([recursos, reservas]);
+
+    if (assinatura !== assinaturaDados) {
+      assinaturaDados = assinatura;
+      recursosCarregados = recursos;
+      reservasCarregadas = reservas;
+
+      atualizarIndicadores();
+      desenhar();
+      desenharAtividade();
+      atualizarMenu();
+    }
 
   } catch (erro) {
     console.error('Erro ao carregar painel:', erro);
-    mostrarErro();
+
+    // Só mostra "Reconectando..." depois de 2 falhas seguidas,
+    // para não piscar por causa de uma falha isolada.
+    registrarFalha();
+
+    // Os dados que já estão na tela continuam lá; o alerta de erro
+    // só aparece se ainda não temos nada carregado.
+    if (assinaturaDados === '') mostrarErro();
 
   } finally {
     primeiroCarregamento = false;
@@ -723,6 +734,34 @@ async function carregar(): Promise<void> {
     pegar('#grade-recursos').removeAttribute('aria-busy');
   }
 }
+
+// Liga o polling (sempre um intervalo só, nunca duplicado)
+function iniciarPolling(): void {
+  pararPolling();
+
+  intervaloPolling = window.setInterval(() => {
+    void carregar();
+  }, POLLING_INTERVAL_MS);
+}
+
+// Desliga o polling
+function pararPolling(): void {
+  if (intervaloPolling !== null) {
+    window.clearInterval(intervaloPolling);
+    intervaloPolling = null;
+  }
+}
+
+// Aba escondida = sem polling. Ao voltar, atualiza na hora e retoma o intervalo.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    pararPolling();
+    return;
+  }
+
+  void carregar();
+  iniciarPolling();
+});
 
 // Configura os filtros por tipo
 function configurarFiltros(): void {
@@ -814,9 +853,9 @@ configurarBusca();
 configurarAtalhoBusca();
 configurarOrdem();
 
-// Carrega o painel ao abrir a página
-window.setInterval(atualizarSelo, 1000);
+// Carrega o painel ao abrir a página e liga a atualização automática
 void carregar();
+if (!document.hidden) iniciarPolling();
 
 // Destaca o card movimentado
 function destacarCard(recursoId: string): void {

@@ -3,6 +3,7 @@ import { ErroApi } from "../api/erros.js";
 import type { NovoRecurso, Recurso, TipoRecurso } from "../tipos.js";
 import { pegar } from "../util/dom.js";
 import { avisar } from "../util/aviso.js";
+import { registrarFalha, registrarSucesso } from "../util/conexao.js";
 import { montarLayout } from "../componentes/layout.js";
 
 type RegraPatrimonio = { prefixo: string; digitos: number; max: number; regex: RegExp };
@@ -242,8 +243,10 @@ async function iniciar(): Promise<void> {
 
   try {
     recursos = await api.listarRecursos();
+    registrarSucesso();
   } catch {
     recursos = [];
+    registrarFalha();
   }
 
   campoNome.addEventListener("blur", validarNome);
