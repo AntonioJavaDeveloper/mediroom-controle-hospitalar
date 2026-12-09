@@ -308,3 +308,25 @@ export async function cadastrarResponsavel(dados: NovoResponsavel): Promise<Resp
 
   return responsavelDoBackend(resposta.data);
 }
+
+/**
+ * Procura no back-end um responsável com essas credenciais.
+ * Devolve `null` quando ninguém usa (404), para o cadastro seguir normalmente.
+ */
+export async function buscarResponsavelPorCredenciais(
+  credenciais: string
+): Promise<Responsavel | null> {
+  try {
+    const resposta = await requisitar<ItemRecurso<ResponsavelBackend>>(
+      `/responsaveis/credenciais?credenciais=${encodeURIComponent(credenciais)}`
+    );
+
+    return resposta.data ? responsavelDoBackend(resposta.data) : null;
+  } catch (erro) {
+    if (erro instanceof ErroApi && erro.status === 404) {
+      return null; // credenciais livres
+    }
+
+    throw erro; // erro de verdade (rede, servidor...)
+  }
+}

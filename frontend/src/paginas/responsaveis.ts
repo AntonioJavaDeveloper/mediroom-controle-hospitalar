@@ -3,11 +3,11 @@
 // Contrato: GET/POST /api/responsavel (nome, credenciais, setor)
 // ============================================================
 
-import { cadastrarResponsavel, listarResponsaveis } from '../api/api.js';
+import { buscarResponsavelPorCredenciais, cadastrarResponsavel, listarResponsaveis } from '../api/api.js';
 import { ErroApi } from '../api/erros.js';
 import { montarLayout } from '../componentes/layout.js';
-import { confirmarAcao } from '../componentes/confirmacao.js';
-import type { ResumoConfirmacao } from '../componentes/confirmacao.js';
+import { confirmarAcao, falha } from '../componentes/confirmacao.js';
+import type { ResumoConfirmacao, ResultadoConfirmacao } from '../componentes/confirmacao.js';
 import { avisar } from '../util/aviso.js';
 import { registrarFalha, registrarSucesso } from '../util/conexao.js';
 import { pegar } from '../util/dom.js';
@@ -206,8 +206,8 @@ async function carregar(): Promise<void> {
 }
 
 // ---------- 5. ENVIO ----------
-// Grava o responsável e devolve a hora do sucesso (ou null se falhou)
-async function cadastrar(): Promise<string | null> {
+// Grava o responsável e devolve o resultado (sucesso com a hora, ou a falha)
+async function cadastrar(): Promise<ResultadoConfirmacao> {
   try {
     const novo = await cadastrarResponsavel({
       nome: nomeInput.value.trim(),
@@ -221,7 +221,7 @@ async function cadastrar(): Promise<string | null> {
     form.reset();
     limparTodosOsErros();
 
-    return hora(new Date().toISOString());
+    return { ok: true, hora: hora(new Date().toISOString()) };
   } catch (erro) {
     const mensagem = erro instanceof ErroApi && erro.status === 0
       ? 'Sem conexão com o servidor. Tente de novo.'
@@ -229,18 +229,19 @@ async function cadastrar(): Promise<string | null> {
         ? erro.message
         : 'Não foi possível cadastrar o responsável.';
 
-    if (
-      erro instanceof ErroApi &&
-      erro.status === 400 &&
-      normalizar(mensagem).includes('credencial')
-    ) {
+    // 409 = já existe alguém com essas credenciais (conflito do back-end)
+    if (erro instanceof ErroApi && erro.status === 409) {
       mostrarErro(credenciaisInput, mensagem);
-      credenciaisInput.focus();
-    } else {
-      avisar(mensagem, 'erro');
+      return falha('Credenciais já cadastradas', mensagem);
     }
 
-    return null;
+    // 422 = dado recusado pelo back-end (ex.: credencial em formato inválido)
+    if (erro instanceof ErroApi && erro.status === 422) {
+      mostrarErro(credenciaisInput, mensagem);
+      return falha('Dados recusados', mensagem);
+    }
+
+    return falha('Não foi possível cadastrar', mensagem);
   }
 }
 
@@ -276,16 +277,52 @@ for (const campo of campos) {
   });
 }
 
-form.addEventListener('submit', (evento) => {
+// Evita dois envios enquanto a verificação de credenciais está no ar
+let verificando = false;
+
+form.addEventListener('submit', async (evento) => {
   evento.preventDefault();
 
-  if (!validarFormulario()) {
+  if (verificando || !validarFormulario()) {
     return;
   }
 
-  // Confirma os dados em um modal central antes de gravar
+  // 1) Antes de pedir confirmação, procura quem já usa essas credenciais.
+  //    Primeiro na lista já carregada (instantâneo e ignora maiúsculas);
+  //    se não achar, pergunta ao back-end (pode ter sido criado em outra aba).
+  const credenciais = credenciaisInput.value.trim();
+  let existente: Responsavel | null =
+    responsaveis.find((item) => normalizar(item.credenciais) === normalizar(credenciais)) ?? null;
+
+  verificando = true;
+
+  if (existente === null) {
+    try {
+      existente = await buscarResponsavelPorCredenciais(credenciais);
+    } catch {
+      // Não deu para verificar agora (rede): segue para a confirmação e o
+      // próprio cadastro mostra o erro depois.
+    }
+  }
+
+  verificando = false;
+
+  // 2) Se alguém já usa, não abre a confirmação: só o alerta no campo.
+  //    A animação de falha do modal fica reservada para a gravação (409).
+  if (existente !== null) {
+    mostrarErro(credenciaisInput, `Já existe um responsável com as credenciais "${credenciais}".`);
+    credenciaisInput.focus();
+    return;
+  }
+
+  // 3) Tudo livre: confirma os dados em um modal central antes de gravar
   confirmarAcao(montarResumo(), cadastrar, {
-    aoVoltar: () => nomeInput.focus(),
+    // Ao voltar (inclusive depois de um conflito), foca o campo com problema
+    // e mantém tudo o que foi digitado para a correção.
+    aoVoltar: () => {
+      const comErro = campos.find((campo) => campo.classList.contains('is-invalid'));
+      (comErro ?? nomeInput).focus();
+    },
   });
 });
 

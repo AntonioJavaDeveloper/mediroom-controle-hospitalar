@@ -4,8 +4,8 @@ import type { NovoRecurso, Recurso, TipoRecurso } from "../tipos.js";
 import { pegar } from "../util/dom.js";
 import { hora } from "../util/formatar.js";
 import { registrarFalha, registrarSucesso } from "../util/conexao.js";
-import { confirmarAcao } from "../componentes/confirmacao.js";
-import type { ResumoConfirmacao } from "../componentes/confirmacao.js";
+import { confirmarAcao, falha } from "../componentes/confirmacao.js";
+import type { ResumoConfirmacao, ResultadoConfirmacao } from "../componentes/confirmacao.js";
 import { montarLayout } from "../componentes/layout.js";
 
 type RegraPatrimonio = { prefixo: string; digitos: number; max: number; regex: RegExp };
@@ -194,8 +194,8 @@ function validar(): boolean {
   return nomeOk && patrimonioOk;
 }
 
-// Grava o ativo e devolve a hora do sucesso (ou null se falhou)
-async function cadastrar(): Promise<string | null> {
+// Grava o ativo e devolve o resultado (sucesso com a hora, ou a falha)
+async function cadastrar(): Promise<ResultadoConfirmacao> {
   const dados: NovoRecurso = {
     nome: campoNome.value.trim(),
     patrimonio: codigoCompleto(),
@@ -204,8 +204,9 @@ async function cadastrar(): Promise<string | null> {
 
   try {
     await api.cadastrarRecurso(dados);
-    return hora(new Date().toISOString());
+    return { ok: true, hora: hora(new Date().toISOString()) };
   } catch (erro) {
+    // 409 = patrimônio já cadastrado (conflito do back-end)
     if (erro instanceof ErroApi && erro.status === 409) {
       const dono = recursos.find((r) => r.patrimonio === dados.patrimonio);
       if (dono) {
@@ -213,13 +214,26 @@ async function cadastrar(): Promise<string | null> {
       } else {
         marcarErro(campoPatrimonio, erro.message);
       }
-      campoPatrimonio.focus();
-    } else if (erro instanceof ErroApi) {
-      mensagemGeral.textContent = erro.message;
-    } else {
-      mensagemGeral.textContent = "Não foi possível cadastrar. Tente de novo.";
+
+      return falha(
+        "Patrimônio já cadastrado",
+        `O código ${dados.patrimonio} já pertence a outro ativo. Informe outro código.`,
+      );
     }
-    return null;
+
+    if (erro instanceof ErroApi && erro.status === 422) {
+      marcarErro(campoPatrimonio, erro.message);
+      return falha("Dados recusados", erro.message);
+    }
+
+    const mensagem =
+      erro instanceof ErroApi && erro.status === 0
+        ? "Sem conexão com o servidor. Tente de novo."
+        : erro instanceof Error
+          ? erro.message
+          : "Não foi possível cadastrar. Tente de novo.";
+
+    return falha("Não foi possível cadastrar", mensagem);
   }
 }
 
@@ -254,7 +268,11 @@ function enviar(evento: SubmitEvent): void {
 
   // Confirma os dados em um modal central antes de gravar
   confirmarAcao(montarResumo(tipoSelecionado()), cadastrar, {
-    aoVoltar: () => campoNome.focus(),
+    // Ao voltar (inclusive depois de um conflito), foca o campo com problema
+    aoVoltar: () => {
+      const comErro = document.querySelector<HTMLInputElement>("#nome.is-invalid, #patrimonio.is-invalid");
+      (comErro ?? campoNome).focus();
+    },
     aoConcluir: () => {
       window.location.href = "index.html";
     },

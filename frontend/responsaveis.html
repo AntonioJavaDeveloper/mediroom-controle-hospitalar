@@ -210,6 +210,21 @@
           </button>
         </div>
 
+        <!-- Etapa 3: falha/conflito, com o X desenhado -->
+        <div class="modal-body mr-confirmacao-erro" data-etapa="erro" hidden>
+          <svg class="mr-erro" viewBox="0 0 52 52" aria-hidden="true">
+            <circle class="mr-erro-circulo" cx="26" cy="26" r="24" pathLength="100"></circle>
+            <path class="mr-erro-marca" d="M18 18 l16 16 M34 18 l-16 16" pathLength="100"></path>
+          </svg>
+
+          <h2 class="mr-confirmacao-titulo" id="confirmacao-erro-titulo" tabindex="-1"></h2>
+          <p class="mr-confirmacao-subtitulo" id="confirmacao-erro-texto"></p>
+
+          <button type="button" class="btn mr-confirmacao-cancelar" data-conf-fechar>
+            Voltar e corrigir
+          </button>
+        </div>
+
       </div>
     </div>
   </div>

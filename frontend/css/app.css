@@ -3776,6 +3776,44 @@
   to { stroke-dashoffset: 0; }
 }
 
+/* Falha: X desenhado em vermelho (mesmo esquema do visto) */
+.mr-confirmacao-erro {
+  padding: 34px 28px 30px;
+  text-align: center;
+}
+
+.mr-confirmacao-erro h2:focus { outline: none; }
+
+.mr-erro {
+  width: 84px;
+  height: 84px;
+  margin-bottom: 10px;
+}
+
+.mr-erro-circulo,
+.mr-erro-marca {
+  fill: none;
+  stroke: var(--mr-vermelho);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.mr-erro-circulo { stroke-width: 2.5; }
+.mr-erro-marca { stroke-width: 3.5; }
+
+.mr-confirmacao--erro .mr-erro-circulo { animation: mr-visto-traco 0.45s ease-out forwards; }
+.mr-confirmacao--erro .mr-erro-marca { animation: mr-visto-traco 0.3s ease-out 0.4s forwards; }
+.mr-confirmacao--erro .mr-confirmacao-erro { animation: mr-erro-tremer 0.4s ease-out 0.7s; }
+
+@keyframes mr-erro-tremer {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+
 @keyframes mr-visto-pop {
   from { opacity: 0.6; transform: scale(0.94); }
   to { opacity: 1; transform: scale(1); }
@@ -3784,10 +3822,15 @@
 @media (prefers-reduced-motion: reduce) {
   .mr-confirmacao--ok .mr-visto-circulo,
   .mr-confirmacao--ok .mr-visto-marca,
-  .mr-confirmacao--ok .mr-confirmacao-sucesso {
+  .mr-confirmacao--ok .mr-confirmacao-sucesso,
+  .mr-confirmacao--erro .mr-erro-circulo,
+  .mr-confirmacao--erro .mr-erro-marca,
+  .mr-confirmacao--erro .mr-confirmacao-erro {
     animation: none;
   }
 
   .mr-visto-circulo,
-  .mr-visto-marca { stroke-dashoffset: 0; }
+  .mr-visto-marca,
+  .mr-erro-circulo,
+  .mr-erro-marca { stroke-dashoffset: 0; }
 }

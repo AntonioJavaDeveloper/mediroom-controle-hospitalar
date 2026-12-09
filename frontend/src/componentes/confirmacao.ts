@@ -33,6 +33,23 @@ export interface ResumoConfirmacao {
   textoConfirmar: string;    // rótulo do botão principal
   sucessoTitulo: string;     // "Retirada confirmada"
   sucessoTexto: string;      // mensagem abaixo da hora
+  mostrarHora?: boolean;     // mostra a hora no sucesso (só a retirada usa)
+}
+
+/** Motivo da falha (conflito, dado repetido...), mostrado na animação de erro. */
+export interface FalhaConfirmacao {
+  titulo: string;            // "Credenciais já cadastradas"
+  texto: string;             // explicação curta
+}
+
+/** Retorno da ação executada ao confirmar. */
+export type ResultadoConfirmacao =
+  | { ok: true; hora: string }                 // deu certo: hora do registro
+  | { ok: false; falha: FalhaConfirmacao };    // não foi possível
+
+/** Atalho para devolver uma falha da ação. */
+export function falha(titulo: string, texto: string): ResultadoConfirmacao {
+  return { ok: false, falha: { titulo, texto } };
 }
 
 /** Callbacks opcionais de saída do modal. */
@@ -46,6 +63,7 @@ const elModal = pegar<HTMLElement>('#modal-confirmacao');
 const corpoConfirmar = pegar<HTMLElement>('[data-etapa="confirmar"].mr-confirmacao-corpo');
 const rodapeConfirmar = pegar<HTMLElement>('[data-etapa="confirmar"].mr-confirmacao-rodape');
 const etapaSucesso = pegar<HTMLElement>('[data-etapa="sucesso"]');
+const etapaErro = pegar<HTMLElement>('[data-etapa="erro"]');
 
 const iconeTopo = pegar<HTMLElement>('#confirmacao-icone');
 const titulo = pegar<HTMLElement>('#confirmacao-titulo');
@@ -67,9 +85,12 @@ const tituloSucesso = pegar<HTMLElement>('#confirmacao-sucesso-titulo');
 const horaSucesso = pegar<HTMLElement>('#confirmacao-sucesso-hora');
 const textoSucesso = pegar<HTMLElement>('#confirmacao-sucesso-texto');
 
+const tituloErro = pegar<HTMLElement>('#confirmacao-erro-titulo');
+const textoErro = pegar<HTMLElement>('#confirmacao-erro-texto');
+
 // ---------- ESTADO ----------
 let resumoAtual: ResumoConfirmacao | null = null;
-let acaoConfirmar: (() => Promise<string | null>) | null = null;
+let acaoConfirmar: (() => Promise<ResultadoConfirmacao>) | null = null;
 let acaoVoltar: (() => void) | null = null;
 let acaoConcluir: (() => void) | null = null;
 let textoBotao = 'Confirmar';
@@ -116,23 +137,30 @@ function limparFechamentoAutomatico(): void {
   }
 }
 
-// Mostra a etapa de conferência e esconde o sucesso
+// Mostra a etapa de conferência e esconde o sucesso e o erro
 function mostrarConfirmacao(): void {
-  elModal.classList.remove('mr-confirmacao--ok');
+  elModal.classList.remove('mr-confirmacao--ok', 'mr-confirmacao--erro');
   etapaSucesso.hidden = true;
+  etapaErro.hidden = true;
   corpoConfirmar.hidden = false;
   rodapeConfirmar.hidden = false;
 }
 
 // Mostra o sucesso (visto animado) e esconde a conferência
-function mostrarSucesso(tituloDoSucesso: string, texto: string, hora: string): void {
+function mostrarSucesso(
+  tituloDoSucesso: string,
+  texto: string,
+  hora: string,
+  comHora: boolean,
+): void {
   sucessoMostrado = true;
   corpoConfirmar.hidden = true;
   rodapeConfirmar.hidden = true;
   etapaSucesso.hidden = false;
 
   tituloSucesso.textContent = tituloDoSucesso;
-  horaSucesso.textContent = `Às ${hora}`;
+  horaSucesso.textContent = comHora ? `Às ${hora}` : '';
+  horaSucesso.hidden = !comHora;
   textoSucesso.textContent = texto;
 
   // A classe liga as animações do SVG (e permite repetir na próxima abertura)
@@ -142,6 +170,29 @@ function mostrarSucesso(tituloDoSucesso: string, texto: string, hora: string): v
 
   limparFechamentoAutomatico();
   fecharAutomatico = window.setTimeout(() => instancia().hide(), 3600);
+}
+
+// Mostra a falha (X animado) quando a ação confirmada no modal não deu certo.
+// Depois fecha sozinho, voltando para a tela de origem com os dados preenchidos.
+function mostrarFalha(dados: FalhaConfirmacao): void {
+  sucessoMostrado = false;
+  corpoConfirmar.hidden = true;
+  rodapeConfirmar.hidden = true;
+  etapaSucesso.hidden = true;
+  etapaErro.hidden = false;
+
+  tituloErro.textContent = dados.titulo;
+  textoErro.textContent = dados.texto;
+
+  // A classe liga a animação do SVG e permite repetir na próxima abertura
+  elModal.classList.remove('mr-confirmacao--erro');
+  void elModal.offsetWidth; // força o navegador a reiniciar a animação
+  elModal.classList.add('mr-confirmacao--erro');
+
+  tituloErro.focus();
+
+  limparFechamentoAutomatico();
+  fecharAutomatico = window.setTimeout(() => instancia().hide(), 3400);
 }
 
 // Monta o bloco em destaque: pessoa (avatar) ou ativo (ícone)
@@ -204,29 +255,34 @@ async function confirmar(): Promise<void> {
   if (!acaoConfirmar) return;
 
   prepararBotao(true);
-  const hora = await acaoConfirmar();
+  const resultado = await acaoConfirmar();
   prepararBotao(false);
 
-  if (hora === null) {
-    // Deu erro/conflito: a tela de origem já explica o motivo, então só fecha.
-    instancia().hide();
+  if (!resultado.ok) {
+    // Conflito ou erro: a explicação aparece na própria animação do modal.
+    mostrarFalha(resultado.falha);
     return;
   }
 
   const resumo = resumoAtual;
   if (!resumo) return;
 
-  mostrarSucesso(resumo.sucessoTitulo, resumo.sucessoTexto, hora);
+  mostrarSucesso(
+    resumo.sucessoTitulo,
+    resumo.sucessoTexto,
+    resultado.hora,
+    resumo.mostrarHora === true,
+  );
 }
 
 /**
  * Abre o modal de confirmação.
- * `aoConfirmar` executa a ação e devolve a hora (hh:mm) do sucesso,
- * ou null quando não foi possível (erro, conflito...).
+ * `aoConfirmar` executa a ação e devolve `{ ok: true, hora }` no sucesso,
+ * ou `falha('Título', 'explicação')` quando não foi possível.
  */
 export function confirmarAcao(
   resumo: ResumoConfirmacao,
-  aoConfirmar: () => Promise<string | null>,
+  aoConfirmar: () => Promise<ResultadoConfirmacao>,
   opcoes: OpcoesConfirmacao = {},
 ): void {
   resumoAtual = resumo;
@@ -251,13 +307,14 @@ elModal.addEventListener('shown.bs.modal', () => {
     tituloSucesso.focus();
     return;
   }
+
   botaoOk.focus();
 });
 
 // Ao fechar, zera tudo para a próxima ação
 elModal.addEventListener('hidden.bs.modal', () => {
   limparFechamentoAutomatico();
-  elModal.classList.remove('mr-confirmacao--ok');
+  elModal.classList.remove('mr-confirmacao--ok', 'mr-confirmacao--erro');
   acaoConfirmar = null;
   resumoAtual = null;
   mostrarConfirmacao();

@@ -12,8 +12,8 @@ import { avisarMovimentacao } from '../util/eventos.js';    // avisa o painel pa
 import { data, hora, iniciais } from '../util/formatar.js';   // formatação de data/hora
 import { tipoDoRecurso } from '../tipos.js';
 import { limparConflito, mostrarConflito } from './conflito.js'; // F-07: bloqueio de conflito
-import { confirmarAcao } from './confirmacao.js';   // confirmação em modal central
-import type { ResumoConfirmacao } from './confirmacao.js';
+import { confirmarAcao, falha } from './confirmacao.js';   // confirmação em modal central
+import type { ResumoConfirmacao, ResultadoConfirmacao } from './confirmacao.js';
 import type { Recurso, Reserva, Responsavel } from '../tipos.js';
 
 // ---------- 2. ELEMENTOS DA GAVETA ----------
@@ -546,12 +546,11 @@ function reservaDoErro(dados: unknown): Reserva | null {
   return dados !== null && typeof dados === 'object' ? (dados as Reserva) : null;
 }
 
-async function registrarRetirada(recurso: Recurso): Promise<string | null> {
+async function registrarRetirada(recurso: Recurso): Promise<ResultadoConfirmacao> {
   const selecionado = responsavelSelecionado();
 
   if (!selecionado) {
-    avisar('Selecione um responsável válido.', 'erro');
-    return null;
+    return falha('Responsável não selecionado', 'Escolha quem está retirando o ativo.');
   }
 
   prepararEnvio(true);
@@ -570,21 +569,28 @@ async function registrarRetirada(recurso: Recurso): Promise<string | null> {
     fecharGaveta();
     avisarMovimentacao({ tipo: 'retirada', reserva });
 
-    return hora(reserva.data_retirada);
+    return { ok: true, hora: hora(reserva.data_retirada) };
   } catch (erro) {
     if (erro instanceof ErroApi && erro.status === 409) {
-      // F-07: outra equipe chegou primeiro.
-      mostrarConflito(recurso, reservaDoErro(erro.dados));
-      return null;
+      // F-07: outra equipe chegou primeiro. A animação de falha aparece no modal
+      // e, ao voltar, a gaveta reabre com o bloqueio de conflito completo.
+      const ativa = reservaDoErro(erro.dados);
+      mostrarConflito(recurso, ativa);
+
+      return falha(
+        'Ativo em uso',
+        ativa !== null
+          ? `${recurso.nome} está com ${ativa.responsavel} desde ${hora(ativa.data_retirada)}.`
+          : `${recurso.nome} foi retirado por outra equipe e ainda não voltou.`,
+      );
     }
 
-    // Outros erros: toast, mantendo o que o usuário digitou.
+    // Outros erros: mantém o que o usuário digitou para tentar de novo.
     const mensagem = erro instanceof Error
       ? erro.message
       : 'Não foi possível registrar a retirada.';
 
-    avisar(mensagem, 'erro');
-    return null;
+    return falha('Não foi possível registrar', mensagem);
   } finally {
     prepararEnvio(false);
   }
@@ -617,6 +623,7 @@ function montarResumo(recurso: Recurso): ResumoConfirmacao {
     textoConfirmar: 'Confirmar retirada',
     sucessoTitulo: sala ? 'Reserva confirmada' : 'Retirada confirmada',
     sucessoTexto: `${recurso.nome} ${verbo}. Já está registrado no histórico.`,
+    mostrarHora: true,
   };
 }
 
