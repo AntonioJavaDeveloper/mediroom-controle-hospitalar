@@ -1,4 +1,4 @@
-import { pegar } from '../util/dom.js';
+import { pegar, escapar } from '../util/dom.js';
 import { aplicarEstadoConexao } from '../util/conexao.js';
 import { USUARIO_ATUAL } from '../api/config.js';
 
@@ -61,8 +61,8 @@ export function montarLayout(): void {
         <span><strong>Centro Cirúrgico</strong><small>Bloco A · Plantão diurno</small></span>
       </div>
       <div class="mr-usuario">
-        <span class="mr-avatar" aria-hidden="true">${iniciais(USUARIO_ATUAL.nome)}</span>
-        <span><strong>${USUARIO_ATUAL.nome}</strong><small>${USUARIO_ATUAL.registro}</small></span>
+        <span class="mr-avatar" aria-hidden="true">${escapar(iniciais(USUARIO_ATUAL.nome))}</span>
+        <span><strong>${escapar(USUARIO_ATUAL.nome)}</strong><small>${escapar(USUARIO_ATUAL.registro)}</small></span>
         <button type="button" class="mr-sair" aria-label="Sair"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>
       </div>
     </div>`;

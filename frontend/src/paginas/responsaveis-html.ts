@@ -118,6 +118,13 @@ export const TEMPLATE_RESPONSAVEIS = String.raw`
               </table>
             </div>
 
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">
+              <p id="texto-paginacao-responsaveis" class="mb-0" aria-live="polite"></p>
+              <nav id="paginacao-responsaveis-nav" aria-label="Paginação de responsáveis" hidden>
+                <ul id="paginacao-responsaveis" class="pagination mb-0"></ul>
+              </nav>
+            </div>
+
             <p class="mr-lista-vazia" id="responsaveis-vazio" hidden></p>
           </section>
         </div>

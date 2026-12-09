@@ -1,4 +1,14 @@
 // ============================================================
+// responsaveis.ts — tela de Responsáveis (montada dentro de #conteudo)
+//
+// Esta tela inicia (e o desmontar() precisa parar):
+//   - requisição da lista de responsáveis . controlada por "geracao"
+//   - listeners do formulário e da busca .. ficam nos elementos, que são
+//     removidos do DOM pelo roteador (não precisam de removeEventListener)
+//   - setTimeout do "reset" do formulário .. timerReset
+// ============================================================
+
+// ============================================================
 // responsaveis.ts: cadastro e consulta de responsáveis
 // Contrato: GET/POST /api/responsavel (nome, credenciais, setor)
 // ============================================================
@@ -31,6 +41,15 @@ let vazio: HTMLElement;
 type Campo = HTMLInputElement;
 let campos: Campo[] = [];
 
+// Paginação da lista: quantos responsáveis por página
+const POR_PAGINA = 6;
+let paginaAtual = 1;
+
+// Elementos da paginação (encontrados no montar)
+let textoPaginacao: HTMLElement;
+let paginacaoNav: HTMLElement;
+let listaPaginacao: HTMLUListElement;
+
 // ---------- 2. ESTADO ----------
 let responsaveis: Responsavel[] = [];
 
@@ -39,6 +58,9 @@ let verificando = false;
 
 // Muda a cada montagem/desmontagem para descartar respostas atrasadas.
 let geracao = 0;
+
+// setTimeout usado para limpar os erros logo depois de um "reset"
+let timerReset: number | null = null;
 
 // ---------- 3. APOIO ----------
 function normalizar(texto: string): string {
@@ -173,24 +195,115 @@ function desenharLista(): void {
     })
     .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
 
-  corpo.replaceChildren(...filtrados.map(criarLinha));
-
   const semResultados = filtrados.length === 0;
   tabela.hidden = semResultados;
-
-  if (semResultados) {
-    vazio.hidden = false;
-    vazio.textContent = responsaveis.length === 0
-      ? 'Nenhum responsável cadastrado ainda. Use o formulário ao lado.'
-      : `Nenhum responsável encontrado para “${busca.value.trim()}”.`;
-  } else {
-    vazio.hidden = true;
-    vazio.textContent = '';
-  }
 
   contagem.textContent = termo === ''
     ? `${responsaveis.length} ${responsaveis.length === 1 ? 'responsável' : 'responsáveis'}`
     : `${filtrados.length} de ${responsaveis.length} responsáveis`;
+
+  if (semResultados) {
+    corpo.replaceChildren();
+    vazio.hidden = false;
+    vazio.textContent = responsaveis.length === 0
+      ? 'Nenhum responsável cadastrado ainda. Use o formulário ao lado.'
+      : `Nenhum responsável encontrado para “${busca.value.trim()}”.`;
+    textoPaginacao.textContent = '';
+    desenharPaginacao(0);
+    return;
+  }
+
+  vazio.hidden = true;
+  vazio.textContent = '';
+
+  // Calcula a página atual e desenha só os itens dela.
+  const totalPaginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
+  paginaAtual = Math.min(Math.max(paginaAtual, 1), totalPaginas);
+
+  const inicio = (paginaAtual - 1) * POR_PAGINA;
+  const visiveis = filtrados.slice(inicio, inicio + POR_PAGINA);
+
+  corpo.replaceChildren(...visiveis.map(criarLinha));
+
+  const de = inicio + 1;
+  const ate = Math.min(inicio + POR_PAGINA, filtrados.length);
+  textoPaginacao.textContent =
+    `Mostrando ${de}–${ate} de ${filtrados.length} ` +
+    (filtrados.length === 1 ? 'responsável' : 'responsáveis');
+
+  desenharPaginacao(filtrados.length);
+}
+
+// Desenha os botões de página (1, 2, 3… e ‹ ›)
+function desenharPaginacao(total: number): void {
+  listaPaginacao.replaceChildren();
+
+  const totalPaginas = Math.ceil(total / POR_PAGINA);
+
+  // Com uma página só, o texto informa o total e os botões não aparecem.
+  if (totalPaginas < 2) {
+    paginacaoNav.hidden = true;
+    return;
+  }
+
+  paginacaoNav.hidden = false;
+
+  const adicionarBotao = (
+    rotulo: string,
+    destino: number,
+    desabilitado: boolean,
+    ariaLabel: string,
+  ): void => {
+    const item = document.createElement('li');
+    item.className = `page-item${desabilitado ? ' disabled' : ''}`;
+
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'page-link';
+    botao.textContent = rotulo;
+    botao.setAttribute('aria-label', ariaLabel);
+    botao.disabled = desabilitado;
+    botao.addEventListener('click', () => {
+      paginaAtual = destino;
+      desenharLista();
+    });
+
+    item.append(botao);
+    listaPaginacao.append(item);
+  };
+
+  adicionarBotao('‹', paginaAtual - 1, paginaAtual === 1, 'Página anterior');
+
+  for (let numero = 1; numero <= totalPaginas; numero += 1) {
+    const item = document.createElement('li');
+    item.className = `page-item${numero === paginaAtual ? ' active' : ''}`;
+
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'page-link';
+    botao.textContent = String(numero);
+    botao.setAttribute('aria-label', `Página ${numero}`);
+
+    if (numero === paginaAtual) {
+      botao.setAttribute('aria-current', 'page');
+    }
+
+    botao.addEventListener('click', () => {
+      paginaAtual = numero;
+      desenharLista();
+    });
+
+    item.append(botao);
+    listaPaginacao.append(item);
+  }
+
+  adicionarBotao('›', paginaAtual + 1, paginaAtual === totalPaginas, 'Próxima página');
+}
+
+// Ao digitar na busca, volta para a primeira página
+function aoBuscar(): void {
+  paginaAtual = 1;
+  desenharLista();
 }
 
 async function carregar(): Promise<void> {
@@ -340,13 +453,17 @@ form.addEventListener('submit', async (evento) => {
 });
 
 form.addEventListener('reset', () => {
-  window.setTimeout(() => {
+  // Um "reset" por vez: cancela um timer anterior que ainda não rodou.
+  if (timerReset !== null) window.clearTimeout(timerReset);
+
+  timerReset = window.setTimeout(() => {
+    timerReset = null;
     limparTodosOsErros();
     nomeInput.focus();
   }, 0);
 });
 
-busca.addEventListener('input', desenharLista);
+busca.addEventListener('input', aoBuscar);
 }
 
 // ============================================================
@@ -357,6 +474,7 @@ busca.addEventListener('input', desenharLista);
 export function montar(container: HTMLElement): void {
   responsaveis = [];
   verificando = false;
+  paginaAtual = 1;
   geracao += 1;
 
   // O HTML da tela (que antes ficava no responsaveis.html) vem deste módulo.
@@ -372,6 +490,9 @@ export function montar(container: HTMLElement): void {
   busca = pegar<HTMLInputElement>('#busca-responsaveis');
   contagem = pegar<HTMLElement>('#contagem-responsaveis');
   vazio = pegar<HTMLElement>('#responsaveis-vazio');
+  textoPaginacao = pegar<HTMLElement>('#texto-paginacao-responsaveis');
+  paginacaoNav = pegar<HTMLElement>('#paginacao-responsaveis-nav');
+  listaPaginacao = pegar<HTMLUListElement>('#paginacao-responsaveis');
   campos = [nomeInput, credenciaisInput, setorInput];
 
   ligarEventos();
@@ -386,6 +507,14 @@ export function montar(container: HTMLElement): void {
 /** Para tudo o que a tela deixou rodando. */
 export function desmontar(): void {
   geracao += 1;
+
+  if (timerReset !== null) {
+    window.clearTimeout(timerReset);
+    timerReset = null;
+  }
+
+  // Zera o estado da tela (o próximo montar começa do zero).
   responsaveis = [];
   verificando = false;
+  paginaAtual = 1;
 }

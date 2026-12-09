@@ -1,3 +1,16 @@
+// ============================================================
+// painel.ts — tela de Painel (montada dentro de #conteudo)
+//
+// Esta tela inicia (e o desmontar() precisa parar):
+//   - polling com setInterval ............ intervaloPolling
+//   - listener "visibilitychange" ........ aoTrocarVisibilidade
+//   - listener "keydown" (atalho "/") .... aoPressionarTecla
+//   - listener "input" na busca do topo .. aoDigitarBusca
+//   - inscrição em movimentações ......... cancelarMovimentacao
+//   - setTimeout do destaque do card ..... timerDestaque
+//   - requisições em andamento ........... controladas por "geracao"
+// ============================================================
+
 import { listarRecursos, listarReservas } from '../api/api.js';
 import { USUARIO_ATUAL } from '../api/config.js';
 import { pegar } from '../util/dom.js';
@@ -47,6 +60,9 @@ let geracao = 0;
 
 // Função que cancela a inscrição no evento de movimentações (retirada/devolução)
 let cancelarMovimentacao: (() => void) | null = null;
+
+// Timer do destaque verde que aparece no card logo após uma movimentação
+let timerDestaque: number | null = null;
 
 // "Impressão digital" dos últimos dados recebidos (evita redesenhar sem mudança)
 let assinaturaDados = '';
@@ -884,8 +900,12 @@ function destacarCard(recursoId: string): void {
 
   card.classList.add('mr-destaque');
 
-  window.setTimeout(() => {
+  // Um destaque por vez: cancela o anterior antes de criar o novo.
+  if (timerDestaque !== null) window.clearTimeout(timerDestaque);
+
+  timerDestaque = window.setTimeout(() => {
     card.classList.remove('mr-destaque');
+    timerDestaque = null;
   }, 2000);
 }
 
@@ -960,4 +980,21 @@ export function desmontar(): void {
 
   cancelarMovimentacao?.();
   cancelarMovimentacao = null;
+
+  if (timerDestaque !== null) {
+    window.clearTimeout(timerDestaque);
+    timerDestaque = null;
+  }
+
+  // Zera o estado da tela (o próximo montar começa do zero).
+  recursosCarregados = [];
+  reservasCarregadas = [];
+  filtro.tipo = 'todos';
+  filtro.status = 'todos';
+  filtro.busca = '';
+  filtro.ordem = 'padrao';
+  assinaturaDados = '';
+  paginaAtual = 1;
+  primeiroCarregamento = true;
+  carregando = false;
 }

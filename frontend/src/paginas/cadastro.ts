@@ -1,3 +1,13 @@
+// ============================================================
+// cadastro.ts — tela de Cadastrar ativo (montada dentro de #conteudo)
+//
+// Esta tela inicia (e o desmontar() precisa parar):
+//   - requisição da lista de ativos ..... controlada por "geracao"
+//   - listeners do formulário/prévia .... ficam nos elementos, que são
+//     removidos do DOM pelo roteador (não precisam de removeEventListener)
+//   - não usa setInterval/setTimeout nem listeners globais
+// ============================================================
+
 import * as api from "../api/api.js";
 import { ErroApi } from "../api/erros.js";
 import type { NovoRecurso, Recurso, TipoRecurso } from "../tipos.js";

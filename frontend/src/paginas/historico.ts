@@ -1,3 +1,15 @@
+// ============================================================
+// historico.ts — tela de Movimentações (montada dentro de #conteudo)
+//
+// Esta tela inicia (e o desmontar() precisa parar):
+//   - inscrição em movimentações ......... cancelarMovimentacao
+//   - requisições em andamento ........... controladas por "geracao"
+//   - listeners das abas/busca/filtros ... ficam nos elementos, que são
+//     removidos do DOM pelo roteador (não precisam de removeEventListener)
+//   - setTimeout(() => revokeObjectURL) .. só libera a memória do CSV
+//     exportado; não é uma tarefa recorrente da tela
+// ============================================================
+
 import * as api from '../api/api.js';
 import type { Recurso, Reserva } from '../tipos.js';
 import { pegar } from '../util/dom.js';
@@ -517,4 +529,11 @@ export function desmontar(): void {
 
     cancelarMovimentacao?.();
     cancelarMovimentacao = null;
+
+    // Zera o estado da tela (o próximo montar começa do zero).
+    reservas.length = 0;
+    recursos.clear();
+    paginaAtual = 1;
+    primeiroCarregamento = true;
+    abas = [];
 }

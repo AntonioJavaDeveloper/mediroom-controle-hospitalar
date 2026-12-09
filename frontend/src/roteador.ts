@@ -54,7 +54,9 @@ const ROTAS: Record<string, Rota> = {
   '#/responsaveis': {
     id: 'responsaveis',
     titulo: 'Responsáveis · MediRoom',
-    classe: 'mr-responsaveis',
+    // A classe "mr-responsaveis" já vem no <div> de dentro do template;
+    // no HTML antigo ela NÃO ficava no <main>, então aqui não repetimos.
+    classe: '',
     montar: responsaveis.montar,
     desmontar: responsaveis.desmontar,
   },

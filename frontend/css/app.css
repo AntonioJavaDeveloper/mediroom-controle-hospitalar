@@ -210,6 +210,18 @@
   color: #fff;
 }
 
+/* Paginação de Responsáveis: mesmo estilo da tabela de movimentações */
+.mr-responsaveis #texto-paginacao-responsaveis {
+  color: var(--mr-tinta-2);
+  font-size: 0.9rem;
+}
+.mr-responsaveis .page-link { color: var(--mr-tinta-2); }
+.mr-responsaveis .page-item.active .page-link {
+  border-color: var(--mr-vermelho);
+  background: var(--mr-vermelho);
+  color: #fff;
+}
+
 /* Layout: menu à esquerda, barra no topo, conteúdo */
 .mr-app {
   display: grid;

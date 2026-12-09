@@ -353,6 +353,10 @@ document.addEventListener(
 
     const primeiro = lista[0];
     const ultimo = lista[lista.length - 1];
+
+    // Garante ao TypeScript que a lista não está vazia (já checamos acima).
+    if (!primeiro || !ultimo) return;
+
     const ativo = document.activeElement;
 
     const foraDoModal = !elModal.contains(ativo);
