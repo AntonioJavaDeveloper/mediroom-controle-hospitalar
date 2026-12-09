@@ -3,6 +3,7 @@
 // ============================================================
 
 // ---------- 1. IMPORTS ----------
+import './gaveta-retirada.js';                             // injeta o markup da gaveta (antes de conflito.js)
 import * as api from '../api/api.js';                       // funções que falam com a API
 import { USUARIO_ATUAL } from '../api/config.js';           // usuário logado
 import { ErroApi } from '../api/erros.js';                  // erro com status HTTP
@@ -455,7 +456,10 @@ export function abrirNovaRetirada(): void {
   bootstrap.Offcanvas.getOrCreateInstance(elGaveta).show();
   seletorRecurso.focus();
 
+  // Recarrega as listas: a gaveta pode ser aberta de uma tela onde
+  // ativos ou responsáveis acabaram de ser cadastrados.
   void carregarRecursosParaSelecao();
+  void carregarResponsaveis();
 }
 
 // ---------- 7. VALIDAR AO SAIR DO CAMPO ----------

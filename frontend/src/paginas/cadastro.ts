@@ -7,6 +7,7 @@ import { registrarFalha, registrarSucesso } from "../util/conexao.js";
 import { confirmarAcao, falha } from "../componentes/confirmacao.js";
 import type { ResumoConfirmacao, ResultadoConfirmacao } from "../componentes/confirmacao.js";
 import { montarLayout } from "../componentes/layout.js";
+import "../componentes/retirada.js"; // liga o botão "Nova retirada" da barra superior
 
 type RegraPatrimonio = { prefixo: string; digitos: number; max: number; regex: RegExp };
 

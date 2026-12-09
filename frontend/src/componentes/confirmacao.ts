@@ -1,3 +1,4 @@
+import './html-confirmacao.js'; // injeta o markup do modal se a página ainda não tiver
 import { pegar } from '../util/dom.js';
 import { iniciais } from '../util/formatar.js';
 

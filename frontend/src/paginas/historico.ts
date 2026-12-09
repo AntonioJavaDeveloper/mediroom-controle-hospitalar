@@ -3,6 +3,7 @@ import type { Recurso, Reserva } from '../tipos.js';
 import { pegar } from '../util/dom.js';
 import { data, duracao, hora } from '../util/formatar.js';
 import { montarLayout } from '../componentes/layout.js';
+import '../componentes/retirada.js'; // liga o botão "Nova retirada" da barra superior
 import { abrirDevolucao } from '../componentes/devolucao.js';
 import { aoMovimentar } from '../util/eventos.js';
 import { registrarFalha, registrarSucesso } from '../util/conexao.js';

@@ -6,6 +6,7 @@
 import { buscarResponsavelPorCredenciais, cadastrarResponsavel, listarResponsaveis } from '../api/api.js';
 import { ErroApi } from '../api/erros.js';
 import { montarLayout } from '../componentes/layout.js';
+import '../componentes/retirada.js'; // liga o botão "Nova retirada" da barra superior
 import { confirmarAcao, falha } from '../componentes/confirmacao.js';
 import type { ResumoConfirmacao, ResultadoConfirmacao } from '../componentes/confirmacao.js';
 import { avisar } from '../util/aviso.js';
