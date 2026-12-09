@@ -52,15 +52,11 @@ export interface NovoRecurso {
 export type TipoRecurso = 'sala' | 'equipamento';
 
 /**
- * O back não tem coluna "tipo". Descobrimos pelo patrimônio
- * (PAT-SC... / sala...) e, como fallback, pelo nome começar com "Sala".
+ * O back não tem coluna "tipo": o tipo vem do patrimônio.
+ * Só é sala quando o código começa com PAT-SC-; todo o resto é equipamento.
  */
 export function tipoDoRecurso(recurso: Recurso): TipoRecurso {
-  const patrimonio = recurso.patrimonio.trim().toUpperCase();
-
-  if (patrimonio.startsWith('PAT-SC') || patrimonio.startsWith('SALA')) {
-    return 'sala';
-  }
-
-  return /^sala\b/iu.test(recurso.nome.trim()) ? 'sala' : 'equipamento';
+  return recurso.patrimonio.trim().toUpperCase().startsWith('PAT-SC-')
+    ? 'sala'
+    : 'equipamento';
 }
