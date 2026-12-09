@@ -13,6 +13,9 @@ services:
             - .env
         environment:
             DB_HOST: db
+            # Dentro do container a API escuta em 3000 (porta publicada).
+            # O PORT=3001 do .env vale para rodar na máquina com `npm run exec`.
+            PORT: 3000
         depends_on:
             db:
                 condition: service_healthy
@@ -42,22 +45,7 @@ services:
             timeout: 5s
             retries: 5
 
-    # pgAdmin
-    pgadmin:
-        image: dpage/pgadmin4
-        container_name: mediroom-pgadmin
-        restart: unless-stopped
-        environment:
-            PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@mediroom.com}
-            PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin123}
-        volumes:
-            - mediroom_pgadmin_data:/var/lib/pgadmin
-        ports:
-            - '8080:80'
-        depends_on:
-            db:
-                condition: service_healthy
-
+   
 volumes:
     mediroom_postgredata:
     mediroom_pgadmin_data:
