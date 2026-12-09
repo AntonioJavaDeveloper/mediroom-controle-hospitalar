@@ -255,6 +255,17 @@ export async function registrarRetirada(dados: NovaRetirada): Promise<Reserva> {
   return reservaDoBackend(reserva, mapa);
 }
 
+async function reservaComResponsavel(reserva: ReservaBackend): Promise<Reserva> {
+  const mapa = new Map<string, Responsavel>();
+  const responsavel = await buscarResponsavel(reserva.responsavelUuid);
+
+  if (responsavel !== null) {
+    mapa.set(responsavel.id, responsavel);
+  }
+
+  return reservaDoBackend(reserva, mapa);
+}
+
 export async function registrarDevolucao(reservaId: string): Promise<Reserva> {
   const resposta = await requisitar<ItemRecurso<ReservaBackend>>(
     `/reservas/${encodeURIComponent(reservaId)}/devolucao`,
@@ -267,14 +278,22 @@ export async function registrarDevolucao(reservaId: string): Promise<Reserva> {
     throw new ErroApi(500, 'O servidor não devolveu a reserva devolvida.');
   }
 
-  const mapa = new Map<string, Responsavel>();
-  const responsavel = await buscarResponsavel(reserva.responsavelUuid);
+  return reservaComResponsavel(reserva);
+}
 
-  if (responsavel !== null) {
-    mapa.set(responsavel.id, responsavel);
+export async function desfazerDevolucao(reservaId: string): Promise<Reserva> {
+  const resposta = await requisitar<ItemRecurso<ReservaBackend>>(
+    `/reservas/${encodeURIComponent(reservaId)}/devolucao`,
+    { method: 'DELETE' }
+  );
+
+  const reserva = resposta.data;
+
+  if (!reserva) {
+    throw new ErroApi(500, 'O servidor não devolveu a reserva reaberta.');
   }
 
-  return reservaDoBackend(reserva, mapa);
+  return reservaComResponsavel(reserva);
 }
 
 export async function cadastrarRecurso(dados: NovoRecurso): Promise<Recurso> {

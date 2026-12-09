@@ -40,7 +40,7 @@
 .mr-card {
   background: var(--mr-superficie);
   border: 1px solid var(--mr-linha);
-  border-radius: var(--bs-border-radius-lg);
+  border-radius: 16px;
   padding: 1rem;
 }
 
@@ -81,7 +81,7 @@
   justify-content: center;
   height: 38px;
   padding: 0 12px;
-  border: 1px solid var(--mr-linha-2);
+  border: 1px solid var(--mr-borda-controle);
   border-radius: var(--bs-border-radius);
   background-color: transparent;
   color: var(--mr-tinta);
@@ -143,7 +143,7 @@
 }
 .mr-aba.ativa {
   border-bottom-color: var(--mr-vermelho);
-  color: var(--mr-vermelho-texto);
+  color: var(--mr-vermelho);
 }
 .mr-contador-aba {
   min-width: 1.5rem;
@@ -175,7 +175,7 @@
 .mr-historico .table { min-width: 1050px; }
 .mr-historico .table thead th {
   padding: 0.85rem 1rem;
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
   color: var(--mr-tinta-2);
   font-size: 0.8rem;
   font-weight: 800;
@@ -209,7 +209,7 @@
   justify-content: center;
   border-radius: 0.55rem;
   background: var(--mr-vermelho-suave);
-  color: var(--mr-vermelho-texto);
+  color: var(--mr-vermelho);
   font-size: 1rem;
 }
 .mr-historico [data-acao] { min-width: 100px; }
@@ -324,7 +324,7 @@
 .mr-menu-item:hover { background: var(--mr-fundo-2); }
 .mr-menu-item[aria-current="page"] {
   background: var(--mr-vermelho-suave);
-  color: var(--mr-vermelho-texto);
+  color: var(--mr-vermelho);
 }
 .mr-rotulo-curto { display: none; }
 .mr-contador {
@@ -345,7 +345,7 @@
   display: flex; align-items: center; gap: 0.6rem;
   padding: 0.6rem 0.8rem;
   border-radius: var(--bs-border-radius);
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
 }
 .mr-local strong, .mr-usuario strong { display: block; font-size: 0.85rem; }
 .mr-local small, .mr-usuario small { display: block; font-size: 0.75rem; color: var(--mr-tinta-3); }
@@ -358,8 +358,8 @@
   width: 2.25rem; height: 2.25rem;
   display: inline-flex; align-items: center; justify-content: center;
   border-radius: 50%;
-  background: var(--mr-vermelho-suave);
-  color: var(--mr-vermelho-texto);
+  background: var(--mr-avatar-fundo);
+  color: var(--mr-avatar-texto);
   font-size: 0.85rem; font-weight: 700;
 }
 .mr-sair {
@@ -475,7 +475,7 @@
   padding: 1.25rem;
   background: var(--mr-superficie);
   border: 1px solid var(--mr-linha);
-  border-radius: 0.75rem;
+  border-radius: 16px;
   box-shadow: var(--mr-sombra-suave);
 }
 
@@ -690,7 +690,7 @@
   padding: 20px;
   background: var(--mr-superficie);
   border: 1px solid var(--mr-linha);
-  border-radius: 12px;
+  border-radius: 16px;
   box-shadow: none;
 }
 
@@ -882,7 +882,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mr-segmento.ativo .mr-contagem { color: var(--mr-vermelho-texto); }
+.mr-segmento.ativo .mr-contagem { color: var(--mr-vermelho); }
 
 .mr-status-filtros {
   display: flex;
@@ -897,7 +897,7 @@
   align-items: center;
   gap: 6px;
   padding: 7px 12px;
-  border: 1px solid var(--mr-linha-2);
+  border: 1px solid var(--mr-borda-controle);
   border-radius: 999px;
   background: var(--mr-superficie);
   color: var(--mr-tinta-2);
@@ -1005,8 +1005,8 @@
   }
 
   .mr-ordenar select option:checked {
-    background: var(--mr-verde-fundo);
-    color: var(--mr-verde);
+    background: var(--mr-vermelho-suave);
+    color: var(--mr-vermelho);
     font-weight: 700;
   }
 
@@ -1057,7 +1057,7 @@
 
   .mr-select option:checked {
     background: var(--mr-vermelho-suave);
-    color: var(--mr-vermelho-texto);
+    color: var(--mr-vermelho);
     font-weight: 700;
   }
 
@@ -1080,7 +1080,7 @@
   padding: 16px;
   background: var(--mr-superficie);
   border: 1px solid var(--mr-linha);
-  border-radius: 12px;
+  border-radius: 16px;
 
   /* Estado "apagado" do destaque: o fade-out anima a partir daqui. */
   outline: 3px solid transparent;
@@ -1227,13 +1227,13 @@
    para o botão não parecer um campo vazio. */
 .mr-btn-devolucao {
   border-color: var(--mr-tinta-3);
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
   color: var(--mr-tinta);
 }
 
 .mr-btn-devolucao:hover {
   border-color: var(--mr-tinta-2);
-  background: var(--mr-fundo-2);
+  background: var(--mr-fundo-3);
 }
 
 .mr-btn-devolucao:focus-visible {
@@ -1283,7 +1283,7 @@
   overflow: hidden;
   background: var(--mr-superficie);
   border: 1px solid var(--mr-linha);
-  border-radius: 12px;
+  border-radius: 16px;
 }
 
 .mr-atividade-topo {
@@ -1343,7 +1343,7 @@
 
 .mr-atividade-icone.saida {
   background: var(--mr-vermelho-suave);
-  color: var(--mr-vermelho-texto);
+  color: var(--mr-vermelho);
 }
 
 .mr-atividade-icone.entrada {
@@ -1392,7 +1392,7 @@
   gap: 6px;
   padding: 14px 20px 16px;
   border-top: 1px solid var(--mr-linha);
-  color: var(--mr-vermelho-texto);
+  color: var(--mr-vermelho);
   font-size: 13.5px;
   font-weight: 700;
   text-decoration: none;
@@ -1468,7 +1468,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--mr-vermelho-texto);
+  color: var(--mr-vermelho);
   font-size: 13.5px;
   font-weight: 700;
   text-decoration: none;
@@ -1619,7 +1619,7 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid var(--mr-linha-2);
+  border: 1px solid var(--mr-borda-controle);
   border-radius: 8px;
   background: transparent;
   color: var(--mr-tinta-2);
@@ -1630,7 +1630,7 @@
 }
 
 .mr-gaveta-fechar:hover {
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
   color: var(--mr-tinta);
 }
 
@@ -1665,7 +1665,7 @@
   align-items: center;
   gap: 14px;
   padding: 16px;
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
   border: 1px solid var(--mr-linha);
   border-radius: 12px;
 }
@@ -1805,7 +1805,7 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--mr-vermelho-texto);
+  color: var(--mr-vermelho);
   font: inherit;
   font-size: 13.5px;
   font-weight: 700;
@@ -1996,8 +1996,8 @@
   }
 
   .mr-gaveta-entrada .form-select option:checked {
-    background: var(--mr-verde-fundo);
-    color: var(--mr-verde);
+    background: var(--mr-vermelho-suave);
+    color: var(--mr-vermelho);
     font-weight: 700;
   }
 
@@ -2080,7 +2080,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
   border-radius: 10px;
 }
 
@@ -2135,7 +2135,7 @@
 
 .mr-gaveta-btn-cancelar {
   padding: 0 16px;
-  border: 1px solid var(--mr-linha-2);
+  border: 1px solid var(--mr-borda-controle);
   background: var(--mr-superficie);
   color: var(--mr-tinta);
   box-shadow: var(--mr-sombra-sm);
@@ -2143,7 +2143,7 @@
 
 .mr-gaveta-btn-cancelar:hover {
   border-color: var(--mr-linha-2);
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
   color: var(--mr-tinta);
 }
 
@@ -2232,7 +2232,7 @@
     font-size: 20px;
   }
 
-  .mr-gaveta-fechar:hover { background: var(--mr-fundo); }
+  .mr-gaveta-fechar:hover { background: var(--mr-fundo-2); }
 
   .mr-gaveta-corpo {
     gap: 18px;
@@ -2382,7 +2382,7 @@
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1px solid var(--mr-linha-2);
+  border: 1px solid var(--mr-borda-controle);
   border-radius: 8px;
   background: transparent;
   color: var(--mr-tinta-2);
@@ -2393,7 +2393,7 @@
 }
 
 .mr-devolucao-fechar:hover {
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
   color: var(--mr-tinta);
 }
 
@@ -2558,7 +2558,7 @@
 
 .mr-devolucao-btn-cancelar {
   padding: 0 18px;
-  border: 1px solid var(--mr-linha-2);
+  border: 1px solid var(--mr-borda-controle);
   background: var(--mr-superficie);
   color: var(--mr-tinta);
   box-shadow: var(--mr-sombra-sm);
@@ -2566,7 +2566,7 @@
 
 .mr-devolucao-btn-cancelar:hover {
   border-color: var(--mr-linha-2);
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
   color: var(--mr-tinta);
 }
 
@@ -2634,7 +2634,7 @@
     font-size: 20px;
   }
 
-  .mr-devolucao-fechar:hover { background: var(--mr-fundo); }
+  .mr-devolucao-fechar:hover { background: var(--mr-fundo-2); }
 
   .mr-devolucao-corpo {
     gap: 14px;
@@ -2918,7 +2918,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
   color: var(--mr-tinta-2);
   font-size: 20px;
   line-height: 1;
@@ -3066,7 +3066,7 @@
 }
 
 .mr-breadcrumb a:hover {
-  color: var(--mr-vermelho-texto);
+  color: var(--mr-vermelho);
   text-decoration: underline;
 }
 
@@ -3124,9 +3124,10 @@
 
 .mr-responsaveis .form-control {
   min-height: 44px;
-  border: 1px solid var(--mr-linha-2);
+  border: 1px solid var(--mr-input-borda);
   border-radius: 8px;
-  color: var(--mr-tinta);
+  background: var(--mr-input-fundo);
+  color: var(--mr-input-texto);
   font-size: 15px;
   box-shadow: none;
 }
@@ -3179,7 +3180,7 @@
 .mr-btn-limpar {
   height: 44px;
   padding: 0 18px;
-  border: 1px solid var(--mr-linha-2);
+  border: 1px solid var(--mr-borda-controle);
   border-radius: 8px;
   background: var(--mr-superficie);
   color: var(--mr-tinta);
@@ -3188,7 +3189,7 @@
 }
 
 .mr-btn-limpar:hover {
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
   color: var(--mr-tinta);
 }
 
@@ -3238,7 +3239,7 @@
 .mr-tabela-responsaveis thead th {
   padding: 10px 8px;
   border-color: var(--mr-linha);
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
   color: var(--mr-tinta-2);
   font-size: 11px;
   font-weight: 800;
@@ -3372,13 +3373,13 @@
   gap: 14px;
   padding: 16px;
   background: var(--mr-superficie);
-  border: 1px solid var(--mr-linha-2);
+  border: 1px solid var(--mr-borda-controle);
   border-radius: 12px;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.mr-tipo:hover { background: var(--mr-fundo); }
+.mr-tipo:hover { background: var(--mr-fundo-2); }
 
 .mr-tipo-icone {
   display: inline-flex;
@@ -3525,9 +3526,9 @@
   align-items: center;
   gap: 8px;
   padding: 6px 12px;
-  border: 1px solid var(--mr-linha-2);
+  border: 1px solid var(--mr-borda-controle);
   border-radius: 999px;
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
   color: var(--mr-tinta);
   font: inherit;
   font-size: 13px;
@@ -3561,7 +3562,7 @@
   width: 44px;
   height: 26px;
   margin: 0;
-  border-color: var(--mr-linha-2);
+  border-color: var(--mr-borda-controle);
   cursor: pointer;
 }
 
@@ -3683,7 +3684,7 @@
   margin-bottom: 12px;
   border-radius: 50%;
   background: var(--mr-vermelho-suave);
-  color: var(--mr-vermelho-texto);
+  color: var(--mr-vermelho);
   font-size: 22px;
 }
 
@@ -3709,7 +3710,7 @@
   padding: 12px 14px;
   margin-bottom: 16px;
   text-align: left;
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
   border: 1px solid var(--mr-linha);
   border-radius: 12px;
 }
@@ -3724,7 +3725,7 @@
   justify-content: center;
   border-radius: 50%;
   background: var(--mr-vermelho-suave);
-  color: var(--mr-vermelho-texto);
+  color: var(--mr-vermelho);
   font-size: 18px;
 }
 
@@ -3809,14 +3810,14 @@
 }
 
 .mr-confirmacao-cancelar {
-  border: 1px solid var(--mr-linha-2);
+  border: 1px solid var(--mr-borda-controle);
   background: var(--mr-superficie);
   color: var(--mr-tinta);
   font-weight: 700;
 }
 
 .mr-confirmacao-cancelar:hover {
-  background: var(--mr-fundo);
+  background: var(--mr-fundo-2);
   border-color: var(--mr-tinta-3);
 }
 
@@ -3882,7 +3883,7 @@
 .mr-erro-circulo,
 .mr-erro-marca {
   fill: none;
-  stroke: var(--mr-vermelho);
+  stroke: var(--mr-vinho);
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 100;
@@ -3922,4 +3923,161 @@
   .mr-visto-marca,
   .mr-erro-circulo,
   .mr-erro-marca { stroke-dashoffset: 0; }
+}
+
+/* ============================================================
+   Avisos (toasts) — inclui o "Desfazer" da devolução
+   ============================================================ */
+
+#avisos {
+  width: min(420px, calc(100vw - 24px));
+}
+
+#avisos .toast {
+  width: 100%;
+  max-width: 100%;
+}
+
+.mr-toast {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--mr-linha);
+  border-radius: 16px;
+  background: var(--mr-superficie);
+  color: var(--mr-tinta);
+  box-shadow: var(--mr-sombra-popover);
+}
+
+.mr-toast-corpo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 14px;
+}
+
+.mr-toast-icone {
+  flex: 0 0 auto;
+  color: var(--mr-verde);
+  font-size: 20px;
+}
+
+.mr-toast-erro .mr-toast-icone {
+  color: var(--mr-vinho);
+}
+
+.mr-toast-texto {
+  display: flex;
+  flex: 1 1 160px;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mr-toast-titulo {
+  color: var(--mr-tinta);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.mr-toast-detalhe {
+  color: var(--mr-tinta-2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.mr-toast-acao {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--mr-vermelho-suave);
+  color: var(--mr-vermelho-hover);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.mr-toast-acao:hover {
+  background: var(--mr-vermelho-100);
+}
+
+.mr-toast-acao:focus-visible {
+  outline: 2px solid var(--mr-foco);
+  outline-offset: 2px;
+}
+
+.mr-toast-acao:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+.mr-toast-fechar {
+  display: inline-flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mr-tinta-2);
+  font-size: 13px;
+}
+
+.mr-toast-fechar:hover {
+  background: var(--mr-fundo-2);
+  color: var(--mr-tinta);
+}
+
+.mr-toast-fechar:focus-visible {
+  outline: 2px solid var(--mr-foco);
+  outline-offset: 2px;
+}
+
+.mr-toast-progresso {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--mr-fundo-2);
+}
+
+.mr-toast-progresso span {
+  display: block;
+  height: 100%;
+  background: var(--mr-vermelho);
+  transform-origin: left;
+  animation-name: mr-toast-barra;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.mr-toast-erro .mr-toast-progresso span {
+  background: var(--mr-vinho);
+}
+
+.mr-toast-pausado .mr-toast-progresso span {
+  animation-play-state: paused;
+}
+
+@keyframes mr-toast-barra {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mr-toast-progresso { display: none; }
+  #avisos .toast { transition: none; }
 }

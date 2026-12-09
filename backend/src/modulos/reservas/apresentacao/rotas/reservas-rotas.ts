@@ -10,6 +10,7 @@ export class ReservasRotas {
         rotas.get('/', manipulador.listar);
         rotas.get('/:uuid', manipulador.consultar);
         rotas.patch('/:uuid/devolucao', manipulador.registrarDevolucao);
+        rotas.delete('/:uuid/devolucao', manipulador.desfazerDevolucao);
 
         return rotas;
     }

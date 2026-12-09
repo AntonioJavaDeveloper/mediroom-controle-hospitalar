@@ -150,7 +150,7 @@ function desenharLinha(reserva: Reserva): HTMLTableRowElement {
     if (reserva.data_devolucao === null && recurso) {
         const devolver = document.createElement('button');
         devolver.type = 'button';
-        devolver.className = 'btn btn-sm btn-primary mt-2';
+        devolver.className = 'btn btn-sm btn-outline mt-2';
         devolver.textContent = 'Devolver';
         devolver.addEventListener('click', () => abrirDevolucao(recurso, reserva));
         celulaAcao.append(devolver);

@@ -36,6 +36,7 @@ import { ResponsaveisRotas } from '@/modulos/responsaveis/apresentacao/rotas/res
 
 import { CadastrarReserva } from '@/modulos/reservas/aplicacao/casos-de-uso/cadastrar-reserva';
 import { ConsultarReserva } from '@/modulos/reservas/aplicacao/casos-de-uso/consultar-reserva';
+import { DesfazerDevolucaoReserva } from '@/modulos/reservas/aplicacao/casos-de-uso/desfazer-devolucao-reserva';
 import { ListarReservas } from '@/modulos/reservas/aplicacao/casos-de-uso/listar-reservas';
 import { RegistrarDevolucaoReserva } from '@/modulos/reservas/aplicacao/casos-de-uso/registrar-devolucao-reserva';
 
@@ -114,6 +115,7 @@ export function criarApp(pool: Pool) {
         new ConsultarReserva(reservasConsultas),
         new ListarReservas(reservasConsultas),
         new RegistrarDevolucaoReserva(transacoesReservas),
+        new DesfazerDevolucaoReserva(transacoesReservas),
     );
 
     const reservasManipulador = new ReservasManipulador(reservasControlador);
