@@ -152,6 +152,15 @@
   color: var(--mr-tinta-3);
 }
 .mr-busca-filtro input { padding-left: 2.5rem; }
+/*
+ * A tabela rola apenas na horizontal. Sem isso, o eixo cruzado vira "auto"
+ * e o navegador desenha uma barra vertical "morta" (sobra de 1px no
+ * arredondamento) que atrapalha a rolagem da página sobre a tabela.
+ */
+.mr-historico .table-responsive {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
 .mr-historico .table { min-width: 1050px; }
 .mr-historico .table thead th {
   padding: 0.85rem 1rem;
@@ -936,6 +945,57 @@
   }
 
   .mr-ordenar select option::checkmark { display: none; }
+}
+
+/*
+ * Selects do padrão MediRoom (filtros, etc.): o menu é desenhado como um
+ * cartão arredondado, no mesmo padrão do seletor de ordenação. Em navegadores
+ * sem "customizable select", o menu nativo continua funcionando.
+ */
+@supports (appearance: base-select) {
+  .mr-select,
+  .mr-select::picker(select) {
+    appearance: base-select;
+  }
+
+  /* Mantém o texto centralizado na altura do campo. */
+  .mr-select {
+    display: flex;
+    align-items: center;
+  }
+
+  .mr-select::picker-icon { display: none; }
+
+  .mr-select::picker(select) {
+    min-width: anchor-size(width);
+    margin-top: 6px;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid var(--mr-linha-2);
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(28, 27, 26, 0.14);
+  }
+
+  .mr-select option {
+    padding: 8px 12px;
+    border-radius: 8px;
+    color: var(--mr-tinta);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .mr-select option:hover {
+    background: var(--mr-fundo-2);
+  }
+
+  .mr-select option:checked {
+    background: var(--mr-vermelho-suave);
+    color: var(--mr-vermelho-texto);
+    font-weight: 700;
+  }
+
+  .mr-select option::checkmark { display: none; }
 }
 
 .mr-segmento:focus-visible,
