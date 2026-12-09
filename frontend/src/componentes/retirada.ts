@@ -38,7 +38,7 @@ const horaMobile = pegar<HTMLElement>('#retirada-hora');
 const trocar = pegar<HTMLButtonElement>('#retirada-trocar');
 const seletorRecurso = pegar<HTMLSelectElement>('#retirada-recurso');
 const detalhesRecurso = pegar<HTMLElement>('#retirada-recurso-detalhes');
-const blocoRecurso = pegar<HTMLElement>('.mr-gaveta-recurso');
+const blocoRecurso = elGaveta.querySelector<HTMLElement>('.mr-gaveta-recurso');
 const rotuloRecurso = pegar<HTMLElement>('#retirada-recurso-rotulo');
 const erroRecurso = pegar<HTMLElement>('#retirada-recurso-erro');
 const erroRecursoTexto = erroRecurso.querySelector<HTMLElement>('span');
@@ -327,7 +327,7 @@ function preencherDataHora(): void {
 
 // ---------- 6. ABRIR A GAVETA ----------
 function definirSemRecurso(ativo: boolean): void {
-  blocoRecurso.classList.toggle('mr-sem-recurso', ativo);
+  blocoRecurso?.classList.toggle('mr-sem-recurso', ativo);
   rotuloRecurso.hidden = !ativo;
 }
 

@@ -44,6 +44,17 @@
   padding: 1rem;
 }
 
+/* Foco visível consistente em links e controles que não usam .btn/.form-control */
+.mr-menu-item:focus-visible,
+.mr-sair:focus-visible,
+.mr-atividade-link:focus-visible,
+.mr-aba:focus-visible,
+.pagination .page-link:focus-visible {
+  outline: 2px solid var(--mr-foco);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
 /* Histórico de movimentações */
 .mr-abas {
   display: flex;
@@ -83,7 +94,7 @@
   color: var(--mr-vermelho);
 }
 .btn-outline:focus-visible {
-  outline: 2px solid var(--mr-vermelho);
+  outline: 2px solid var(--mr-foco);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -351,7 +362,21 @@
   color: var(--mr-vermelho-texto);
   font-size: 0.85rem; font-weight: 700;
 }
-.mr-sair { margin-left: auto; border: 0; background: transparent; color: var(--mr-tinta-2); font-size: 1.1rem; }
+.mr-sair {
+  display: inline-flex;
+  min-width: 32px;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--mr-tinta-2);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
 
 /* Barra superior */
 .mr-busca-caixa { position: relative; flex: 1; max-width: 440px; }
@@ -492,7 +517,7 @@
 
 [data-filtro-tipo]:focus-visible,
 [data-filtro-status]:focus-visible {
-  outline: 3px solid var(--bs-primary-border-subtle);
+  outline: 2px solid var(--mr-foco);
   outline-offset: 2px;
 }
 
@@ -1630,6 +1655,9 @@
   overflow-y: auto;
 }
 
+/* Impede que blocos com overflow:hidden encolham no flex e sumam em telas baixas */
+.mr-gaveta-corpo > * { flex: 0 0 auto; }
+
 /* Resumo do recurso */
 
 .mr-gaveta-recurso {
@@ -2241,8 +2269,7 @@
     padding: 14px 20px calc(30px + env(safe-area-inset-bottom));
   }
 
-  .mr-gaveta-esc,
-  .mr-gaveta-btn-cancelar { display: none; }
+  .mr-gaveta-esc { display: none; }
 
   .mr-gaveta-registro-mobile {
     display: flex;
@@ -2259,15 +2286,25 @@
   .mr-gaveta-registro-mobile i { font-size: 15px; }
 
   .mr-gaveta-botoes {
+    display: grid;
     width: 100%;
     margin-left: 0;
+    grid-template-columns: 1fr 1.5fr;
+    gap: 10px;
   }
 
+  .mr-gaveta-btn-cancelar,
   .mr-gaveta-btn-confirmar {
     width: 100%;
     min-width: 0;
     height: 52px;
     font-size: 15.5px;
+  }
+
+  .mr-gaveta-btn-cancelar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 }
 
@@ -2373,6 +2410,9 @@
   gap: 18px;
   padding: 0 24px 24px;
 }
+
+/* Impede que o resumo (<dl> com overflow:hidden) encolha e suma em telas baixas */
+.mr-devolucao-corpo > * { flex: 0 0 auto; }
 
 .mr-devolucao-recurso { padding: 16px; }
 
