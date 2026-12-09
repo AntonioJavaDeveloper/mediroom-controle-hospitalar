@@ -140,10 +140,6 @@ const HTML = `
             <select id="equipe" name="equipe" class="form-select mr-gaveta-select"
                     required aria-describedby="equipe-erro">
               <option value="">Selecione a equipe</option>
-              <option value="UTI Adulto · Equipe B">UTI Adulto · Equipe B</option>
-              <option value="Emergência">Emergência</option>
-              <option value="Cardiologia">Cardiologia</option>
-              <option value="Neurocirurgia">Neurocirurgia</option>
             </select>
             <i class="bi bi-chevron-down mr-gaveta-chevron" aria-hidden="true"></i>
           </div>

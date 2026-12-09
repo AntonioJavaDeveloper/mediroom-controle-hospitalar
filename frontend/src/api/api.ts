@@ -83,6 +83,8 @@ async function requisitar<T>(caminho: string, opcoes: RequestInit = {}): Promise
 
   try {
     resposta = await fetch(API_URL + caminho, {
+      // Dados operacionais mudam a toda hora; não reaproveite resposta antiga.
+      cache: 'no-store',
       ...opcoes,
       headers: { 'Content-Type': 'application/json', ...opcoes.headers },
     });

@@ -17,7 +17,7 @@ export const TEMPLATE_PAINEL = String.raw`
           <div class="col-6 col-xl-3">
             <article class="mr-kpi">
               <div class="mr-kpi-topo">
-                <span class="mr-kpi-rotulo">Salas cirúrgicas livres</span>
+                <span class="mr-kpi-rotulo">Salas livres</span>
                 <span class="mr-kpi-icone" aria-hidden="true">
                   <i class="bi bi-door-open"></i>
                 </span>

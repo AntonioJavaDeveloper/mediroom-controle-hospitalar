@@ -5,7 +5,6 @@
 // ---------- 1. IMPORTS ----------
 import './gaveta-retirada.js';                             // injeta o markup da gaveta (antes de conflito.js)
 import * as api from '../api/api.js';                       // funções que falam com a API
-import { USUARIO_ATUAL } from '../api/config.js';           // usuário logado
 import { ErroApi } from '../api/erros.js';                  // erro com status HTTP
 import { pegar } from '../util/dom.js';                     // busca um elemento pelo seletor
 import { avisar } from '../util/aviso.js';                  // toast de sucesso/erro
@@ -54,14 +53,10 @@ const textoConfirmar = pegar<HTMLElement>('#retirada-texto-confirmar');
 type Campo = HTMLInputElement | HTMLSelectElement;
 const campos: Campo[] = [responsavel, equipe, procedimento];
 
-// Usado só enquanto a lista da API não chega (ou se ela falhar).
-const RESPONSAVEIS_PADRAO: Responsavel[] = [
-  { id: 'local-1', nome: USUARIO_ATUAL.nome, credenciais: USUARIO_ATUAL.registro, setor: 'UTI Adulto' },
-  { id: 'local-2', nome: 'Dr. Rafael Costa', credenciais: 'CRM-SP 112.358', setor: 'Emergência' },
-  { id: 'local-3', nome: 'Enf. Juliana Alves', credenciais: 'COREN-SP 654.321', setor: 'UTI Adulto' },
-];
-
-let responsaveis: Responsavel[] = [...RESPONSAVEIS_PADRAO];
+// A lista começa vazia: os responsáveis reais vêm da API.
+let responsaveis: Responsavel[] = [];
+let falhaCarregandoResponsaveis = false;
+let geracaoResponsaveis = 0;
 
 // Guarda o recurso que está sendo retirado (começa vazio).
 let recursoAtual: Recurso | null = null;
@@ -87,7 +82,9 @@ function montarOpcoes(): void {
   const placeholder = document.createElement('option');
   placeholder.value = '';
   placeholder.textContent = responsaveis.length === 0
-    ? 'Nenhum responsável cadastrado'
+    ? (falhaCarregandoResponsaveis
+      ? 'Não foi possível carregar os responsáveis'
+      : 'Nenhum responsável cadastrado')
     : 'Selecione o responsável';
   placeholder.disabled = responsaveis.length === 0;
   placeholder.selected = true;
@@ -102,23 +99,30 @@ function montarOpcoes(): void {
   responsavel.replaceChildren(placeholder, ...opcoes);
 }
 
-// Setores cadastrados que ainda não existem no select de equipe entram como opção.
-function garantirSetoresNaEquipe(): void {
-  const existentes = new Set(Array.from(equipe.options).map((item) => item.value));
+// A equipe é montada só com os setores dos responsáveis cadastrados.
+function montarOpcoesEquipe(): void {
+  const valorAnterior = equipe.value;
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = 'Selecione a equipe';
 
-  for (const pessoa of responsaveis) {
+  const setores = new Set<string>();
+  const opcoes = responsaveis.flatMap((pessoa) => {
     const setor = pessoa.setor.trim();
 
-    if (setor === '' || existentes.has(setor)) {
-      continue;
+    if (setor === '' || setores.has(setor)) {
+      return [];
     }
 
+    setores.add(setor);
     const opcao = document.createElement('option');
     opcao.value = setor;
     opcao.textContent = setor;
-    equipe.append(opcao);
-    existentes.add(setor);
-  }
+    return [opcao];
+  });
+
+  equipe.replaceChildren(placeholder, ...opcoes);
+  equipe.value = setores.has(valorAnterior) ? valorAnterior : '';
 }
 
 // Se o setor do responsável existir nas opções da equipe, já seleciona.
@@ -137,20 +141,33 @@ function sincronizarEquipe(): void {
 }
 
 async function carregarResponsaveis(): Promise<void> {
-  const valorAnterior = responsavel.value;
+  const geracao = ++geracaoResponsaveis;
+  let lista: Responsavel[] | null = null;
+  let falhou = false;
 
   try {
-    const lista = await api.listarResponsaveis();
-
-    if (lista.length > 0) {
-      responsaveis = lista;
-    }
+    // A lista da API é a fonte da verdade, inclusive quando está vazia.
+    lista = await api.listarResponsaveis();
   } catch {
-    // Mantém o fallback local para a retirada não ficar sem opções.
+    falhou = true;
   }
 
+  // Uma requisição antiga não pode sobrescrever uma lista mais recente.
+  if (geracao !== geracaoResponsaveis) {
+    return;
+  }
+
+  falhaCarregandoResponsaveis = falhou;
+
+  if (lista !== null) {
+    responsaveis = lista;
+  }
+
+  // Preserva o que o usuário escolheu enquanto a resposta chegava.
+  const valorAnterior = responsavel.value;
+
   montarOpcoes();
-  garantirSetoresNaEquipe();
+  montarOpcoesEquipe();
 
   const valorFinal = valorAnterior !== '' &&
     responsaveis.some((pessoa) => String(pessoa.id) === valorAnterior)
@@ -158,6 +175,11 @@ async function carregarResponsaveis(): Promise<void> {
     : '';
 
   responsavel.value = valorFinal;
+
+  if (equipe.value === '') {
+    sincronizarEquipe();
+  }
+
   atualizarAvatar();
   atualizarBotaoConfirmar();
 }
@@ -417,6 +439,10 @@ export function abrirRetirada(recurso: Recurso): void {
   // O Bootstrap cuida de Esc, do foco dentro da gaveta, do fundo escuro
   // e de devolver o foco ao botão que abriu.
   bootstrap.Offcanvas.getOrCreateInstance(elGaveta).show();
+
+  // A gaveta pode ser aberta de um card depois de um cadastro feito nesta
+  // sessão. Recarrega para o novo responsável aparecer também por este caminho.
+  void carregarResponsaveis();
 }
 
 /** Abre a mesma gaveta de retirada, mas sem ativo selecionado. */
@@ -713,8 +739,8 @@ document.addEventListener('click', (evento) => {
   }
 });
 
-// Monta o fallback na hora e atualiza com a lista da API em seguida.
+// Monta as opções iniciais e atualiza com a lista da API em seguida.
 montarOpcoes();
-garantirSetoresNaEquipe();
+montarOpcoesEquipe();
 atualizarAvatar();
 void carregarResponsaveis();
