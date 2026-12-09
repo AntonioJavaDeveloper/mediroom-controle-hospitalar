@@ -313,6 +313,10 @@
             </div>
             <button type="button" class="mr-gaveta-trocar" id="retirada-trocar">Trocar</button>
           </div>
+          <p class="mr-gaveta-erro" id="retirada-recurso-erro" role="alert" hidden>
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <span></span>
+          </p>
         </div>
 
         <div class="mr-gaveta-campo">
@@ -324,12 +328,12 @@
             <span class="mr-gaveta-avatar" id="responsavel-avatar" aria-hidden="true">AR</span>
             <select id="responsavel" name="responsavel" class="form-select mr-gaveta-select"
                     required aria-describedby="responsavel-ajuda responsavel-erro">
-              <option value="Ana Ribeiro">Ana Ribeiro · COREN-SP 123.456</option>
+              <option value="">Selecione o responsável</option>
             </select>
             <i class="bi bi-chevron-down mr-gaveta-chevron" aria-hidden="true"></i>
           </div>
           <p class="mr-gaveta-ajuda" id="responsavel-ajuda">
-            Preenchido pelo seu login. Troque se estiver retirando para outro profissional.
+            Selecione quem está retirando o ativo.
           </p>
           <p class="mr-gaveta-erro" id="responsavel-erro" role="alert" hidden>
             <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>

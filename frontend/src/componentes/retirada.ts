@@ -37,6 +37,8 @@ const seletorRecurso = pegar<HTMLSelectElement>('#retirada-recurso');
 const detalhesRecurso = pegar<HTMLElement>('#retirada-recurso-detalhes');
 const blocoRecurso = pegar<HTMLElement>('.mr-gaveta-recurso');
 const rotuloRecurso = pegar<HTMLElement>('#retirada-recurso-rotulo');
+const erroRecurso = pegar<HTMLElement>('#retirada-recurso-erro');
+const erroRecursoTexto = erroRecurso.querySelector<HTMLElement>('span');
 
 const resumoErro = pegar<HTMLElement>('#retirada-resumo-erro');
 const resumoErroTexto = pegar<HTMLElement>('#retirada-resumo-erro-texto');
@@ -62,6 +64,7 @@ let responsaveis: Responsavel[] = [...RESPONSAVEIS_PADRAO];
 let recursoAtual: Recurso | null = null;
 let recursosDisponiveis: Recurso[] = [];
 let modoSelecao = false;         // gaveta aberta pelo botão "Nova retirada"
+let enviando = false;
 let resumoAtivo = false;
 let irParaBusca = false;
 let botaoQueAbriu: HTMLElement | null = null;
@@ -80,28 +83,26 @@ function responsavelSelecionado(): Responsavel | undefined {
 
 function atualizarAvatar(): void {
   const pessoa = responsavelSelecionado();
-  const texto = pessoa?.nome ?? responsavel.selectedOptions[0]?.text ?? '';
-  avatar.textContent = iniciais(texto);
+  avatar.textContent = pessoa ? iniciais(pessoa.nome) : '';
 }
 
 function montarOpcoes(): void {
-  responsavel.replaceChildren(
-    ...responsaveis.map((pessoa) => {
-      const opcao = document.createElement('option');
-      opcao.value = String(pessoa.id);
-      opcao.textContent = `${pessoa.nome} · ${pessoa.credenciais}`;
-      return opcao;
-    })
-  );
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = responsaveis.length === 0
+    ? 'Nenhum responsável cadastrado'
+    : 'Selecione o responsável';
+  placeholder.disabled = responsaveis.length === 0;
+  placeholder.selected = true;
 
-  if (responsaveis.length === 0) {
-    const vazia = document.createElement('option');
-    vazia.value = '';
-    vazia.textContent = 'Nenhum responsável cadastrado';
-    vazia.disabled = true;
-    vazia.selected = true;
-    responsavel.append(vazia);
-  }
+  const opcoes = responsaveis.map((pessoa) => {
+    const opcao = document.createElement('option');
+    opcao.value = String(pessoa.id);
+    opcao.textContent = `${pessoa.nome} · ${pessoa.credenciais}`;
+    return opcao;
+  });
+
+  responsavel.replaceChildren(placeholder, ...opcoes);
 }
 
 // Setores cadastrados que ainda não existem no select de equipe entram como opção.
@@ -154,19 +155,14 @@ async function carregarResponsaveis(): Promise<void> {
   montarOpcoes();
   garantirSetoresNaEquipe();
 
-  const atual = responsaveis.find((pessoa) => pessoa.nome === USUARIO_ATUAL.nome)
-    ?? responsaveis[0];
-
   const valorFinal = valorAnterior !== '' &&
     responsaveis.some((pessoa) => String(pessoa.id) === valorAnterior)
     ? valorAnterior
-    : atual
-      ? String(atual.id)
-      : '';
+    : '';
 
   responsavel.value = valorFinal;
   atualizarAvatar();
-  sincronizarEquipe();
+  atualizarBotaoConfirmar();
 }
 
 function blocoDeErro(campo: Campo): HTMLElement {
@@ -188,6 +184,13 @@ function textoDeErro(campo: Campo): string {
 
 function estaPreenchido(campo: Campo): boolean {
   return campo.value.trim() !== '';
+}
+
+/** Foca o primeiro campo obrigatório que ainda está vazio (na ordem visual). */
+function focarProximoCampoVazio(): void {
+  const proximo = campos.find((campo) => !estaPreenchido(campo)) ?? procedimento;
+
+  proximo.focus();
 }
 
 // ---------- 4. MOSTRAR E LIMPAR ERRO ----------
@@ -249,8 +252,29 @@ function limparResumo(): void {
   resumoErroTexto.textContent = '';
 }
 
+function mostrarErroRecurso(): void {
+  if (erroRecursoTexto) {
+    erroRecursoTexto.textContent = 'Selecione o ativo que será retirado.';
+  }
+
+  seletorRecurso.classList.add('is-invalid');
+  seletorRecurso.setAttribute('aria-invalid', 'true');
+  erroRecurso.hidden = false;
+}
+
+function limparErroRecurso(): void {
+  if (erroRecursoTexto) {
+    erroRecursoTexto.textContent = '';
+  }
+
+  seletorRecurso.classList.remove('is-invalid');
+  seletorRecurso.removeAttribute('aria-invalid');
+  erroRecurso.hidden = true;
+}
+
 function limparTodosOsErros(): void {
   campos.forEach(limparErro);
+  limparErroRecurso();
   limparResumo();
 }
 
@@ -266,6 +290,14 @@ function validarCampo(campo: Campo): boolean {
 }
 
 function validarFormulario(): boolean {
+  if (recursoAtual === null) {
+    mostrarErroRecurso();
+    seletorRecurso.focus();
+    return false;
+  }
+
+  limparErroRecurso();
+
   let primeiroComErro: Campo | null = null;
 
   for (const campo of campos) {
@@ -379,15 +411,11 @@ export function abrirRetirada(recurso: Recurso): void {
 
   atualizarResumoDoRecurso(recurso);
 
-  // Já preenche o responsável com quem está logado (prevenção de erros).
-  const atual = responsaveis.find((pessoa) => pessoa.nome === USUARIO_ATUAL.nome)
-    ?? responsaveis[0];
-
-  responsavel.value = atual ? String(atual.id) : '';
+  responsavel.value = '';
   atualizarAvatar();
-  sincronizarEquipe();
 
   preencherDataHora();
+  atualizarBotaoConfirmar();
 
   // O Bootstrap cuida de Esc, do foco dentro da gaveta, do fundo escuro
   // e de devolver o foco ao botão que abriu.
@@ -422,16 +450,11 @@ export function abrirNovaRetirada(): void {
   carregando.selected = true;
   seletorRecurso.replaceChildren(carregando);
 
-  botao.disabled = true;
-
-  const atual = responsaveis.find((pessoa) => pessoa.nome === USUARIO_ATUAL.nome)
-    ?? responsaveis[0];
-
-  responsavel.value = atual ? String(atual.id) : '';
+  responsavel.value = '';
   atualizarAvatar();
-  sincronizarEquipe();
 
   preencherDataHora();
+  atualizarBotaoConfirmar();
 
   bootstrap.Offcanvas.getOrCreateInstance(elGaveta).show();
   seletorRecurso.focus();
@@ -459,12 +482,15 @@ for (const campo of campos) {
       limparErro(campo);
       atualizarResumo();
     }
+
+    atualizarBotaoConfirmar();
   });
 }
 
 responsavel.addEventListener('change', () => {
   atualizarAvatar();
   sincronizarEquipe();
+  atualizarBotaoConfirmar();
 });
 
 seletorRecurso.addEventListener('change', () => {
@@ -476,7 +502,7 @@ seletorRecurso.addEventListener('change', () => {
     definirSemRecurso(true);
     detalhesRecurso.hidden = true;
     trocar.hidden = true;
-    botao.disabled = true;
+    atualizarBotaoConfirmar();
     return;
   }
 
@@ -485,17 +511,24 @@ seletorRecurso.addEventListener('change', () => {
   seletorRecurso.hidden = true;
   detalhesRecurso.hidden = false;
   trocar.hidden = false;
-  botao.disabled = false;
-  procedimento.focus();
+  limparErroRecurso();
+  atualizarBotaoConfirmar();
+  focarProximoCampoVazio();
 });
 
 // ---------- 8. ENVIO ----------
-function prepararEnvio(ocupado: boolean): void {
-  // No conflito o recurso está em uso: o botão continua desabilitado mesmo
-  // depois que a requisição termina (o conflito tem o seu próprio rodapé).
+function atualizarBotaoConfirmar(): void {
   const emConflito = elGaveta.classList.contains('mr-em-conflito');
 
-  botao.disabled = ocupado || emConflito;
+  botao.disabled = enviando || emConflito;
+}
+
+function prepararEnvio(ocupado: boolean): void {
+  enviando = ocupado;
+
+  // No conflito o recurso está em uso: o botão continua desabilitado mesmo
+  // depois que a requisição termina (o conflito tem o seu próprio rodapé).
+  atualizarBotaoConfirmar();
   botao.setAttribute('aria-busy', String(ocupado));
 
   spinner.hidden = !ocupado;
@@ -558,11 +591,11 @@ async function registrarRetirada(recurso: Recurso): Promise<void> {
 form.addEventListener('submit', (evento) => {
   evento.preventDefault();               // não deixa a página recarregar
 
-  if (recursoAtual === null || botao.disabled) {
+  if (botao.disabled) {
     return;
   }
 
-  if (!validarFormulario()) {
+  if (!validarFormulario() || recursoAtual === null) {
     return;                              // faltou campo: os erros já aparecem na tela
   }
 
@@ -581,7 +614,7 @@ trocar.addEventListener('click', () => {
     definirSemRecurso(true);
     limparConflito();
     limparTodosOsErros();
-    botao.disabled = true;
+    atualizarBotaoConfirmar();
     subtitulo.textContent = 'Escolha o ativo que será retirado.';
     seletorRecurso.focus();
     return;

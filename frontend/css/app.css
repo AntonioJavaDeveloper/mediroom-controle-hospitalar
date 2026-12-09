@@ -1502,6 +1502,14 @@
   outline: none;
 }
 
+.mr-gaveta-recurso-select.is-invalid {
+  border-color: var(--mr-vinho);
+}
+
+.mr-gaveta-recurso-select.is-invalid:focus-visible {
+  box-shadow: 0 0 0 1px var(--mr-vinho);
+}
+
 /* Sem ativo escolhido, o seletor fica sozinho (sem o cartão e o ícone). */
 .mr-gaveta-recurso.mr-sem-recurso {
   padding: 0;
