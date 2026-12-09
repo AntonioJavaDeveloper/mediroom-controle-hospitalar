@@ -294,22 +294,25 @@
           <p id="retirada-resumo-erro-texto"></p>
         </div>
 
-        <div class="mr-gaveta-recurso">
-          <span class="mr-gaveta-recurso-icone" aria-hidden="true">
-            <i class="bi bi-box-seam" id="retirada-icone"></i>
-          </span>
-          <div class="mr-gaveta-recurso-texto">
-            <select id="retirada-recurso" class="mr-gaveta-recurso-select"
-                    aria-label="Ativo para retirada" hidden></select>
-            <div id="retirada-recurso-detalhes">
-              <p class="mr-gaveta-recurso-nome" id="retirada-nome"></p>
-              <p class="mr-gaveta-recurso-meta">
-                <span id="retirada-patrimonio"></span>
-                <span class="mr-badge mr-badge-livre mr-badge-dot" id="retirada-status">Disponível</span>
-              </p>
+        <div class="mr-gaveta-campo mr-gaveta-campo-recurso">
+          <label for="retirada-recurso" id="retirada-recurso-rotulo" class="form-label" hidden>Ativo</label>
+          <div class="mr-gaveta-recurso">
+            <span class="mr-gaveta-recurso-icone" aria-hidden="true">
+              <i class="bi bi-box-seam" id="retirada-icone"></i>
+            </span>
+            <div class="mr-gaveta-recurso-texto">
+              <select id="retirada-recurso" class="mr-gaveta-recurso-select"
+                      aria-label="Ativo para retirada" hidden></select>
+              <div id="retirada-recurso-detalhes">
+                <p class="mr-gaveta-recurso-nome" id="retirada-nome"></p>
+                <p class="mr-gaveta-recurso-meta">
+                  <span id="retirada-patrimonio"></span>
+                  <span class="mr-badge mr-badge-livre mr-badge-dot" id="retirada-status">Disponível</span>
+                </p>
+              </div>
             </div>
+            <button type="button" class="mr-gaveta-trocar" id="retirada-trocar">Trocar</button>
           </div>
-          <button type="button" class="mr-gaveta-trocar" id="retirada-trocar">Trocar</button>
         </div>
 
         <div class="mr-gaveta-campo">

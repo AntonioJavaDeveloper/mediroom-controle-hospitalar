@@ -35,6 +35,8 @@ const horaMobile = pegar<HTMLElement>('#retirada-hora');
 const trocar = pegar<HTMLButtonElement>('#retirada-trocar');
 const seletorRecurso = pegar<HTMLSelectElement>('#retirada-recurso');
 const detalhesRecurso = pegar<HTMLElement>('#retirada-recurso-detalhes');
+const blocoRecurso = pegar<HTMLElement>('.mr-gaveta-recurso');
+const rotuloRecurso = pegar<HTMLElement>('#retirada-recurso-rotulo');
 
 const resumoErro = pegar<HTMLElement>('#retirada-resumo-erro');
 const resumoErroTexto = pegar<HTMLElement>('#retirada-resumo-erro-texto');
@@ -295,6 +297,11 @@ function preencherDataHora(): void {
 }
 
 // ---------- 6. ABRIR A GAVETA ----------
+function definirSemRecurso(ativo: boolean): void {
+  blocoRecurso.classList.toggle('mr-sem-recurso', ativo);
+  rotuloRecurso.hidden = !ativo;
+}
+
 function atualizarResumoDoRecurso(recurso: Recurso): void {
   const tipo = tipoDoRecurso(recurso);
 
@@ -354,6 +361,7 @@ export function abrirRetirada(recurso: Recurso): void {
   modoSelecao = false;
   recursoAtual = recurso;
   irParaBusca = false;
+  definirSemRecurso(false);
 
   // O Bootstrap só devolve o foco sozinho quando a gaveta é aberta pelo
   // data-bs-toggle. Como o card chama abrirRetirada(), guardamos o botão aqui.
@@ -402,6 +410,7 @@ export function abrirNovaRetirada(): void {
 
   subtitulo.textContent = 'Escolha o ativo que será retirado.';
 
+  definirSemRecurso(true);
   detalhesRecurso.hidden = true;
   trocar.hidden = true;
   seletorRecurso.hidden = false;
@@ -464,6 +473,7 @@ seletorRecurso.addEventListener('change', () => {
   recursoAtual = recurso;
 
   if (recurso === null) {
+    definirSemRecurso(true);
     detalhesRecurso.hidden = true;
     trocar.hidden = true;
     botao.disabled = true;
@@ -471,6 +481,7 @@ seletorRecurso.addEventListener('change', () => {
   }
 
   atualizarResumoDoRecurso(recurso);
+  definirSemRecurso(false);
   seletorRecurso.hidden = true;
   detalhesRecurso.hidden = false;
   trocar.hidden = false;
@@ -567,6 +578,7 @@ trocar.addEventListener('click', () => {
     seletorRecurso.hidden = false;
     detalhesRecurso.hidden = true;
     trocar.hidden = true;
+    definirSemRecurso(true);
     limparConflito();
     limparTodosOsErros();
     botao.disabled = true;
