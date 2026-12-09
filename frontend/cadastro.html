@@ -21,7 +21,8 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
+<!-- mr-pagina-painel: usa o mesmo tamanho de menu e barra superior do painel -->
+<body class="mr-pagina-painel">
   <a class="visually-hidden-focusable" href="#conteudo">Pular para o conteúdo</a>
 
 
@@ -30,30 +31,32 @@
     <div class="mr-area">
       <header id="barra-superior" class="mr-topo"></header>
 
-      <main id="conteudo">
-        <nav aria-label="breadcrumb">
+      <main id="conteudo" class="mr-cadastro">
+        <nav class="mr-breadcrumb" aria-label="breadcrumb">
           <ol class="breadcrumb">
             <li class="breadcrumb-item">Gestão</li>
             <li class="breadcrumb-item active" aria-current="page">Cadastrar ativo</li>
           </ol>
         </nav>
 
-        <h1 class="h3 mb-1">Cadastrar ativo</h1>
-        <p class="text-secondary mb-4">Inclua salas cirúrgicas e equipamentos para que as equipes possam reservá-los e retirá-los.</p>
+        <div class="mr-page-head">
+          <h1>Cadastrar ativo</h1>
+          <p>Inclua salas cirúrgicas e equipamentos para que as equipes possam reservá-los e retirá-los.</p>
+        </div>
 
-        <div class="row g-4">
-          <section class="col-12 col-lg-7" aria-labelledby="titulo-form">
+        <div class="mr-cadastro-grade">
+          <section aria-labelledby="titulo-form">
             <h2 class="visually-hidden" id="titulo-form">Dados do ativo</h2>
 
-            <form id="form-cadastro" class="mr-card" novalidate>
+            <form id="form-cadastro" class="mr-card mr-cadastro-form" novalidate>
 
               <fieldset class="mb-4">
-                <legend class="form-label fs-6">Tipo de ativo</legend>
-                <div class="row g-2">
-                  <div class="col-12 col-sm-6">
+                <legend class="mr-rotulo-campo">Tipo de ativo</legend>
+                <div class="mr-tipos">
+                  <div>
                     <input type="radio" class="btn-check" name="tipo" id="tipo-sala" value="sala" checked>
                     <label class="mr-tipo" for="tipo-sala">
-                      <i class="bi bi-door-open fs-5" aria-hidden="true"></i>
+                      <span class="mr-tipo-icone" aria-hidden="true"><i class="bi bi-door-open"></i></span>
                       <span class="mr-tipo-texto">
                         <strong>Sala cirúrgica</strong>
                         <small>Centros cirúrgicos e salas de procedimento</small>
@@ -62,10 +65,10 @@
                       <i class="bi bi-check-circle-fill mr-tipo-on" aria-hidden="true"></i>
                     </label>
                   </div>
-                  <div class="col-12 col-sm-6">
+                  <div>
                     <input type="radio" class="btn-check" name="tipo" id="tipo-equipamento" value="equipamento">
                     <label class="mr-tipo" for="tipo-equipamento">
-                      <i class="bi bi-box-seam fs-5" aria-hidden="true"></i>
+                      <span class="mr-tipo-icone" aria-hidden="true"><i class="bi bi-box-seam"></i></span>
                       <span class="mr-tipo-texto">
                         <strong>Equipamento</strong>
                         <small>Portáteis: desfibriladores, ultrassons, monitores</small>
@@ -77,55 +80,67 @@
                 </div>
               </fieldset>
 
-              <div class="mb-3">
+              <div class="mr-campo">
                 <label for="nome" class="form-label">Nome do ativo</label>
-                <input type="text" id="nome" name="nome" class="form-control" required
-                       aria-describedby="nome-ajuda nome-erro">
-                <div id="nome-ajuda" class="form-text">
+                <div class="mr-entrada">
+                  <input type="text" id="nome" name="nome" class="form-control" required
+                         aria-describedby="nome-ajuda nome-erro">
+                  <i class="bi bi-exclamation-triangle mr-entrada-alerta" aria-hidden="true"></i>
+                </div>
+                <p id="nome-ajuda" class="mr-form-ajuda">
                   Como as equipes reconhecem o recurso. Ex.: Sala Cirúrgica 09, Ultrassom Portátil 04.
-                </div>
-                <div class="invalid-feedback">
-                  <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+                </p>
+                <p class="mr-form-erro">
+                  <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
                   <span id="nome-erro"></span>
-                </div>
+                </p>
               </div>
 
-              <div class="mb-3">
+              <div class="mr-campo">
                 <label for="patrimonio" class="form-label">Código de patrimônio</label>
-                <div class="input-group has-validation">
-                  <span class="input-group-text" aria-hidden="true"><i class="bi bi-hash"></i></span>
+                <div class="mr-entrada">
+                  <i class="bi bi-hash mr-entrada-icone" aria-hidden="true"></i>
                   <input type="text" id="patrimonio" name="patrimonio" class="form-control" required
                          aria-describedby="patrimonio-ajuda patrimonio-erro">
-                  <div class="invalid-feedback">
-                    <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
-                    <span id="patrimonio-erro"></span>
-                  </div>
+                  <i class="bi bi-exclamation-triangle mr-entrada-alerta" aria-hidden="true"></i>
                 </div>
-                <button type="button" id="btn-sugestao" class="mt-2" hidden></button>
+                <p class="mr-form-erro">
+                  <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                  <span id="patrimonio-erro"></span>
+                </p>
+                <button type="button" id="btn-sugestao" hidden>
+                  <i class="bi bi-check-circle" aria-hidden="true"></i>
+                  <span id="btn-sugestao-texto"></span>
+                </button>
               </div>
 
-              <div class="form-check form-switch mb-4">
+              <div class="form-check form-switch mr-switch">
                 <input class="form-check-input" type="checkbox" role="switch" id="disponivel" name="disponivel" checked aria-describedby="disponivel-ajuda">
-                <label class="form-check-label fw-bold" for="disponivel">Disponível para retirada</label>
-                <div id="disponivel-ajuda" class="form-text mt-0">Desligue se o ativo ainda não pode ser usado (ex.: aguardando instalação ou calibração).</div>
+                <div class="mr-switch-texto">
+                  <label class="form-check-label" for="disponivel">Disponível para retirada</label>
+                  <p id="disponivel-ajuda" class="mr-form-ajuda">Desligue se o ativo ainda não pode ser usado (ex.: aguardando instalação ou calibração).</p>
+                </div>
               </div>
 
               <p id="cadastro-mensagem" role="alert"></p>
 
-              <div class="d-flex justify-content-end gap-2 border-top pt-3">
-                <a href="index.html" class="btn btn-outline-secondary">Cancelar</a>
-                <button type="submit" id="btn-cadastrar" class="btn btn-primary">Cadastrar ativo</button>
+              <div class="mr-form-acoes">
+                <a href="index.html" class="btn mr-btn-limpar">Cancelar</a>
+                <button type="submit" id="btn-cadastrar" class="btn btn-primary mr-btn-cadastrar">
+                  <i class="bi bi-check-lg" aria-hidden="true"></i>
+                  Cadastrar ativo
+                </button>
               </div>
             </form>
           </section>
 
-          <aside class="col-12 col-lg-5" aria-labelledby="titulo-previa">
+          <aside class="mr-cadastro-previa" aria-labelledby="titulo-previa">
             <h2 class="mr-sobretitulo" id="titulo-previa">Pré-visualização</h2>
-            <p class="fw-bold mb-3">Assim o ativo aparecerá no painel</p>
+            <p class="mr-previa-titulo">Assim o ativo aparecerá no painel</p>
             <div id="previa"></div>
             <p id="patrimonio-ajuda" class="mr-nota mt-3 mb-0">
               <i class="bi bi-info-circle" aria-hidden="true"></i>
-              Padrão de patrimônio: PAT-SC-000 para salas e PAT-EQ-0000 para equipamentos.
+              <span>Padrão de patrimônio: PAT-SC-000 para salas e PAT-EQ-0000 para equipamentos.</span>
             </p>
           </aside>
         </div>

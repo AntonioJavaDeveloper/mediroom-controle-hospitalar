@@ -2956,3 +2956,331 @@
 
   .mr-tabela-responsaveis { min-width: 480px; }
 }
+
+
+/* ========================================
+   Cadastrar ativo (design 09)
+   Cole este bloco NO FIM do app.css
+   ======================================== */
+
+.mr-cadastro-grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 384px;
+  align-items: start;
+  gap: 24px;
+}
+
+.mr-cadastro-form { padding: 28px; }
+.mr-cadastro-previa { min-width: 0; }
+
+@media (max-width: 991.98px) {
+  .mr-cadastro-grade { grid-template-columns: 1fr; }
+}
+
+/* Rótulo do grupo "Tipo de ativo" (o <legend> precisa de float: none) */
+.mr-rotulo-campo {
+  display: block;
+  float: none;
+  width: auto;
+  margin: 0 0 8px;
+  padding: 0;
+  color: var(--mr-tinta);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.mr-cadastro .mr-campo { margin-bottom: 22px; }
+
+/* ---------- Tipo de ativo (2 cartões de escolha) ---------- */
+
+.mr-tipos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 575.98px) {
+  .mr-tipos { grid-template-columns: 1fr; }
+}
+
+.mr-tipo {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid var(--mr-linha-2);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.mr-tipo:hover { background: var(--mr-fundo); }
+
+.mr-tipo-icone {
+  display: inline-flex;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--mr-fundo-2);
+  color: var(--mr-tinta-2);
+  font-size: 20px;
+}
+
+.mr-tipo-texto {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mr-tipo-texto strong {
+  color: var(--mr-tinta);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.mr-tipo-texto small {
+  color: var(--mr-tinta-3);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.mr-tipo-off,
+.mr-tipo-on {
+  flex: 0 0 auto;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.mr-tipo-off { color: var(--mr-linha-2); }
+.mr-tipo-on { display: none; color: var(--mr-vermelho); }
+
+/* Selecionado */
+.btn-check:checked + .mr-tipo {
+  border-color: var(--mr-vermelho);
+  background: var(--mr-vermelho-suave);
+  box-shadow: 0 0 0 1px var(--mr-vermelho);
+}
+
+.btn-check:checked + .mr-tipo .mr-tipo-icone {
+  background: #fff;
+  color: var(--mr-vermelho-texto);
+}
+
+.btn-check:checked + .mr-tipo .mr-tipo-off { display: none; }
+.btn-check:checked + .mr-tipo .mr-tipo-on { display: block; }
+
+.btn-check:focus-visible + .mr-tipo {
+  outline: 2px solid var(--mr-tinta);
+  outline-offset: 2px;
+}
+
+/* ---------- Campos de texto ---------- */
+
+.mr-entrada {
+  position: relative;
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background: #fff;
+  border: 1px solid var(--mr-linha-2);
+  border-radius: 8px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mr-entrada:focus-within {
+  border-color: var(--mr-tinta);
+  box-shadow: 0 0 0 1px var(--mr-tinta);
+}
+
+.mr-entrada:has(.is-invalid) {
+  border-color: var(--mr-vinho);
+  box-shadow: 0 0 0 1px var(--mr-vinho);
+}
+
+.mr-entrada .form-control,
+.mr-entrada .form-control.is-invalid,
+.mr-entrada .form-control:focus {
+  min-width: 0;
+  height: 42px;
+  flex: 1 1 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: var(--mr-tinta);
+  font-size: 15px;
+}
+
+.mr-entrada-icone {
+  flex: 0 0 18px;
+  color: var(--mr-tinta-3);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.mr-entrada-alerta {
+  display: none;
+  flex: 0 0 18px;
+  color: var(--mr-vinho);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.mr-entrada:has(.is-invalid) .mr-entrada-alerta { display: block; }
+
+/* Mensagem de erro: só aparece quando o campo está inválido */
+.mr-cadastro .mr-campo > .mr-form-erro { display: none; }
+.mr-cadastro .mr-campo:has(.is-invalid) > .mr-form-erro { display: flex; }
+
+/* Botão "Usar PAT-XX-0000, o próximo código livre" */
+#btn-sugestao {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--mr-linha-2);
+  border-radius: 999px;
+  background: var(--mr-fundo);
+  color: var(--mr-tinta);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+#btn-sugestao[hidden] { display: none; }
+#btn-sugestao:hover { background: var(--mr-fundo-2); }
+#btn-sugestao i { color: var(--mr-verde); font-size: 16px; }
+
+#btn-sugestao:focus-visible {
+  outline: 2px solid var(--mr-tinta);
+  outline-offset: 2px;
+}
+
+/* ---------- Interruptor "Disponível para retirada" ---------- */
+
+.mr-cadastro .mr-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding-left: 0;
+}
+
+.mr-cadastro .mr-switch .form-check-input {
+  flex: 0 0 44px;
+  float: none;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border-color: var(--mr-linha-2);
+  cursor: pointer;
+}
+
+.mr-cadastro .mr-switch .form-check-input:checked {
+  border-color: var(--mr-vermelho);
+  background-color: var(--mr-vermelho);
+}
+
+.mr-cadastro .mr-switch .form-check-input:focus-visible {
+  outline: 2px solid var(--mr-tinta);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.mr-switch-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mr-switch-texto .form-check-label {
+  color: var(--mr-tinta);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+/* Erro geral do envio (vem da API) */
+#cadastro-mensagem { margin: 0; }
+
+#cadastro-mensagem:empty { display: none; }
+
+#cadastro-mensagem:not(:empty) {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--mr-vinho-borda);
+  border-radius: 10px;
+  background: var(--mr-vinho-fundo);
+  color: var(--mr-vinho);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* ---------- Rodapé do formulário ---------- */
+
+.mr-cadastro .mr-form-acoes .mr-btn-cadastrar { min-width: 0; }
+
+.mr-cadastro .mr-form-acoes .mr-btn-limpar {
+  display: inline-flex;
+  align-items: center;
+  box-shadow: 0 1px 2px rgba(28, 27, 26, 0.06);
+}
+
+/* ---------- Coluna da pré-visualização ---------- */
+
+.mr-sobretitulo {
+  margin: 0 0 8px;
+  color: var(--mr-tinta-3);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mr-previa-titulo {
+  margin: 0 0 12px;
+  color: var(--mr-tinta);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.mr-badge-indisponivel {
+  background: var(--mr-fundo-2);
+  color: var(--mr-tinta-2);
+}
+
+.mr-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid var(--mr-linha);
+  border-radius: 12px;
+  color: var(--mr-tinta-2);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.mr-nota i {
+  flex: 0 0 18px;
+  font-size: 18px;
+  line-height: 1.2;
+}

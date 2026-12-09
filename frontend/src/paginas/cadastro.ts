@@ -16,8 +16,10 @@ const campoPatrimonio = pegar<HTMLInputElement>("#patrimonio");
 const campoDisponivel = pegar<HTMLInputElement>("#disponivel");
 const radioSala = pegar<HTMLInputElement>("#tipo-sala");
 const botaoSugestao = pegar<HTMLButtonElement>("#btn-sugestao");
+const textoSugestao = pegar<HTMLElement>("#btn-sugestao-texto");
 const botaoCadastrar = pegar<HTMLButtonElement>("#btn-cadastrar");
 const mensagemGeral = pegar<HTMLElement>("#cadastro-mensagem");
+const areaPrevia = pegar<HTMLElement>("#previa");
 
 let recursos: Recurso[] = [];
 
@@ -50,7 +52,7 @@ function proximoCodigo(tipo: TipoRecurso): string {
 
 function mostrarSugestao(): void {
   const codigo = proximoCodigo(tipoSelecionado());
-  botaoSugestao.textContent = `Usar ${codigo}, o próximo código livre`;
+  textoSugestao.textContent = `Usar ${codigo}, o próximo código livre`;
   botaoSugestao.dataset.codigo = codigo;
   botaoSugestao.hidden = false;
 }
@@ -66,6 +68,63 @@ function mostrarDuplicado(dono: Recurso): void {
   );
   mostrarSugestao();
 }
+
+/* ---------- Pré-visualização do card ---------- */
+
+// Esta parte é fixa (sem texto digitado pelo usuário), por isso pode usar innerHTML.
+function montarPrevia(): void {
+  areaPrevia.innerHTML = `
+    <div class="mr-recurso-card" inert>
+      <div class="mr-recurso-topo">
+        <span class="mr-recurso-icone" aria-hidden="true"><i id="previa-icone" class="bi"></i></span>
+        <span id="previa-badge" class="mr-badge mr-badge-dot"></span>
+      </div>
+      <div class="mr-recurso-identificacao">
+        <h3 id="previa-nome" class="mr-recurso-nome"></h3>
+        <p class="mr-recurso-meta"><span id="previa-tipo"></span> · <strong id="previa-patrimonio"></strong></p>
+      </div>
+      <hr class="mr-divisor">
+      <div class="mr-recurso-info">
+        <div id="previa-status" class="mr-info-linha">
+          <i id="previa-status-icone" class="bi" aria-hidden="true"></i>
+          <span id="previa-status-texto"></span>
+        </div>
+        <div class="mr-info-linha">
+          <i class="bi bi-clock-history" aria-hidden="true"></i>
+          <span>Sem movimentações ainda</span>
+        </div>
+      </div>
+      <button type="button" id="previa-botao" class="mr-btn-acao mr-btn-primario" tabindex="-1">
+        <i class="bi bi-arrow-up-right" aria-hidden="true"></i>Retirar
+      </button>
+    </div>`;
+}
+
+function atualizarPrevia(): void {
+  const tipo = tipoSelecionado();
+  const regra = REGRAS[tipo];
+  const disponivel = campoDisponivel.checked;
+
+  pegar("#previa-icone").className = `bi ${tipo === "sala" ? "bi-door-open" : "bi-box-seam"}`;
+  pegar("#previa-nome").textContent = campoNome.value.trim() || "Nome do ativo";
+  pegar("#previa-tipo").textContent = tipo === "sala" ? "Sala cirúrgica" : "Equipamento";
+  pegar("#previa-patrimonio").textContent =
+    campoPatrimonio.value.trim().toUpperCase() || regra.prefixo + "0".repeat(regra.digitos);
+
+  const badge = pegar("#previa-badge");
+  badge.className = `mr-badge mr-badge-dot ${disponivel ? "mr-badge-livre" : "mr-badge-indisponivel"}`;
+  badge.textContent = disponivel ? "Disponível" : "Indisponível";
+
+  pegar("#previa-status").className = `mr-info-linha ${disponivel ? "mr-info-livre" : ""}`;
+  pegar("#previa-status-icone").className = `bi ${disponivel ? "bi-check-circle" : "bi-slash-circle"}`;
+  pegar("#previa-status-texto").textContent = disponivel
+    ? "Pronto para a primeira retirada"
+    : "Ainda não liberado para retirada";
+
+  pegar("#previa-botao").classList.toggle("mr-btn-desabilitado", !disponivel);
+}
+
+/* ---------- Validação ---------- */
 
 function validarNome(): boolean {
   if (campoNome.value.trim() === "") {
@@ -119,7 +178,8 @@ async function enviar(evento: SubmitEvent): Promise<void> {
     disponivel: campoDisponivel.checked,
   };
 
-  const textoOriginal = botaoCadastrar.textContent;
+  // innerHTML (e não textContent) para o ícone do botão não se perder.
+  const htmlOriginal = botaoCadastrar.innerHTML;
   botaoCadastrar.disabled = true;
   botaoCadastrar.textContent = "Cadastrando...";
 
@@ -131,7 +191,7 @@ async function enviar(evento: SubmitEvent): Promise<void> {
     }, 1200);
   } catch (erro) {
     botaoCadastrar.disabled = false;
-    botaoCadastrar.textContent = textoOriginal;
+    botaoCadastrar.innerHTML = htmlOriginal;
     if (erro instanceof ErroApi && erro.status === 409 && erro.dados) {
       mostrarDuplicado(erro.dados as Recurso);
       campoPatrimonio.focus();
@@ -146,6 +206,9 @@ async function enviar(evento: SubmitEvent): Promise<void> {
 async function iniciar(): Promise<void> {
   montarLayout("cadastro");
 
+  montarPrevia();
+  atualizarPrevia();
+
   try {
     recursos = await api.listarRecursos();
   } catch {
@@ -153,7 +216,10 @@ async function iniciar(): Promise<void> {
   }
 
   campoNome.addEventListener("blur", validarNome);
-  campoNome.addEventListener("input", () => limparErro(campoNome));
+  campoNome.addEventListener("input", () => {
+    limparErro(campoNome);
+    atualizarPrevia();
+  });
 
   campoPatrimonio.addEventListener("blur", () => {
     if (campoPatrimonio.value.trim() !== "") validarPatrimonio();
@@ -161,11 +227,15 @@ async function iniciar(): Promise<void> {
   campoPatrimonio.addEventListener("input", () => {
     limparErro(campoPatrimonio);
     esconderSugestao();
+    atualizarPrevia();
   });
+
+  campoDisponivel.addEventListener("change", atualizarPrevia);
 
   for (const radio of document.querySelectorAll<HTMLInputElement>('input[name="tipo"]')) {
     radio.addEventListener("change", () => {
       if (campoPatrimonio.value.trim() !== "") validarPatrimonio();
+      atualizarPrevia();
     });
   }
 
@@ -173,6 +243,7 @@ async function iniciar(): Promise<void> {
     campoPatrimonio.value = botaoSugestao.dataset.codigo ?? "";
     limparErro(campoPatrimonio);
     esconderSugestao();
+    atualizarPrevia();
     campoPatrimonio.focus();
   });
 
