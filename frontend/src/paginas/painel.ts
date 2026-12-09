@@ -3,10 +3,10 @@ import { USUARIO_ATUAL } from '../api/config.js';
 import { pegar } from '../util/dom.js';
 import { registrarFalha, registrarSucesso } from '../util/conexao.js';
 import { criarCard } from '../componentes/card-recurso.js';
-import { montarLayout } from '../componentes/layout.js';
 import { aoMovimentar } from '../util/eventos.js';
 import { tipoDoRecurso } from '../tipos.js';
 import { hora } from '../util/formatar.js';
+import { TEMPLATE_PAINEL } from './painel-html.js';
 import type { Recurso, Reserva } from '../tipos.js';
 
 // Tipos dos filtros
@@ -37,6 +37,17 @@ let carregando = false;
 // Controle do polling: guarda o intervalo atual
 let intervaloPolling: number | null = null;
 
+// Fica true enquanto esta tela está montada. Serve para descartar respostas
+// da API que chegam depois que o usuário já saiu do painel.
+let ativo = false;
+
+// Muda a cada montagem/desmontagem. Uma resposta de API só pode desenhar se
+// a geração dela ainda for a atual (evita "dado velho" ao voltar rápido).
+let geracao = 0;
+
+// Função que cancela a inscrição no evento de movimentações (retirada/devolução)
+let cancelarMovimentacao: (() => void) | null = null;
+
 // "Impressão digital" dos últimos dados recebidos (evita redesenhar sem mudança)
 let assinaturaDados = '';
 
@@ -44,9 +55,15 @@ let assinaturaDados = '';
 const POR_PAGINA = 9;
 let paginaAtual = 1;
 
-const navPaginacao = pegar<HTMLElement>('#paginacao-recursos-nav');
-const listaPaginacao = pegar<HTMLUListElement>('#paginacao-recursos');
-const textoPaginacao = pegar<HTMLElement>('#texto-paginacao-recursos');
+// Campo de busca da barra superior (ele existe fora da tela do painel:
+// é o mesmo input em todas as telas). Guardamos a referência para
+// conseguir remover o listener ao desmontar.
+let campoBusca: HTMLInputElement | null = null;
+
+// Elementos da paginação: são encontrados depois que a tela é montada
+let navPaginacao: HTMLElement;
+let listaPaginacao: HTMLUListElement;
+let textoPaginacao: HTMLElement;
 
 // Normaliza texto para pesquisa
 function normalizar(texto: string): string {
@@ -176,7 +193,7 @@ function mostrarEstadoVazio(): void {
   botao.append(iconeLimpar, textoLimpar);
 
   const link = document.createElement('a');
-  link.href = 'cadastro.html';
+  link.href = '#/cadastro';
   link.className = 'mr-link-acao';
 
   const iconeCadastro = document.createElement('i');
@@ -194,8 +211,8 @@ function mostrarEstadoVazio(): void {
     filtro.busca = '';
     paginaAtual = 1;
 
-    const campoBusca = pegar<HTMLInputElement>('.mr-busca');
-    campoBusca.value = '';
+    const busca = pegar<HTMLInputElement>('.mr-busca');
+    busca.value = '';
 
     atualizarBotoes();
     desenhar();
@@ -688,6 +705,9 @@ async function carregar(): Promise<void> {
 
   carregando = true;
 
+  // Guarda a geração desta carga para reconhecer respostas de telas antigas.
+  const minhaGeracao = geracao;
+
   if (primeiroCarregamento) {
     mostrarSkeleton();
     pegar('#grade-recursos').setAttribute('aria-busy', 'true');
@@ -698,6 +718,9 @@ async function carregar(): Promise<void> {
       listarRecursos(),
       listarReservas(),
     ]);
+
+    // Se o usuário já saiu do painel, descarta esta resposta atrasada.
+    if (minhaGeracao !== geracao) return;
 
     // Deu certo: volta o selo verde "Ao vivo".
     registrarSucesso();
@@ -718,6 +741,8 @@ async function carregar(): Promise<void> {
     }
 
   } catch (erro) {
+    if (minhaGeracao !== geracao) return;
+
     console.error('Erro ao carregar painel:', erro);
 
     // Só mostra "Reconectando..." depois de 2 falhas seguidas,
@@ -729,9 +754,11 @@ async function carregar(): Promise<void> {
     if (assinaturaDados === '') mostrarErro();
 
   } finally {
-    primeiroCarregamento = false;
-    carregando = false;
-    pegar('#grade-recursos').removeAttribute('aria-busy');
+    if (minhaGeracao === geracao) {
+      primeiroCarregamento = false;
+      carregando = false;
+      pegar('#grade-recursos').removeAttribute('aria-busy');
+    }
   }
 }
 
@@ -753,7 +780,7 @@ function pararPolling(): void {
 }
 
 // Aba escondida = sem polling. Ao voltar, atualiza na hora e retoma o intervalo.
-document.addEventListener('visibilitychange', () => {
+function aoTrocarVisibilidade(): void {
   if (document.hidden) {
     pararPolling();
     return;
@@ -761,7 +788,7 @@ document.addEventListener('visibilitychange', () => {
 
   void carregar();
   iniciarPolling();
-});
+}
 
 // Configura os filtros por tipo
 function configurarFiltros(): void {
@@ -796,37 +823,42 @@ function configurarFiltros(): void {
 }
 
 // Configura a busca da barra superior
-function configurarBusca(): void {
-  const campoBusca = pegar<HTMLInputElement>('.mr-busca');
+function aoDigitarBusca(): void {
+  if (!campoBusca) return;
 
-  campoBusca.addEventListener('input', () => {
-    filtro.busca = campoBusca.value;
-    paginaAtual = 1;
-    desenhar();
-  });
+  filtro.busca = campoBusca.value;
+  paginaAtual = 1;
+  desenhar();
+}
+
+function configurarBusca(): void {
+  campoBusca = pegar<HTMLInputElement>('.mr-busca');
+  campoBusca.addEventListener('input', aoDigitarBusca);
 }
 
 // Atalho "/" para focar a busca
 function configurarAtalhoBusca(): void {
-  document.addEventListener('keydown', (evento) => {
-    if (
-      evento.key !== '/' ||
-      evento.ctrlKey ||
-      evento.metaKey ||
-      evento.altKey
-    ) {
-      return;
-    }
+  document.addEventListener('keydown', aoPressionarTecla);
+}
 
-    const alvo = evento.target as HTMLElement | null;
+function aoPressionarTecla(evento: KeyboardEvent): void {
+  if (
+    evento.key !== '/' ||
+    evento.ctrlKey ||
+    evento.metaKey ||
+    evento.altKey
+  ) {
+    return;
+  }
 
-    if (alvo?.matches('input, textarea, select, [contenteditable="true"]')) {
-      return;
-    }
+  const alvo = evento.target as HTMLElement | null;
 
-    evento.preventDefault();
-    pegar<HTMLInputElement>('.mr-busca').focus();
-  });
+  if (alvo?.matches('input, textarea, select, [contenteditable="true"]')) {
+    return;
+  }
+
+  evento.preventDefault();
+  pegar<HTMLInputElement>('.mr-busca').focus();
 }
 
 // Configura a ordenação da grade
@@ -839,23 +871,6 @@ function configurarOrdem(): void {
     desenhar();
   });
 }
-
-// Monta o layout
-montarLayout('painel');
-
-// Monta o cabeçalho e o estado inicial dos filtros
-montarCabecalho();
-atualizarBotoes();
-
-// Configura os controles
-configurarFiltros();
-configurarBusca();
-configurarAtalhoBusca();
-configurarOrdem();
-
-// Carrega o painel ao abrir a página e liga a atualização automática
-void carregar();
-if (!document.hidden) iniciarPolling();
 
 // Destaca o card movimentado
 function destacarCard(recursoId: string): void {
@@ -874,9 +889,75 @@ function destacarCard(recursoId: string): void {
   }, 2000);
 }
 
-// Atualiza o painel após uma movimentação
-aoMovimentar((mov) => {
-  void carregar().then(() => {
-    destacarCard(mov.reserva.recurso_id);
+// ============================================================
+// MONTAR / DESMONTAR (chamados pelo roteador)
+// ============================================================
+
+/** Desenha a tela dentro de #conteudo e liga tudo o que ela precisa. */
+export function montar(container: HTMLElement): void {
+  // Estado limpo: a tela pode ser montada mais de uma vez na mesma sessão.
+  recursosCarregados = [];
+  reservasCarregadas = [];
+  filtro.tipo = 'todos';
+  filtro.status = 'todos';
+  filtro.busca = '';
+  filtro.ordem = 'padrao';
+  primeiroCarregamento = true;
+  carregando = false;
+  assinaturaDados = '';
+  paginaAtual = 1;
+  ativo = true;
+  geracao += 1;
+
+  // O HTML da tela (que antes ficava no index.html) vem deste módulo.
+  container.innerHTML = TEMPLATE_PAINEL;
+
+  // Agora que o HTML existe, encontramos os elementos da paginação.
+  navPaginacao = pegar<HTMLElement>('#paginacao-recursos-nav');
+  listaPaginacao = pegar<HTMLUListElement>('#paginacao-recursos');
+  textoPaginacao = pegar<HTMLElement>('#texto-paginacao-recursos');
+
+  // Cabeçalho e estado inicial dos filtros
+  montarCabecalho();
+  atualizarBotoes();
+
+  // Controles da tela
+  configurarFiltros();
+  configurarBusca();
+  configurarAtalhoBusca();
+  configurarOrdem();
+
+  // Atualiza ao voltar para a aba
+  document.addEventListener('visibilitychange', aoTrocarVisibilidade);
+
+  // Atualiza o painel depois de uma movimentação feita na própria tela
+  cancelarMovimentacao = aoMovimentar((mov) => {
+    void carregar().then(() => {
+      if (ativo) destacarCard(mov.reserva.recurso_id);
+    });
   });
-});
+
+  // Carrega os dados e liga a atualização automática
+  void carregar();
+  if (!document.hidden) iniciarPolling();
+}
+
+/** Para tudo o que a tela deixou rodando (principalmente o polling). */
+export function desmontar(): void {
+  ativo = false;
+  geracao += 1;
+  pararPolling();
+
+  document.removeEventListener('visibilitychange', aoTrocarVisibilidade);
+  document.removeEventListener('keydown', aoPressionarTecla);
+
+  // A barra superior é fixa: remove o listener e limpa a busca dela.
+  if (campoBusca) {
+    campoBusca.removeEventListener('input', aoDigitarBusca);
+    campoBusca.value = '';
+    campoBusca = null;
+  }
+
+  cancelarMovimentacao?.();
+  cancelarMovimentacao = null;
+}

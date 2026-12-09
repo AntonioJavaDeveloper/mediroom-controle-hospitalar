@@ -1,37 +1,11 @@
-﻿<!doctype html>
-<html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cadastrar ativo · MediRoom</title>
+// ============================================================
+// cadastro-html.ts: HTML da tela de Cadastrar ativo
+// Antes esse bloco ficava no cadastro.html. Agora a tela e montada
+// dentro de #conteudo pelo cadastro.ts (funcao montar).
+// E so marcacao estatica: nao ha dado de usuario aqui.
+// ============================================================
 
-
-  <!-- Fonte Nunito Sans -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap">
-
-
-  <!-- Bootstrap e ícones (pegue a versão 5.3 mais recente em getbootstrap.com) -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
-
-  <!-- Nossos estilos: SEMPRE depois do Bootstrap -->
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/app.css">
-</head>
-<!-- mr-shell: mesmo tamanho de menu e barra superior em todas as telas -->
-<body class="mr-shell">
-  <a class="visually-hidden-focusable" href="#conteudo">Pular para o conteúdo</a>
-
-
-  <div class="mr-app">
-    <nav id="menu-lateral" class="mr-menu" aria-label="Menu principal"></nav>
-    <div class="mr-area">
-      <header id="barra-superior" class="mr-topo"></header>
-
-      <main id="conteudo" class="mr-cadastro">
+export const TEMPLATE_CADASTRO = String.raw`
         <nav class="mr-breadcrumb" aria-label="breadcrumb">
           <ol class="breadcrumb">
             <li class="breadcrumb-item">Gestão</li>
@@ -118,7 +92,7 @@
               <p id="cadastro-mensagem" role="alert"></p>
 
               <div class="mr-form-acoes">
-                <a href="index.html" class="btn mr-btn-limpar">Cancelar</a>
+                <a href="#/painel" class="btn mr-btn-limpar">Cancelar</a>
                 <button type="submit" id="btn-cadastrar" class="btn btn-primary mr-btn-cadastrar">
                   <i class="bi bi-check-lg" aria-hidden="true"></i>
                   Cadastrar ativo
@@ -137,18 +111,5 @@
             </p>
           </aside>
         </div>
-      </main>
-    </div>
-  </div>
-
-
-  <div id="avisos" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
-
-
-
-  <!-- Bootstrap JS (cria a variável global `bootstrap`) -->
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <!-- Nosso código: type="module" é obrigatório para usar import -->
-  <script type="module" src="dist/paginas/cadastro.js"></script>
-</body>
-</html>
+      
+`;

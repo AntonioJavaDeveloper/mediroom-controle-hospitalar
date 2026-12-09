@@ -1,33 +1,11 @@
-﻿<!doctype html>
-<html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Responsáveis · MediRoom</title>
+// ============================================================
+// responsaveis-html.ts: HTML da tela de Responsaveis
+// Antes esse bloco ficava no responsaveis.html. Agora a tela e montada
+// dentro de #conteudo pelo responsaveis.ts (funcao montar).
+// E so marcacao estatica: nao ha dado de usuario aqui.
+// ============================================================
 
-  <!-- Fonte Nunito Sans -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap">
-
-  <!-- Bootstrap e ícones (pegue a versão 5.3 mais recente em getbootstrap.com) -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-
-  <!-- Nossos estilos: SEMPRE depois do Bootstrap -->
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/app.css">
-</head>
-<body class="mr-shell">
-  <a class="visually-hidden-focusable" href="#conteudo">Pular para o conteúdo</a>
-
-  <div class="mr-app">
-    <nav id="menu-lateral" class="mr-menu" aria-label="Menu principal"></nav>
-
-    <div class="mr-area">
-      <header id="barra-superior" class="mr-topo"></header>
-
-      <main id="conteudo">
+export const TEMPLATE_RESPONSAVEIS = String.raw`
         <nav aria-label="breadcrumb" class="mr-breadcrumb">
           <ol class="breadcrumb mb-2">
             <li class="breadcrumb-item">Gestão</li>
@@ -143,18 +121,5 @@
             <p class="mr-lista-vazia" id="responsaveis-vazio" hidden></p>
           </section>
         </div>
-      </main>
-    </div>
-  </div>
-
-
-
-
-  <div id="avisos" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
-
-  <!-- Bootstrap JS (cria a variável global `bootstrap`) -->
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <!-- Nosso código: type="module" é obrigatório para usar import -->
-  <script type="module" src="dist/paginas/responsaveis.js"></script>
-</body>
-</html>
+      
+`;

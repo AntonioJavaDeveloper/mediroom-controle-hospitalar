@@ -2,12 +2,12 @@ import * as api from '../api/api.js';
 import type { Recurso, Reserva } from '../tipos.js';
 import { pegar } from '../util/dom.js';
 import { data, duracao, hora } from '../util/formatar.js';
-import { montarLayout } from '../componentes/layout.js';
 import '../componentes/retirada.js'; // liga o botão "Nova retirada" da barra superior
 import { abrirDevolucao } from '../componentes/devolucao.js';
 import { aoMovimentar } from '../util/eventos.js';
 import { registrarFalha, registrarSucesso } from '../util/conexao.js';
 import { tipoDoRecurso as tipoDoRecursoCadastrado } from '../tipos.js';
+import { TEMPLATE_HISTORICO } from './historico-html.js';
 
 const POR_PAGINA = 10;
 
@@ -22,39 +22,29 @@ const filtro: { aba: Aba; busca: string; periodo: Periodo; tipo: Tipo } = {
     tipo: 'todos',
 };
 
-const corpo = pegar<HTMLTableSectionElement>('#corpo-historico');
-const template = pegar<HTMLTemplateElement>('#tpl-linha');
-const mensagem = pegar('#mensagem-historico');
-const textoPaginacao = pegar('#texto-paginacao');
-const paginacao = pegar<HTMLUListElement>('#paginacao');
-const campoBusca = pegar<HTMLInputElement>('#busca');
-const campoPeriodo = pegar<HTMLSelectElement>('#periodo');
-const campoTipo = pegar<HTMLSelectElement>('#tipo');
-const botaoLimpar = pegar<HTMLButtonElement>('#btn-limpar');
-const botaoExportar = pegar<HTMLButtonElement>('#btn-exportar');
+// Elementos da tela: são encontrados depois que a tela é montada
+let corpo: HTMLTableSectionElement;
+let template: HTMLTemplateElement;
+let mensagem: HTMLElement;
+let textoPaginacao: HTMLElement;
+let paginacao: HTMLUListElement;
+let campoBusca: HTMLInputElement;
+let campoPeriodo: HTMLSelectElement;
+let campoTipo: HTMLSelectElement;
+let botaoLimpar: HTMLButtonElement;
+let botaoExportar: HTMLButtonElement;
 
 const reservas: Reserva[] = [];
 const recursos = new Map<string, Recurso>();
 let paginaAtual = 1;
 let primeiroCarregamento = true;
 
-const abas: { nome: Aba; botao: HTMLButtonElement; contador: HTMLElement }[] = [
-    {
-        nome: 'ativas',
-        botao: pegar<HTMLButtonElement>('#aba-ativas'),
-        contador: pegar('#cont-ativas'),
-    },
-    {
-        nome: 'concluidas',
-        botao: pegar<HTMLButtonElement>('#aba-concluidas'),
-        contador: pegar('#cont-concluidas'),
-    },
-    {
-        nome: 'todas',
-        botao: pegar<HTMLButtonElement>('#aba-todas'),
-        contador: pegar('#cont-todas'),
-    },
-];
+// Muda a cada montagem/desmontagem para descartar respostas atrasadas.
+let geracao = 0;
+let cancelarMovimentacao: (() => void) | null = null;
+
+// Abas (preenchidas no montar, depois que o HTML existe)
+let abas: { nome: Aba; botao: HTMLButtonElement; contador: HTMLElement }[] = [];
 
 function normalizar(texto: string): string {
     return texto
@@ -433,11 +423,17 @@ async function carregar(): Promise<void> {
         mostrarSkeleton();
     }
 
+    const minhaGeracao = geracao;
+
     try {
         const [listaReservas, listaRecursos] = await Promise.all([
             api.listarReservas(),
             api.listarRecursos(),
         ]);
+
+        // Se o usuário já trocou de tela, descarta esta resposta atrasada.
+        if (minhaGeracao !== geracao) return;
+
         reservas.length = 0;
         recursos.clear();
         reservas.push(
@@ -449,6 +445,8 @@ async function carregar(): Promise<void> {
         desenhar();
         registrarSucesso();
     } catch (erro) {
+        if (minhaGeracao !== geracao) return;
+
         corpo.replaceChildren();
         textoPaginacao.textContent = '';
         const detalhe = erro instanceof Error ? erro.message : 'Erro inesperado.';
@@ -458,14 +456,65 @@ async function carregar(): Promise<void> {
         console.error('Erro ao carregar histórico de movimentações:', erro);
         registrarFalha();
     } finally {
-        primeiroCarregamento = false;
-        corpo.removeAttribute('aria-busy');
+        if (minhaGeracao === geracao) {
+            primeiroCarregamento = false;
+            corpo.removeAttribute('aria-busy');
+        }
     }
 }
 
-montarLayout('historico');
-ligarEventos();
-aoMovimentar(() => {
+// ============================================================
+// MONTAR / DESMONTAR (chamados pelo roteador)
+// ============================================================
+
+/** Desenha a tela dentro de #conteudo e liga tudo o que ela precisa. */
+export function montar(container: HTMLElement): void {
+    // Estado limpo: a tela pode ser montada mais de uma vez na mesma sessão.
+    reservas.length = 0;
+    recursos.clear();
+    paginaAtual = 1;
+    primeiroCarregamento = true;
+    filtro.aba = 'todas';
+    filtro.busca = '';
+    filtro.periodo = 'todos';
+    filtro.tipo = 'todos';
+    geracao += 1;
+
+    // O HTML da tela (que antes ficava no historico.html) vem deste módulo.
+    container.innerHTML = TEMPLATE_HISTORICO;
+
+    // Agora que o HTML existe, encontramos os elementos da tela.
+    corpo = pegar<HTMLTableSectionElement>('#corpo-historico');
+    template = pegar<HTMLTemplateElement>('#tpl-linha');
+    mensagem = pegar('#mensagem-historico');
+    textoPaginacao = pegar('#texto-paginacao');
+    paginacao = pegar<HTMLUListElement>('#paginacao');
+    campoBusca = pegar<HTMLInputElement>('#busca');
+    campoPeriodo = pegar<HTMLSelectElement>('#periodo');
+    campoTipo = pegar<HTMLSelectElement>('#tipo');
+    botaoLimpar = pegar<HTMLButtonElement>('#btn-limpar');
+    botaoExportar = pegar<HTMLButtonElement>('#btn-exportar');
+
+    abas = [
+        { nome: 'ativas', botao: pegar<HTMLButtonElement>('#aba-ativas'), contador: pegar('#cont-ativas') },
+        { nome: 'concluidas', botao: pegar<HTMLButtonElement>('#aba-concluidas'), contador: pegar('#cont-concluidas') },
+        { nome: 'todas', botao: pegar<HTMLButtonElement>('#aba-todas'), contador: pegar('#cont-todas') },
+    ];
+
+    ligarEventos();
+
+    // Atualiza a lista quando uma retirada/devolução acontece.
+    cancelarMovimentacao = aoMovimentar(() => {
+        void carregar();
+    });
+
     void carregar();
-});
-void carregar();
+}
+
+/** Para tudo o que a tela deixou rodando. */
+export function desmontar(): void {
+    geracao += 1;
+
+    cancelarMovimentacao?.();
+    cancelarMovimentacao = null;
+}

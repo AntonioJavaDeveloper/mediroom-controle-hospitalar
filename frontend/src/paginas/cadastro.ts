@@ -6,8 +6,8 @@ import { hora } from "../util/formatar.js";
 import { registrarFalha, registrarSucesso } from "../util/conexao.js";
 import { confirmarAcao, falha } from "../componentes/confirmacao.js";
 import type { ResumoConfirmacao, ResultadoConfirmacao } from "../componentes/confirmacao.js";
-import { montarLayout } from "../componentes/layout.js";
 import "../componentes/retirada.js"; // liga o botão "Nova retirada" da barra superior
+import { TEMPLATE_CADASTRO } from "./cadastro-html.js";
 
 type RegraPatrimonio = { prefixo: string; digitos: number; max: number; regex: RegExp };
 
@@ -17,17 +17,21 @@ const REGRAS: Record<TipoRecurso, RegraPatrimonio> = {
   equipamento: { prefixo: "PAT-EQ-", digitos: 4, max: 10, regex: /^PAT-EQ-[A-Z0-9]{1,10}$/ },
 };
 
-const form = pegar<HTMLFormElement>("#form-cadastro");
-const campoNome = pegar<HTMLInputElement>("#nome");
-const campoPatrimonio = pegar<HTMLInputElement>("#patrimonio");
-const campoPrefixo = pegar<HTMLElement>("#patrimonio-prefixo");
-const radioSala = pegar<HTMLInputElement>("#tipo-sala");
-const botaoSugestao = pegar<HTMLButtonElement>("#btn-sugestao");
-const textoSugestao = pegar<HTMLElement>("#btn-sugestao-texto");
-const mensagemGeral = pegar<HTMLElement>("#cadastro-mensagem");
-const areaPrevia = pegar<HTMLElement>("#previa");
+// Elementos do formulário: são encontrados depois que a tela é montada
+let form: HTMLFormElement;
+let campoNome: HTMLInputElement;
+let campoPatrimonio: HTMLInputElement;
+let campoPrefixo: HTMLElement;
+let radioSala: HTMLInputElement;
+let botaoSugestao: HTMLButtonElement;
+let textoSugestao: HTMLElement;
+let mensagemGeral: HTMLElement;
+let areaPrevia: HTMLElement;
 
 let recursos: Recurso[] = [];
+
+// Muda a cada montagem/desmontagem para descartar respostas atrasadas.
+let geracao = 0;
 
 function tipoSelecionado(): TipoRecurso {
   return radioSala.checked ? "sala" : "equipamento";
@@ -287,21 +291,28 @@ function enviar(evento: SubmitEvent): void {
   });
 }
 
-async function iniciar(): Promise<void> {
-  montarLayout("cadastro");
+// ============================================================
+// MONTAR / DESMONTAR (chamados pelo roteador)
+// ============================================================
 
-  montarPrevia();
-  aplicarTipoNoPatrimonio();
-  atualizarPrevia();
+// Busca a lista de ativos (para sugerir o próximo código e impedir duplicados)
+async function carregarRecursos(): Promise<void> {
+  const minhaGeracao = geracao;
 
   try {
-    recursos = await api.listarRecursos();
+    const lista = await api.listarRecursos();
+    if (minhaGeracao !== geracao) return; // saiu da tela: descarta a resposta
+    recursos = lista;
     registrarSucesso();
   } catch {
+    if (minhaGeracao !== geracao) return;
     recursos = [];
     registrarFalha();
   }
+}
 
+// Liga os eventos do formulário e da pré-visualização
+function ligarEventos(): void {
   campoNome.addEventListener("blur", validarNome);
   campoNome.addEventListener("input", () => {
     limparErro(campoNome);
@@ -342,4 +353,35 @@ async function iniciar(): Promise<void> {
   form.addEventListener("submit", enviar);
 }
 
-void iniciar();
+/** Desenha a tela dentro de #conteudo e liga tudo o que ela precisa. */
+export function montar(container: HTMLElement): void {
+  recursos = [];
+  geracao += 1;
+
+  // O HTML da tela (que antes ficava no cadastro.html) vem deste módulo.
+  container.innerHTML = TEMPLATE_CADASTRO;
+
+  // Agora que o HTML existe, encontramos os elementos do formulário.
+  form = pegar<HTMLFormElement>("#form-cadastro");
+  campoNome = pegar<HTMLInputElement>("#nome");
+  campoPatrimonio = pegar<HTMLInputElement>("#patrimonio");
+  campoPrefixo = pegar<HTMLElement>("#patrimonio-prefixo");
+  radioSala = pegar<HTMLInputElement>("#tipo-sala");
+  botaoSugestao = pegar<HTMLButtonElement>("#btn-sugestao");
+  textoSugestao = pegar<HTMLElement>("#btn-sugestao-texto");
+  mensagemGeral = pegar<HTMLElement>("#cadastro-mensagem");
+  areaPrevia = pegar<HTMLElement>("#previa");
+
+  montarPrevia();
+  aplicarTipoNoPatrimonio();
+  atualizarPrevia();
+  ligarEventos();
+
+  void carregarRecursos();
+}
+
+/** Para tudo o que a tela deixou rodando. */
+export function desmontar(): void {
+  geracao += 1;
+  recursos = [];
+}

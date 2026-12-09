@@ -5,7 +5,6 @@
 
 import { buscarResponsavelPorCredenciais, cadastrarResponsavel, listarResponsaveis } from '../api/api.js';
 import { ErroApi } from '../api/erros.js';
-import { montarLayout } from '../componentes/layout.js';
 import '../componentes/retirada.js'; // liga o botão "Nova retirada" da barra superior
 import { confirmarAcao, falha } from '../componentes/confirmacao.js';
 import type { ResumoConfirmacao, ResultadoConfirmacao } from '../componentes/confirmacao.js';
@@ -13,25 +12,33 @@ import { avisar } from '../util/aviso.js';
 import { registrarFalha, registrarSucesso } from '../util/conexao.js';
 import { pegar } from '../util/dom.js';
 import { hora, iniciais } from '../util/formatar.js';
+import { TEMPLATE_RESPONSAVEIS } from './responsaveis-html.js';
 import type { Responsavel } from '../tipos.js';
 
 // ---------- 1. ELEMENTOS ----------
-const form = pegar<HTMLFormElement>('#form-responsavel');
-const nomeInput = pegar<HTMLInputElement>('#responsavel-nome');
-const credenciaisInput = pegar<HTMLInputElement>('#responsavel-credenciais');
-const setorInput = pegar<HTMLInputElement>('#responsavel-setor');
+// São encontrados depois que a tela é montada.
+let form: HTMLFormElement;
+let nomeInput: HTMLInputElement;
+let credenciaisInput: HTMLInputElement;
+let setorInput: HTMLInputElement;
 
-const corpo = pegar<HTMLTableSectionElement>('#corpo-responsaveis');
-const tabela = pegar<HTMLTableElement>('.mr-tabela-responsaveis');
-const busca = pegar<HTMLInputElement>('#busca-responsaveis');
-const contagem = pegar<HTMLElement>('#contagem-responsaveis');
-const vazio = pegar<HTMLElement>('#responsaveis-vazio');
+let corpo: HTMLTableSectionElement;
+let tabela: HTMLTableElement;
+let busca: HTMLInputElement;
+let contagem: HTMLElement;
+let vazio: HTMLElement;
 
 type Campo = HTMLInputElement;
-const campos: Campo[] = [nomeInput, credenciaisInput, setorInput];
+let campos: Campo[] = [];
 
 // ---------- 2. ESTADO ----------
 let responsaveis: Responsavel[] = [];
+
+// Evita dois envios enquanto a verificação de credenciais está no ar
+let verificando = false;
+
+// Muda a cada montagem/desmontagem para descartar respostas atrasadas.
+let geracao = 0;
 
 // ---------- 3. APOIO ----------
 function normalizar(texto: string): string {
@@ -187,11 +194,17 @@ function desenharLista(): void {
 }
 
 async function carregar(): Promise<void> {
+  const minhaGeracao = geracao;
+
   try {
-    responsaveis = await listarResponsaveis();
+    const lista = await listarResponsaveis();
+    if (minhaGeracao !== geracao) return; // saiu da tela: descarta a resposta
+    responsaveis = lista;
     desenharLista();
     registrarSucesso();
   } catch (erro) {
+    if (minhaGeracao !== geracao) return;
+
     const mensagem = erro instanceof Error
       ? erro.message
       : 'Não foi possível carregar os responsáveis.';
@@ -270,6 +283,8 @@ function montarResumo(): ResumoConfirmacao {
 }
 
 // ---------- 6. EVENTOS ----------
+// Liga os eventos do formulário e da lista (chamado no montar).
+function ligarEventos(): void {
 for (const campo of campos) {
   campo.addEventListener('input', () => {
     if (campo.classList.contains('is-invalid') && campo.value.trim() !== '') {
@@ -277,9 +292,6 @@ for (const campo of campos) {
     }
   });
 }
-
-// Evita dois envios enquanto a verificação de credenciais está no ar
-let verificando = false;
 
 form.addEventListener('submit', async (evento) => {
   evento.preventDefault();
@@ -335,10 +347,45 @@ form.addEventListener('reset', () => {
 });
 
 busca.addEventListener('input', desenharLista);
+}
 
-// ---------- 7. INÍCIO ----------
-montarLayout('responsaveis');
-tabela.hidden = true;
-vazio.hidden = true;
-contagem.textContent = 'Carregando...';
-void carregar();
+// ============================================================
+// MONTAR / DESMONTAR (chamados pelo roteador)
+// ============================================================
+
+/** Desenha a tela dentro de #conteudo e liga tudo o que ela precisa. */
+export function montar(container: HTMLElement): void {
+  responsaveis = [];
+  verificando = false;
+  geracao += 1;
+
+  // O HTML da tela (que antes ficava no responsaveis.html) vem deste módulo.
+  container.innerHTML = TEMPLATE_RESPONSAVEIS;
+
+  // Agora que o HTML existe, encontramos os elementos da tela.
+  form = pegar<HTMLFormElement>('#form-responsavel');
+  nomeInput = pegar<HTMLInputElement>('#responsavel-nome');
+  credenciaisInput = pegar<HTMLInputElement>('#responsavel-credenciais');
+  setorInput = pegar<HTMLInputElement>('#responsavel-setor');
+  corpo = pegar<HTMLTableSectionElement>('#corpo-responsaveis');
+  tabela = pegar<HTMLTableElement>('.mr-tabela-responsaveis');
+  busca = pegar<HTMLInputElement>('#busca-responsaveis');
+  contagem = pegar<HTMLElement>('#contagem-responsaveis');
+  vazio = pegar<HTMLElement>('#responsaveis-vazio');
+  campos = [nomeInput, credenciaisInput, setorInput];
+
+  ligarEventos();
+
+  tabela.hidden = true;
+  vazio.hidden = true;
+  contagem.textContent = 'Carregando...';
+
+  void carregar();
+}
+
+/** Para tudo o que a tela deixou rodando. */
+export function desmontar(): void {
+  geracao += 1;
+  responsaveis = [];
+  verificando = false;
+}

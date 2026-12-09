@@ -4,6 +4,8 @@ import { USUARIO_ATUAL } from '../api/config.js';
 
 type Pagina = 'painel' | 'historico' | 'cadastro' | 'responsaveis';
 
+export type { Pagina };
+
 interface ItemMenu {
   id: Pagina;
   secao: string;
@@ -14,17 +16,16 @@ interface ItemMenu {
 }
 
 const ITENS: ItemMenu[] = [
-  { id: 'painel', secao: 'Operação', rotulo: 'Painel de recursos', curto: 'Painel', icone: 'grid', href: 'index.html' },
-  { id: 'historico', secao: 'Operação', rotulo: 'Movimentações', curto: 'Movimentações', icone: 'clock-history', href: 'historico.html' },
-  { id: 'cadastro', secao: 'Gestão', rotulo: 'Cadastrar ativo', curto: 'Cadastrar', icone: 'plus-square', href: 'cadastro.html' },
-  { id: 'responsaveis', secao: 'Gestão', rotulo: 'Responsáveis', curto: 'Responsáveis', icone: 'people', href: 'responsaveis.html' },
+  { id: 'painel', secao: 'Operação', rotulo: 'Painel de recursos', curto: 'Painel', icone: 'grid', href: '#/painel' },
+  { id: 'historico', secao: 'Operação', rotulo: 'Movimentações', curto: 'Movimentações', icone: 'clock-history', href: '#/movimentacoes' },
+  { id: 'cadastro', secao: 'Gestão', rotulo: 'Cadastrar ativo', curto: 'Cadastrar', icone: 'plus-square', href: '#/cadastro' },
+  { id: 'responsaveis', secao: 'Gestão', rotulo: 'Responsáveis', curto: 'Responsáveis', icone: 'people', href: '#/responsaveis' },
 ];
 
-function itemMenu(item: ItemMenu, paginaAtiva: Pagina): string {
-  const atual = item.id === paginaAtiva ? ' aria-current="page"' : '';
+function itemMenu(item: ItemMenu): string {
   const contador = item.id === 'historico' ? '<span id="contador-movimentacoes" class="mr-contador"></span>' : '';
   return `
-    <a class="mr-menu-item" href="${item.href}"${atual}>
+    <a class="mr-menu-item" href="${item.href}" data-pagina="${item.id}">
       <i class="bi bi-${item.icone}" aria-hidden="true"></i>
       <span class="mr-rotulo">${item.rotulo}</span>
       <span class="mr-rotulo-curto">${item.curto}</span>
@@ -36,12 +37,12 @@ function iniciais(nome: string): string {
   return nome.split(' ').filter(Boolean).slice(0, 2).map((p) => p.charAt(0)).join('').toUpperCase();
 }
 
-export function montarLayout(paginaAtiva: Pagina): void {
+export function montarLayout(): void {
   const grupo = (secao: string) =>
-    ITENS.filter((i) => i.secao === secao).map((i) => itemMenu(i, paginaAtiva)).join('');
+    ITENS.filter((i) => i.secao === secao).map((i) => itemMenu(i)).join('');
 
   pegar('#menu-lateral').innerHTML = `
-    <a class="mr-marca" href="index.html" aria-label="MediRoom — ir para o painel">
+    <a class="mr-marca" href="#/painel" aria-label="MediRoom — ir para o painel">
       <span class="mr-logo"><i class="bi bi-activity" aria-hidden="true"></i></span>
       <span>
         <span class="mr-marca-nome">Medi<span class="mr-marca-room">Room</span></span>
@@ -81,4 +82,15 @@ export function montarLayout(paginaAtiva: Pagina): void {
 
   // Restaura o estado de conexão que a página anterior deixou salvo
   aplicarEstadoConexao();
+}
+
+/** Marca o item do menu da tela atual, sem recriar o menu (evita a piscada). */
+export function marcarPaginaAtiva(pagina: Pagina): void {
+  document.querySelectorAll<HTMLAnchorElement>('.mr-menu-item').forEach((item) => {
+    if (item.dataset.pagina === pagina) {
+      item.setAttribute('aria-current', 'page');
+    } else {
+      item.removeAttribute('aria-current');
+    }
+  });
 }
