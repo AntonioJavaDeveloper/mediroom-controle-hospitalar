@@ -1476,6 +1476,57 @@
   gap: 3px;
 }
 
+.mr-gaveta-recurso-select {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--mr-linha-2);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--mr-tinta);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mr-gaveta-recurso-select:focus-visible {
+  border-color: var(--mr-tinta);
+  outline: 2px solid var(--mr-tinta);
+  outline-offset: 2px;
+}
+
+/* Menu no mesmo padrão dos demais selects (Chrome/Edge com base-select). */
+@supports (appearance: base-select) {
+  .mr-gaveta-recurso-select,
+  .mr-gaveta-recurso-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .mr-gaveta-recurso-select::picker(select) {
+    margin-top: 6px;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid var(--mr-linha-2);
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(28, 27, 26, 0.14);
+  }
+
+  .mr-gaveta-recurso-select option {
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+
+  .mr-gaveta-recurso-select option:checked {
+    background: var(--mr-verde-fundo);
+    color: var(--mr-verde);
+    font-weight: 700;
+  }
+
+  .mr-gaveta-recurso-select option::checkmark { display: none; }
+}
+
 .mr-gaveta-recurso-nome {
   margin: 0;
   color: var(--mr-tinta);

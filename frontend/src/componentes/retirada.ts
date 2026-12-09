@@ -33,6 +33,8 @@ const avatar = pegar<HTMLElement>('#responsavel-avatar');
 const dataHora = pegar<HTMLElement>('#retirada-data-hora');
 const horaMobile = pegar<HTMLElement>('#retirada-hora');
 const trocar = pegar<HTMLButtonElement>('#retirada-trocar');
+const seletorRecurso = pegar<HTMLSelectElement>('#retirada-recurso');
+const detalhesRecurso = pegar<HTMLElement>('#retirada-recurso-detalhes');
 
 const resumoErro = pegar<HTMLElement>('#retirada-resumo-erro');
 const resumoErroTexto = pegar<HTMLElement>('#retirada-resumo-erro-texto');
@@ -56,6 +58,8 @@ let responsaveis: Responsavel[] = [...RESPONSAVEIS_PADRAO];
 
 // Guarda o recurso que está sendo retirado (começa vazio).
 let recursoAtual: Recurso | null = null;
+let recursosDisponiveis: Recurso[] = [];
+let modoSelecao = false;         // gaveta aberta pelo botão "Nova retirada"
 let resumoAtivo = false;
 let irParaBusca = false;
 let botaoQueAbriu: HTMLElement | null = null;
@@ -291,12 +295,63 @@ function preencherDataHora(): void {
 }
 
 // ---------- 6. ABRIR A GAVETA ----------
+function atualizarResumoDoRecurso(recurso: Recurso): void {
+  const tipo = tipoDoRecurso(recurso);
+
+  subtitulo.textContent = tipo === 'sala'
+    ? 'A sala ficará indisponível até a devolução.'
+    : 'O equipamento ficará indisponível até a devolução.';
+
+  nome.textContent = recurso.nome;
+  patrimonio.textContent = recurso.patrimonio;
+  icone.className = tipo === 'sala' ? 'bi bi-door-open' : 'bi bi-box-seam';
+
+  status.className = 'mr-badge mr-badge-livre mr-badge-dot';
+  status.textContent = 'Disponível';
+}
+
+function preencherOpcoesDeRecurso(): void {
+  const disponiveis = recursosDisponiveis
+    .filter((recurso) => recurso.disponivel)
+    .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+
+  const vazia = document.createElement('option');
+  vazia.value = '';
+  vazia.textContent = disponiveis.length > 0
+    ? 'Selecione um ativo disponível'
+    : 'Nenhum ativo disponível no momento';
+  vazia.disabled = disponiveis.length === 0;
+  vazia.selected = true;
+
+  const opcoes = disponiveis.map((recurso) => {
+    const opcao = document.createElement('option');
+    opcao.value = recurso.id;
+    opcao.textContent = `${recurso.nome} · ${recurso.patrimonio}`;
+    return opcao;
+  });
+
+  seletorRecurso.replaceChildren(vazia, ...opcoes);
+}
+
+async function carregarRecursosParaSelecao(): Promise<void> {
+  try {
+    recursosDisponiveis = await api.listarRecursos();
+  } catch {
+    recursosDisponiveis = [];
+  }
+
+  if (modoSelecao) {
+    preencherOpcoesDeRecurso();
+  }
+}
+
 export function abrirRetirada(recurso: Recurso): void {
   if (!recurso.disponivel) {
     avisar(`${recurso.nome} não está disponível para retirada.`, 'erro');
     return;
   }
 
+  modoSelecao = false;
   recursoAtual = recurso;
   irParaBusca = false;
 
@@ -310,18 +365,11 @@ export function abrirRetirada(recurso: Recurso): void {
   limparConflito();              // a gaveta pode ter ficado no estado de conflito
   limparTodosOsErros();
 
-  const tipo = tipoDoRecurso(recurso);
+  seletorRecurso.hidden = true;
+  detalhesRecurso.hidden = false;
+  trocar.hidden = false;
 
-  subtitulo.textContent = tipo === 'sala'
-    ? 'A sala ficará indisponível até a devolução.'
-    : 'O equipamento ficará indisponível até a devolução.';
-
-  nome.textContent = recurso.nome;
-  patrimonio.textContent = recurso.patrimonio;
-  icone.className = tipo === 'sala' ? 'bi bi-door-open' : 'bi bi-box-seam';
-
-  status.className = 'mr-badge mr-badge-livre mr-badge-dot';
-  status.textContent = 'Disponível';
+  atualizarResumoDoRecurso(recurso);
 
   // Já preenche o responsável com quem está logado (prevenção de erros).
   const atual = responsaveis.find((pessoa) => pessoa.nome === USUARIO_ATUAL.nome)
@@ -336,6 +384,50 @@ export function abrirRetirada(recurso: Recurso): void {
   // O Bootstrap cuida de Esc, do foco dentro da gaveta, do fundo escuro
   // e de devolver o foco ao botão que abriu.
   bootstrap.Offcanvas.getOrCreateInstance(elGaveta).show();
+}
+
+/** Abre a mesma gaveta de retirada, mas sem ativo selecionado. */
+export function abrirNovaRetirada(): void {
+  modoSelecao = true;
+  recursoAtual = null;
+  irParaBusca = false;
+
+  botaoQueAbriu = document.activeElement instanceof HTMLElement
+    ? document.activeElement
+    : null;
+
+  form.reset();
+  limparConflito();
+  limparTodosOsErros();
+
+  subtitulo.textContent = 'Escolha o ativo que será retirado.';
+
+  detalhesRecurso.hidden = true;
+  trocar.hidden = true;
+  seletorRecurso.hidden = false;
+
+  const carregando = document.createElement('option');
+  carregando.value = '';
+  carregando.textContent = 'Carregando ativos...';
+  carregando.disabled = true;
+  carregando.selected = true;
+  seletorRecurso.replaceChildren(carregando);
+
+  botao.disabled = true;
+
+  const atual = responsaveis.find((pessoa) => pessoa.nome === USUARIO_ATUAL.nome)
+    ?? responsaveis[0];
+
+  responsavel.value = atual ? String(atual.id) : '';
+  atualizarAvatar();
+  sincronizarEquipe();
+
+  preencherDataHora();
+
+  bootstrap.Offcanvas.getOrCreateInstance(elGaveta).show();
+  seletorRecurso.focus();
+
+  void carregarRecursosParaSelecao();
 }
 
 // ---------- 7. VALIDAR AO SAIR DO CAMPO ----------
@@ -364,6 +456,26 @@ for (const campo of campos) {
 responsavel.addEventListener('change', () => {
   atualizarAvatar();
   sincronizarEquipe();
+});
+
+seletorRecurso.addEventListener('change', () => {
+  const recurso = recursosDisponiveis.find((item) => item.id === seletorRecurso.value) ?? null;
+
+  recursoAtual = recurso;
+
+  if (recurso === null) {
+    detalhesRecurso.hidden = true;
+    trocar.hidden = true;
+    botao.disabled = true;
+    return;
+  }
+
+  atualizarResumoDoRecurso(recurso);
+  seletorRecurso.hidden = true;
+  detalhesRecurso.hidden = false;
+  trocar.hidden = false;
+  botao.disabled = false;
+  procedimento.focus();
 });
 
 // ---------- 8. ENVIO ----------
@@ -447,13 +559,29 @@ form.addEventListener('submit', (evento) => {
 });
 
 // ---------- 9. TROCAR DE RECURSO ----------
-// "Trocar" fecha a gaveta e leva o foco para a busca do painel.
 trocar.addEventListener('click', () => {
+  // Na abertura pelo botão "Nova retirada", "Trocar" volta ao seletor.
+  if (modoSelecao) {
+    recursoAtual = null;
+    seletorRecurso.value = '';
+    seletorRecurso.hidden = false;
+    detalhesRecurso.hidden = true;
+    trocar.hidden = true;
+    limparConflito();
+    limparTodosOsErros();
+    botao.disabled = true;
+    subtitulo.textContent = 'Escolha o ativo que será retirado.';
+    seletorRecurso.focus();
+    return;
+  }
+
+  // Vindo de um card, "Trocar" fecha a gaveta e leva o foco para a busca.
   irParaBusca = true;
   fecharGaveta();
 });
 
 elGaveta.addEventListener('hidden.bs.offcanvas', () => {
+  modoSelecao = false;
   limparConflito();
 
   if (irParaBusca) {
@@ -469,6 +597,15 @@ elGaveta.addEventListener('hidden.bs.offcanvas', () => {
   }
 
   botaoQueAbriu = null;
+});
+
+// Botão "Nova retirada" da barra superior: abre a gaveta sem ativo escolhido.
+document.addEventListener('click', (evento) => {
+  const alvo = evento.target;
+
+  if (alvo instanceof Element && alvo.closest('#btn-nova-retirada')) {
+    abrirNovaRetirada();
+  }
 });
 
 // Monta o fallback na hora e atualiza com a lista da API em seguida.
