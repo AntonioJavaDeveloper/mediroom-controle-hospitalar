@@ -6,9 +6,12 @@
 import { cadastrarResponsavel, listarResponsaveis } from '../api/api.js';
 import { ErroApi } from '../api/erros.js';
 import { montarLayout } from '../componentes/layout.js';
+import { confirmarAcao } from '../componentes/confirmacao.js';
+import type { ResumoConfirmacao } from '../componentes/confirmacao.js';
 import { avisar } from '../util/aviso.js';
 import { registrarFalha, registrarSucesso } from '../util/conexao.js';
 import { pegar } from '../util/dom.js';
+import { hora, iniciais } from '../util/formatar.js';
 import type { Responsavel } from '../tipos.js';
 
 // ---------- 1. ELEMENTOS ----------
@@ -16,11 +19,6 @@ const form = pegar<HTMLFormElement>('#form-responsavel');
 const nomeInput = pegar<HTMLInputElement>('#responsavel-nome');
 const credenciaisInput = pegar<HTMLInputElement>('#responsavel-credenciais');
 const setorInput = pegar<HTMLInputElement>('#responsavel-setor');
-
-const botao = pegar<HTMLButtonElement>('#btn-cadastrar-responsavel');
-const spinner = pegar<HTMLElement>('#responsavel-spinner');
-const icone = pegar<HTMLElement>('#responsavel-icone');
-const textoBotao = pegar<HTMLElement>('#responsavel-texto-btn');
 
 const corpo = pegar<HTMLTableSectionElement>('#corpo-responsaveis');
 const tabela = pegar<HTMLTableElement>('.mr-tabela-responsaveis');
@@ -41,13 +39,6 @@ function normalizar(texto: string): string {
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
     .trim();
-}
-
-function iniciais(nomeCompleto: string): string {
-  const semTitulo = nomeCompleto.replace(/^(Dr\.|Dra\.|Enf\.|Enfª)\s+/u, '').trim();
-  const partes = semTitulo.split(/\s+/u).filter(Boolean);
-
-  return `${partes[0]?.charAt(0) ?? ''}${partes[1]?.charAt(0) ?? ''}`.toUpperCase();
 }
 
 function textoDeErro(campo: Campo): string {
@@ -215,22 +206,8 @@ async function carregar(): Promise<void> {
 }
 
 // ---------- 5. ENVIO ----------
-function prepararEnvio(ocupado: boolean): void {
-  botao.disabled = ocupado;
-  botao.setAttribute('aria-busy', String(ocupado));
-
-  spinner.hidden = !ocupado;
-  icone.hidden = ocupado;
-  textoBotao.textContent = ocupado ? 'Cadastrando...' : 'Cadastrar responsável';
-}
-
-async function enviar(): Promise<void> {
-  if (botao.disabled) {
-    return;
-  }
-
-  prepararEnvio(true);
-
+// Grava o responsável e devolve a hora do sucesso (ou null se falhou)
+async function cadastrar(): Promise<string | null> {
   try {
     const novo = await cadastrarResponsavel({
       nome: nomeInput.value.trim(),
@@ -241,11 +218,10 @@ async function enviar(): Promise<void> {
     responsaveis = [...responsaveis, novo];
     desenharLista();
 
-    avisar(`Responsável cadastrado: ${novo.nome}.`);
-
     form.reset();
     limparTodosOsErros();
-    nomeInput.focus();
+
+    return hora(new Date().toISOString());
   } catch (erro) {
     const mensagem = erro instanceof ErroApi && erro.status === 0
       ? 'Sem conexão com o servidor. Tente de novo.'
@@ -263,9 +239,32 @@ async function enviar(): Promise<void> {
     } else {
       avisar(mensagem, 'erro');
     }
-  } finally {
-    prepararEnvio(false);
+
+    return null;
   }
+}
+
+// Monta o resumo mostrado no modal de confirmação
+function montarResumo(): ResumoConfirmacao {
+  const nome = nomeInput.value.trim();
+  const credenciais = credenciaisInput.value.trim();
+  const setor = setorInput.value.trim();
+
+  return {
+    titulo: 'Cadastrar este responsável?',
+    subtitulo: 'Confira os dados de quem vai poder retirar ativos.',
+    icone: 'bi-person-plus',
+    destaque: { tipo: 'pessoa', titulo: nome, meta: credenciais },
+    linhas: [
+      { rotulo: 'Credenciais', valor: credenciais },
+      { rotulo: 'Setor', valor: setor },
+      { rotulo: 'Permissão', valor: 'Pode retirar e devolver ativos' },
+    ],
+    aviso: 'O nome passa a aparecer na retirada assim que você confirmar.',
+    textoConfirmar: 'Cadastrar responsável',
+    sucessoTitulo: 'Responsável cadastrado',
+    sucessoTexto: `${nome} já pode retirar ativos.`,
+  };
 }
 
 // ---------- 6. EVENTOS ----------
@@ -284,7 +283,10 @@ form.addEventListener('submit', (evento) => {
     return;
   }
 
-  void enviar();
+  // Confirma os dados em um modal central antes de gravar
+  confirmarAcao(montarResumo(), cadastrar, {
+    aoVoltar: () => nomeInput.focus(),
+  });
 });
 
 form.addEventListener('reset', () => {

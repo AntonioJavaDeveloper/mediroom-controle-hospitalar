@@ -520,7 +520,7 @@
     </div>
   </div>
 
-  <!-- Confirmação da retirada: modal central, com foco preso até concluir -->
+  <!-- Confirmação em modal central (retirada, cadastro...), com foco preso até concluir -->
   <div class="modal fade mr-confirmacao" id="modal-confirmacao" tabindex="-1"
        data-bs-backdrop="static"
        aria-labelledby="confirmacao-titulo" aria-describedby="confirmacao-subtitulo"
@@ -534,37 +534,20 @@
             <i class="bi bi-arrow-up-right" id="confirmacao-icone"></i>
           </span>
 
-          <h2 class="mr-confirmacao-titulo" id="confirmacao-titulo">Confirmar retirada?</h2>
-          <p class="mr-confirmacao-subtitulo" id="confirmacao-subtitulo">
-            Confira os dados de quem está retirando o ativo.
-          </p>
+          <h2 class="mr-confirmacao-titulo" id="confirmacao-titulo">Confirmar?</h2>
+          <p class="mr-confirmacao-subtitulo" id="confirmacao-subtitulo"></p>
 
-          <div class="mr-confirmacao-pessoa">
+          <div class="mr-confirmacao-pessoa" id="confirmacao-destaque">
             <span class="mr-gaveta-avatar mr-confirmacao-avatar" id="confirmacao-avatar" aria-hidden="true"></span>
+            <span class="mr-confirmacao-destaque-icone" id="confirmacao-destaque-icone"
+                  aria-hidden="true" hidden><i class="bi bi-box-seam"></i></span>
             <div>
-              <strong id="confirmacao-responsavel"></strong>
-              <span id="confirmacao-registro"></span>
+              <strong id="confirmacao-destaque-titulo"></strong>
+              <span id="confirmacao-destaque-meta"></span>
             </div>
           </div>
 
-          <dl class="mr-confirmacao-lista">
-            <div class="mr-confirmacao-linha">
-              <dt>Ativo</dt>
-              <dd id="confirmacao-ativo"></dd>
-            </div>
-            <div class="mr-confirmacao-linha">
-              <dt>Equipe / setor</dt>
-              <dd id="confirmacao-equipe"></dd>
-            </div>
-            <div class="mr-confirmacao-linha">
-              <dt>Procedimento</dt>
-              <dd id="confirmacao-procedimento"></dd>
-            </div>
-            <div class="mr-confirmacao-linha" id="confirmacao-observacao-linha">
-              <dt>Observação</dt>
-              <dd id="confirmacao-observacao"></dd>
-            </div>
-          </dl>
+          <dl class="mr-confirmacao-lista" id="confirmacao-linhas"></dl>
 
           <p class="mr-confirmacao-aviso">
             <i class="bi bi-info-circle" aria-hidden="true"></i>
@@ -579,7 +562,7 @@
           <button type="button" class="btn btn-primary mr-confirmacao-ok" data-conf-ok>
             <span class="spinner-border spinner-border-sm" data-conf-spinner aria-hidden="true" hidden></span>
             <i class="bi bi-check-lg" data-conf-icone aria-hidden="true"></i>
-            <span data-conf-texto>Confirmar retirada</span>
+            <span data-conf-texto>Confirmar</span>
           </button>
         </div>
 

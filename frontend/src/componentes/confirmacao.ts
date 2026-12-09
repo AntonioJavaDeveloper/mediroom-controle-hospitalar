@@ -2,21 +2,43 @@ import { pegar } from '../util/dom.js';
 import { iniciais } from '../util/formatar.js';
 
 /**
- * Modal central que confirma a retirada antes de gravar no servidor.
+ * Modal central de confirmação, usado em qualquer ação do MediRoom
+ * (retirada, cadastro de ativo...).
+ *
  * Fica com o foco preso (Tab/Shift+Tab não saem dele) e, ao confirmar,
- * troca para a animação do visto com a hora da retirada.
+ * troca para a animação do visto com a hora da operação.
  */
 
-export interface ResumoRetirada {
-  nome: string;          // nome do ativo
-  patrimonio: string;    // código do patrimônio
-  icone: string;         // classe do Bootstrap Icons conforme o tipo
-  responsavel: string;   // nome de quem retira
-  registro: string;      // credenciais (CRM, COREN...)
-  equipe: string;        // equipe / setor
-  procedimento: string;
-  observacao: string;    // pode vir vazio
-  verbo: string;         // "reservada" (salas) ou "retirado" (equipamentos)
+/** Bloco em destaque no topo do modal: a pessoa ou o ativo. */
+export interface DestaqueConfirmacao {
+  tipo: 'pessoa' | 'ativo';
+  titulo: string;   // nome da pessoa ou do ativo
+  meta: string;     // credenciais ou patrimônio
+  icone?: string;   // classe do Bootstrap Icons (usado no tipo "ativo")
+}
+
+/** Cada linha da conferência: "Ativo -> Sala teste 123 · PAT-SC-001". */
+export interface LinhaConfirmacao {
+  rotulo: string;
+  valor: string;
+}
+
+export interface ResumoConfirmacao {
+  titulo: string;            // "Confirmar retirada?"
+  subtitulo: string;
+  icone: string;             // ícone do topo do modal
+  destaque: DestaqueConfirmacao;
+  linhas: LinhaConfirmacao[];
+  aviso: string;
+  textoConfirmar: string;    // rótulo do botão principal
+  sucessoTitulo: string;     // "Retirada confirmada"
+  sucessoTexto: string;      // mensagem abaixo da hora
+}
+
+/** Callbacks opcionais de saída do modal. */
+export interface OpcoesConfirmacao {
+  aoVoltar?: () => void;     // fechou sem concluir (Voltar, Esc ou erro)
+  aoConcluir?: () => void;   // fechou depois do sucesso
 }
 
 // ---------- ELEMENTOS ----------
@@ -25,15 +47,15 @@ const corpoConfirmar = pegar<HTMLElement>('[data-etapa="confirmar"].mr-confirmac
 const rodapeConfirmar = pegar<HTMLElement>('[data-etapa="confirmar"].mr-confirmacao-rodape');
 const etapaSucesso = pegar<HTMLElement>('[data-etapa="sucesso"]');
 
-const icone = pegar<HTMLElement>('#confirmacao-icone');
-const avatar = pegar<HTMLElement>('#confirmacao-avatar');
-const responsavelEl = pegar<HTMLElement>('#confirmacao-responsavel');
-const registroEl = pegar<HTMLElement>('#confirmacao-registro');
-const ativoEl = pegar<HTMLElement>('#confirmacao-ativo');
-const equipeEl = pegar<HTMLElement>('#confirmacao-equipe');
-const procedimentoEl = pegar<HTMLElement>('#confirmacao-procedimento');
-const observacaoLinha = pegar<HTMLElement>('#confirmacao-observacao-linha');
-const observacaoEl = pegar<HTMLElement>('#confirmacao-observacao');
+const iconeTopo = pegar<HTMLElement>('#confirmacao-icone');
+const titulo = pegar<HTMLElement>('#confirmacao-titulo');
+const subtitulo = pegar<HTMLElement>('#confirmacao-subtitulo');
+const destaque = pegar<HTMLElement>('#confirmacao-destaque');
+const destaqueAvatar = pegar<HTMLElement>('#confirmacao-avatar');
+const destaqueIcone = pegar<HTMLElement>('#confirmacao-destaque-icone');
+const destaqueTitulo = pegar<HTMLElement>('#confirmacao-destaque-titulo');
+const destaqueMeta = pegar<HTMLElement>('#confirmacao-destaque-meta');
+const listaLinhas = pegar<HTMLElement>('#confirmacao-linhas');
 const avisoEl = pegar<HTMLElement>('#confirmacao-aviso');
 
 const botaoOk = pegar<HTMLButtonElement>('[data-conf-ok]');
@@ -46,9 +68,11 @@ const horaSucesso = pegar<HTMLElement>('#confirmacao-sucesso-hora');
 const textoSucesso = pegar<HTMLElement>('#confirmacao-sucesso-texto');
 
 // ---------- ESTADO ----------
-let resumoAtual: ResumoRetirada | null = null;
+let resumoAtual: ResumoConfirmacao | null = null;
 let acaoConfirmar: (() => Promise<string | null>) | null = null;
 let acaoVoltar: (() => void) | null = null;
+let acaoConcluir: (() => void) | null = null;
+let textoBotao = 'Confirmar';
 let fecharAutomatico: number | null = null;
 let sucessoMostrado = false;
 
@@ -82,7 +106,7 @@ function prepararBotao(ocupado: boolean): void {
   botaoOk.setAttribute('aria-busy', String(ocupado));
   spinnerOk.hidden = !ocupado;
   iconeOk.hidden = ocupado;
-  textoOk.textContent = ocupado ? 'Confirmando...' : 'Confirmar retirada';
+  textoOk.textContent = ocupado ? 'Confirmando...' : textoBotao;
 }
 
 function limparFechamentoAutomatico(): void {
@@ -101,16 +125,15 @@ function mostrarConfirmacao(): void {
 }
 
 // Mostra o sucesso (visto animado) e esconde a conferência
-function mostrarSucesso(resumo: ResumoRetirada, hora: string): void {
+function mostrarSucesso(tituloDoSucesso: string, texto: string, hora: string): void {
   sucessoMostrado = true;
   corpoConfirmar.hidden = true;
   rodapeConfirmar.hidden = true;
   etapaSucesso.hidden = false;
 
-  tituloSucesso.textContent =
-    resumo.verbo === 'reservada' ? 'Reserva confirmada' : 'Retirada confirmada';
+  tituloSucesso.textContent = tituloDoSucesso;
   horaSucesso.textContent = `Às ${hora}`;
-  textoSucesso.textContent = `${resumo.nome} ${resumo.verbo}. Já está registrado no histórico.`;
+  textoSucesso.textContent = texto;
 
   // A classe liga as animações do SVG (e permite repetir na próxima abertura)
   window.requestAnimationFrame(() => elModal.classList.add('mr-confirmacao--ok'));
@@ -121,57 +144,95 @@ function mostrarSucesso(resumo: ResumoRetirada, hora: string): void {
   fecharAutomatico = window.setTimeout(() => instancia().hide(), 3600);
 }
 
-function preencher(resumo: ResumoRetirada): void {
-  icone.className = `bi ${resumo.icone}`;
-  avatar.textContent = iniciais(resumo.responsavel);
-  responsavelEl.textContent = resumo.responsavel;
-  registroEl.textContent = resumo.registro;
-  ativoEl.textContent = `${resumo.nome} · ${resumo.patrimonio}`;
-  equipeEl.textContent = resumo.equipe;
-  procedimentoEl.textContent = resumo.procedimento;
+// Monta o bloco em destaque: pessoa (avatar) ou ativo (ícone)
+function preencherDestaque(dados: DestaqueConfirmacao): void {
+  const ehPessoa = dados.tipo === 'pessoa';
 
-  const temObservacao = resumo.observacao.trim() !== '';
-  observacaoLinha.hidden = !temObservacao;
-  observacaoEl.textContent = resumo.observacao.trim();
+  destaque.classList.toggle('mr-confirmacao-destaque--ativo', !ehPessoa);
 
-  avisoEl.textContent =
-    resumo.verbo === 'reservada'
-      ? 'A sala fica indisponível até a devolução.'
-      : 'O equipamento fica indisponível até a devolução.';
+  destaqueAvatar.hidden = !ehPessoa;
+  destaqueIcone.hidden = ehPessoa;
+
+  if (ehPessoa) {
+    destaqueAvatar.textContent = iniciais(dados.titulo);
+  } else {
+    const icone = destaqueIcone.querySelector<HTMLElement>('i');
+    if (icone) icone.className = `bi ${dados.icone ?? 'bi-box-seam'}`;
+  }
+
+  destaqueTitulo.textContent = dados.titulo;
+  destaqueMeta.textContent = dados.meta;
+}
+
+// Monta a lista de conferência linha a linha
+function preencherLinhas(linhas: LinhaConfirmacao[]): void {
+  const fragmento = document.createDocumentFragment();
+
+  for (const linha of linhas) {
+    if (linha.valor.trim() === '') continue;
+
+    const item = document.createElement('div');
+    item.className = 'mr-confirmacao-linha';
+
+    const rotulo = document.createElement('dt');
+    rotulo.textContent = linha.rotulo;
+
+    const valor = document.createElement('dd');
+    valor.textContent = linha.valor;
+
+    item.append(rotulo, valor);
+    fragmento.append(item);
+  }
+
+  listaLinhas.replaceChildren(fragmento);
+}
+
+function preencher(resumo: ResumoConfirmacao): void {
+  iconeTopo.className = `bi ${resumo.icone}`;
+  titulo.textContent = resumo.titulo;
+  subtitulo.textContent = resumo.subtitulo;
+  avisoEl.textContent = resumo.aviso;
+  preencherDestaque(resumo.destaque);
+  preencherLinhas(resumo.linhas);
+
+  textoBotao = resumo.textoConfirmar;
+  textoOk.textContent = textoBotao;
 }
 
 // ---------- CONFIRMAR ----------
 async function confirmar(): Promise<void> {
-  if (!acaoConfirmar || !resumoAtual) return;
+  if (!acaoConfirmar) return;
 
   prepararBotao(true);
   const hora = await acaoConfirmar();
   prepararBotao(false);
 
-  // null = deu erro/conflito: a gaveta já explica o motivo, então só fecha.
   if (hora === null) {
+    // Deu erro/conflito: a tela de origem já explica o motivo, então só fecha.
     instancia().hide();
     return;
   }
 
-  mostrarSucesso(resumoAtual, hora);
+  const resumo = resumoAtual;
+  if (!resumo) return;
+
+  mostrarSucesso(resumo.sucessoTitulo, resumo.sucessoTexto, hora);
 }
 
 /**
  * Abre o modal de confirmação.
- * `aoConfirmar` grava a retirada e devolve a hora (hh:mm) do sucesso,
- * ou null quando não foi possível (conflito, erro de rede...).
- * `aoVoltar` é chamado quando o modal fecha sem sucesso (Voltar/Esc/erro),
- * para a gaveta reabrir com os dados ainda preenchidos.
+ * `aoConfirmar` executa a ação e devolve a hora (hh:mm) do sucesso,
+ * ou null quando não foi possível (erro, conflito...).
  */
-export function confirmarRetirada(
-  resumo: ResumoRetirada,
+export function confirmarAcao(
+  resumo: ResumoConfirmacao,
   aoConfirmar: () => Promise<string | null>,
-  aoVoltar?: () => void,
+  opcoes: OpcoesConfirmacao = {},
 ): void {
   resumoAtual = resumo;
   acaoConfirmar = aoConfirmar;
-  acaoVoltar = aoVoltar ?? null;
+  acaoVoltar = opcoes.aoVoltar ?? null;
+  acaoConcluir = opcoes.aoConcluir ?? null;
   sucessoMostrado = false;
 
   preencher(resumo);
@@ -193,7 +254,7 @@ elModal.addEventListener('shown.bs.modal', () => {
   botaoOk.focus();
 });
 
-// Ao fechar, zera tudo para a próxima retirada
+// Ao fechar, zera tudo para a próxima ação
 elModal.addEventListener('hidden.bs.modal', () => {
   limparFechamentoAutomatico();
   elModal.classList.remove('mr-confirmacao--ok');
@@ -201,13 +262,20 @@ elModal.addEventListener('hidden.bs.modal', () => {
   resumoAtual = null;
   mostrarConfirmacao();
 
-  // Fechou sem concluir? A gaveta volta com o que já estava preenchido.
   const voltar = acaoVoltar;
+  const concluir = acaoConcluir;
   const concluiu = sucessoMostrado;
+
   acaoVoltar = null;
+  acaoConcluir = null;
   sucessoMostrado = false;
 
-  if (!concluiu && voltar) voltar();
+  if (concluiu) {
+    concluir?.();
+    return;
+  }
+
+  voltar?.();
 });
 
 botaoOk.addEventListener('click', () => void confirmar());

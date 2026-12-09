@@ -2,8 +2,10 @@ import * as api from "../api/api.js";
 import { ErroApi } from "../api/erros.js";
 import type { NovoRecurso, Recurso, TipoRecurso } from "../tipos.js";
 import { pegar } from "../util/dom.js";
-import { avisar } from "../util/aviso.js";
+import { hora } from "../util/formatar.js";
 import { registrarFalha, registrarSucesso } from "../util/conexao.js";
+import { confirmarAcao } from "../componentes/confirmacao.js";
+import type { ResumoConfirmacao } from "../componentes/confirmacao.js";
 import { montarLayout } from "../componentes/layout.js";
 
 type RegraPatrimonio = { prefixo: string; digitos: number; max: number; regex: RegExp };
@@ -21,7 +23,6 @@ const campoPrefixo = pegar<HTMLElement>("#patrimonio-prefixo");
 const radioSala = pegar<HTMLInputElement>("#tipo-sala");
 const botaoSugestao = pegar<HTMLButtonElement>("#btn-sugestao");
 const textoSugestao = pegar<HTMLElement>("#btn-sugestao-texto");
-const botaoCadastrar = pegar<HTMLButtonElement>("#btn-cadastrar");
 const mensagemGeral = pegar<HTMLElement>("#cadastro-mensagem");
 const areaPrevia = pegar<HTMLElement>("#previa");
 
@@ -193,31 +194,18 @@ function validar(): boolean {
   return nomeOk && patrimonioOk;
 }
 
-async function enviar(evento: SubmitEvent): Promise<void> {
-  evento.preventDefault();
-  mensagemGeral.textContent = "";
-  if (!validar()) return;
-
+// Grava o ativo e devolve a hora do sucesso (ou null se falhou)
+async function cadastrar(): Promise<string | null> {
   const dados: NovoRecurso = {
     nome: campoNome.value.trim(),
     patrimonio: codigoCompleto(),
     disponivel: true,
   };
 
-  // innerHTML (e não textContent) para o ícone do botão não se perder.
-  const htmlOriginal = botaoCadastrar.innerHTML;
-  botaoCadastrar.disabled = true;
-  botaoCadastrar.textContent = "Cadastrando...";
-
   try {
-    const criado = await api.cadastrarRecurso(dados);
-    avisar(`${criado.nome} cadastrado com sucesso.`, "sucesso");
-    window.setTimeout(() => {
-      window.location.href = "index.html";
-    }, 1200);
+    await api.cadastrarRecurso(dados);
+    return hora(new Date().toISOString());
   } catch (erro) {
-    botaoCadastrar.disabled = false;
-    botaoCadastrar.innerHTML = htmlOriginal;
     if (erro instanceof ErroApi && erro.status === 409) {
       const dono = recursos.find((r) => r.patrimonio === dados.patrimonio);
       if (dono) {
@@ -231,7 +219,46 @@ async function enviar(evento: SubmitEvent): Promise<void> {
     } else {
       mensagemGeral.textContent = "Não foi possível cadastrar. Tente de novo.";
     }
+    return null;
   }
+}
+
+// Monta o resumo mostrado no modal de confirmação
+function montarResumo(tipo: TipoRecurso): ResumoConfirmacao {
+  const nome = campoNome.value.trim();
+  const codigo = codigoCompleto();
+  const icone = tipo === "sala" ? "bi-door-open" : "bi-box-seam";
+
+  return {
+    titulo: "Cadastrar este ativo?",
+    subtitulo: "Confira os dados antes de salvar no painel.",
+    icone,
+    destaque: { tipo: "ativo", titulo: nome, meta: codigo, icone },
+    linhas: [
+      { rotulo: "Tipo", valor: tipo === "sala" ? "Sala cirúrgica" : "Equipamento" },
+      { rotulo: "Código de patrimônio", valor: codigo },
+      { rotulo: "Disponibilidade", valor: "Disponível para retirada" },
+    ],
+    aviso: "O ativo passa a aparecer no painel assim que você confirmar.",
+    textoConfirmar: "Cadastrar ativo",
+    sucessoTitulo: "Ativo cadastrado",
+    sucessoTexto: `${nome} já aparece no painel.`,
+  };
+}
+
+function enviar(evento: SubmitEvent): void {
+  evento.preventDefault();
+  mensagemGeral.textContent = "";
+
+  if (!validar()) return;
+
+  // Confirma os dados em um modal central antes de gravar
+  confirmarAcao(montarResumo(tipoSelecionado()), cadastrar, {
+    aoVoltar: () => campoNome.focus(),
+    aoConcluir: () => {
+      window.location.href = "index.html";
+    },
+  });
 }
 
 async function iniciar(): Promise<void> {
@@ -286,7 +313,7 @@ async function iniciar(): Promise<void> {
     campoPatrimonio.focus();
   });
 
-  form.addEventListener("submit", (e) => void enviar(e));
+  form.addEventListener("submit", enviar);
 }
 
 void iniciar();

@@ -12,8 +12,8 @@ import { avisarMovimentacao } from '../util/eventos.js';    // avisa o painel pa
 import { data, hora, iniciais } from '../util/formatar.js';   // formatação de data/hora
 import { tipoDoRecurso } from '../tipos.js';
 import { limparConflito, mostrarConflito } from './conflito.js'; // F-07: bloqueio de conflito
-import { confirmarRetirada } from './confirmacao-retirada.js';   // confirmação em modal central
-import type { ResumoRetirada } from './confirmacao-retirada.js';
+import { confirmarAcao } from './confirmacao.js';   // confirmação em modal central
+import type { ResumoConfirmacao } from './confirmacao.js';
 import type { Recurso, Reserva, Responsavel } from '../tipos.js';
 
 // ---------- 2. ELEMENTOS DA GAVETA ----------
@@ -591,20 +591,32 @@ async function registrarRetirada(recurso: Recurso): Promise<string | null> {
 }
 
 // Monta o resumo mostrado no modal de confirmação
-function montarResumo(recurso: Recurso): ResumoRetirada {
+function montarResumo(recurso: Recurso): ResumoConfirmacao {
   const selecionado = responsavelSelecionado();
   const sala = tipoDoRecurso(recurso) === 'sala';
+  const verbo = sala ? 'reservada' : 'retirado';
 
   return {
-    nome: recurso.nome,
-    patrimonio: recurso.patrimonio,
-    icone: sala ? 'bi-door-open' : 'bi-box-seam',
-    responsavel: selecionado?.nome ?? '',
-    registro: selecionado?.credenciais ?? '',
-    equipe: equipe.value,
-    procedimento: procedimento.value.trim(),
-    observacao: observacao.value.trim(),
-    verbo: sala ? 'reservada' : 'retirado',
+    titulo: 'Confirmar retirada?',
+    subtitulo: 'Confira os dados de quem está retirando o ativo.',
+    icone: 'bi-arrow-up-right',
+    destaque: {
+      tipo: 'pessoa',
+      titulo: selecionado?.nome ?? '',
+      meta: selecionado?.credenciais ?? '',
+    },
+    linhas: [
+      { rotulo: 'Ativo', valor: `${recurso.nome} · ${recurso.patrimonio}` },
+      { rotulo: 'Equipe / setor', valor: equipe.value },
+      { rotulo: 'Procedimento', valor: procedimento.value.trim() },
+      { rotulo: 'Observação', valor: observacao.value.trim() },
+    ],
+    aviso: sala
+      ? 'A sala fica indisponível até a devolução.'
+      : 'O equipamento fica indisponível até a devolução.',
+    textoConfirmar: 'Confirmar retirada',
+    sucessoTitulo: sala ? 'Reserva confirmada' : 'Retirada confirmada',
+    sucessoTexto: `${recurso.nome} ${verbo}. Já está registrado no histórico.`,
   };
 }
 
@@ -625,7 +637,9 @@ form.addEventListener('submit', (evento) => {
   // armadilhas de foco do Bootstrap — gaveta e modal — briguem entre si).
   fecharGaveta();
   abrirConfirmacao = () => {
-    confirmarRetirada(montarResumo(recurso), () => registrarRetirada(recurso), reabrirGaveta);
+    confirmarAcao(montarResumo(recurso), () => registrarRetirada(recurso), {
+      aoVoltar: reabrirGaveta,
+    });
   };
 });
 

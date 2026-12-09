@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
@@ -143,6 +143,73 @@
 
 
   <div id="avisos" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+
+  <!-- Confirmação em modal central (retirada, cadastro...), com foco preso até concluir -->
+  <div class="modal fade mr-confirmacao" id="modal-confirmacao" tabindex="-1"
+       data-bs-backdrop="static"
+       aria-labelledby="confirmacao-titulo" aria-describedby="confirmacao-subtitulo"
+       aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+
+        <!-- Etapa 1: conferência dos dados -->
+        <div class="modal-body mr-confirmacao-corpo" data-etapa="confirmar">
+          <span class="mr-confirmacao-icone" aria-hidden="true">
+            <i class="bi bi-arrow-up-right" id="confirmacao-icone"></i>
+          </span>
+
+          <h2 class="mr-confirmacao-titulo" id="confirmacao-titulo">Confirmar?</h2>
+          <p class="mr-confirmacao-subtitulo" id="confirmacao-subtitulo"></p>
+
+          <div class="mr-confirmacao-pessoa" id="confirmacao-destaque">
+            <span class="mr-gaveta-avatar mr-confirmacao-avatar" id="confirmacao-avatar" aria-hidden="true"></span>
+            <span class="mr-confirmacao-destaque-icone" id="confirmacao-destaque-icone"
+                  aria-hidden="true" hidden><i class="bi bi-box-seam"></i></span>
+            <div>
+              <strong id="confirmacao-destaque-titulo"></strong>
+              <span id="confirmacao-destaque-meta"></span>
+            </div>
+          </div>
+
+          <dl class="mr-confirmacao-lista" id="confirmacao-linhas"></dl>
+
+          <p class="mr-confirmacao-aviso">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <span id="confirmacao-aviso"></span>
+          </p>
+        </div>
+
+        <div class="modal-footer mr-confirmacao-rodape" data-etapa="confirmar">
+          <button type="button" class="btn mr-confirmacao-cancelar" data-conf-cancelar>
+            Voltar
+          </button>
+          <button type="button" class="btn btn-primary mr-confirmacao-ok" data-conf-ok>
+            <span class="spinner-border spinner-border-sm" data-conf-spinner aria-hidden="true" hidden></span>
+            <i class="bi bi-check-lg" data-conf-icone aria-hidden="true"></i>
+            <span data-conf-texto>Confirmar</span>
+          </button>
+        </div>
+
+        <!-- Etapa 2: sucesso, com o visto desenhado -->
+        <div class="modal-body mr-confirmacao-sucesso" data-etapa="sucesso" hidden>
+          <svg class="mr-visto" viewBox="0 0 52 52" aria-hidden="true">
+            <circle class="mr-visto-circulo" cx="26" cy="26" r="24" pathLength="100"></circle>
+            <path class="mr-visto-marca" d="M14 27 l8 8 l16 -16" pathLength="100"></path>
+          </svg>
+
+          <h2 class="mr-confirmacao-titulo" id="confirmacao-sucesso-titulo" tabindex="-1"></h2>
+          <p class="mr-confirmacao-hora" id="confirmacao-sucesso-hora"></p>
+          <p class="mr-confirmacao-subtitulo" id="confirmacao-sucesso-texto"></p>
+
+          <button type="button" class="btn mr-confirmacao-cancelar" data-conf-fechar>
+            Concluir
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
 
 
   <!-- Bootstrap JS (cria a variável global `bootstrap`) -->

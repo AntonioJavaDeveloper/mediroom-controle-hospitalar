@@ -3625,6 +3625,20 @@
   border-radius: 12px;
 }
 
+/* Bloco em destaque: pessoa (avatar) ou ativo (ícone) */
+.mr-confirmacao-destaque-icone {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--mr-vermelho-suave);
+  color: var(--mr-vermelho-texto);
+  font-size: 18px;
+}
+
 /* Avatar: mesmas cores da gaveta, só um pouco maior para o modal */
 .mr-confirmacao-avatar {
   width: 40px;
@@ -3690,7 +3704,13 @@
   border: 0;
 }
 
-.mr-confirmacao-rodape .btn { flex: 1 1 0; }
+.mr-confirmacao-rodape .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0.5rem 14px;
+  font-size: 14.5px;
+  white-space: nowrap;
+}
 
 .mr-confirmacao-ok {
   display: inline-flex;
