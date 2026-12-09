@@ -28,6 +28,8 @@ const paginacao = pegar<HTMLUListElement>('#paginacao');
 const campoBusca = pegar<HTMLInputElement>('#busca');
 const campoPeriodo = pegar<HTMLSelectElement>('#periodo');
 const campoTipo = pegar<HTMLSelectElement>('#tipo');
+const botaoLimpar = pegar<HTMLButtonElement>('#btn-limpar');
+const botaoExportar = pegar<HTMLButtonElement>('#btn-exportar');
 
 const reservas: Reserva[] = [];
 const recursos = new Map<string, Recurso>();
@@ -202,9 +204,23 @@ function desenharPaginacao(total: number): void {
     adicionarBotao('›', paginaAtual + 1, paginaAtual === totalPaginas, 'Próxima página');
 }
 
+function temFiltroAtivo(): boolean {
+    return (
+        filtro.aba !== 'todas' ||
+        filtro.busca.trim() !== '' ||
+        filtro.periodo !== 'todos' ||
+        filtro.tipo !== 'todos'
+    );
+}
+
+function atualizarAcoes(totalVisivel: number): void {
+    botaoLimpar.disabled = !temFiltroAtivo();
+    botaoExportar.disabled = totalVisivel === 0;
+    botaoExportar.title = totalVisivel === 0 ? 'Nenhuma movimentação para exportar' : '';
+}
+
 function desenhar(): void {
-    const baseFiltrada = reservas.filter(passaNosFiltros);
-    const ativas = baseFiltrada.filter((reserva) => reserva.data_devolucao === null);
+    const baseFiltrada = reservas.filter(passaNosFiltros);    const ativas = baseFiltrada.filter((reserva) => reserva.data_devolucao === null);
     const concluidas = baseFiltrada.filter((reserva) => reserva.data_devolucao !== null);
     const contagens: Record<Aba, number> = {
         ativas: ativas.length,
@@ -234,6 +250,7 @@ function desenhar(): void {
     const ate = Math.min(inicio + POR_PAGINA, lista.length);
     textoPaginacao.textContent = `Mostrando ${de}–${ate} de ${lista.length} movimentações`;
     desenharPaginacao(lista.length);
+    atualizarAcoes(lista.length);
 }
 
 function escaparCsv(valor: string): string {
@@ -319,7 +336,7 @@ function ligarEventos(): void {
         desenhar();
     });
     pegar('#form-filtros').addEventListener('submit', (evento) => evento.preventDefault());
-    pegar<HTMLButtonElement>('#btn-limpar').addEventListener('click', () => {
+    botaoLimpar.addEventListener('click', () => {
         filtro.aba = 'todas';
         filtro.busca = '';
         filtro.periodo = 'todos';
@@ -330,7 +347,7 @@ function ligarEventos(): void {
         paginaAtual = 1;
         desenhar();
     });
-    pegar<HTMLButtonElement>('#btn-exportar').addEventListener('click', exportarCsv);
+    botaoExportar.addEventListener('click', exportarCsv);
 }
 
 function blocoSkeleton(extra = ''): HTMLDivElement {
