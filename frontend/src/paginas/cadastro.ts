@@ -203,7 +203,9 @@ async function cadastrar(): Promise<ResultadoConfirmacao> {
   };
 
   try {
-    await api.cadastrarRecurso(dados);
+    const criado = await api.cadastrarRecurso(dados);
+    // Mantém a lista local em dia (sugestão de próximo código e checagem de duplicados)
+    recursos = [...recursos, criado];
     return { ok: true, hora: hora(new Date().toISOString()) };
   } catch (erro) {
     // 409 = patrimônio já cadastrado (conflito do back-end)
@@ -273,8 +275,13 @@ function enviar(evento: SubmitEvent): void {
       const comErro = document.querySelector<HTMLInputElement>("#nome.is-invalid, #patrimonio.is-invalid");
       (comErro ?? campoNome).focus();
     },
+    // Deu certo: continua nesta página, limpa o formulário e mantém o tipo escolhido
     aoConcluir: () => {
-      window.location.href = "index.html";
+      campoNome.value = "";
+      limparErro(campoNome);
+      aplicarTipoNoPatrimonio();
+      atualizarPrevia();
+      campoNome.focus();
     },
   });
 }
