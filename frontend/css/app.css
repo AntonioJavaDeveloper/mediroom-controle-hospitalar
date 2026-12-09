@@ -153,11 +153,11 @@
 }
 .mr-busca-filtro input { padding-left: 2.5rem; }
 /*
- * A tabela rola apenas na horizontal. Sem isso, o eixo cruzado vira "auto"
+ * Tabelas com rolagem apenas horizontal. Sem isso, o eixo cruzado vira "auto"
  * e o navegador desenha uma barra vertical "morta" (sobra de 1px no
  * arredondamento) que atrapalha a rolagem da página sobre a tabela.
  */
-.mr-historico .table-responsive {
+.mr-tabela-scroll-x {
   overflow-x: auto;
   overflow-y: hidden;
 }
@@ -851,8 +851,8 @@
 }
 
 .mr-chip.ativo {
-  border-color: var(--mr-vermelho);
-  background: var(--mr-vermelho);
+  border-color: var(--mr-tinta-2);
+  background: var(--mr-tinta-2);
   color: #fff;
 }
 
