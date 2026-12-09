@@ -580,17 +580,17 @@
    Painel — layout e componentes
    ======================================== */
 
-.mr-pagina-painel .mr-app { grid-template-columns: 247px 1fr; }
-.mr-pagina-painel .mr-menu { padding: 24px 16px 20px; }
-.mr-pagina-painel .mr-topo { height: 72px; padding: 0 32px; }
-.mr-pagina-painel #conteudo { padding: 28px 32px 32px; }
-.mr-pagina-painel .mr-busca { height: 42px; padding-right: 2.75rem; }
-.mr-pagina-painel .mr-topo .btn {
+.mr-shell .mr-app { grid-template-columns: 247px 1fr; }
+.mr-shell .mr-menu { padding: 24px 16px 20px; }
+.mr-shell .mr-topo { height: 72px; padding: 0 32px; }
+.mr-shell #conteudo { padding: 28px 32px 32px; }
+.mr-shell .mr-busca { height: 42px; padding-right: 2.75rem; }
+.mr-shell .mr-topo .btn {
   height: 42px;
   padding-inline: 16px;
 }
 
-.mr-pagina-painel .mr-topo .btn i { font-size: 18px; }
+.mr-shell .mr-topo .btn i { font-size: 18px; }
 
 .mr-atalho-busca {
   position: absolute;
@@ -1425,9 +1425,9 @@
 }
 
 @media (max-width: 767.98px) {
-  .mr-pagina-painel .mr-app { grid-template-columns: 1fr; }
-  .mr-pagina-painel #conteudo { padding: 20px 16px 88px; }
-  .mr-pagina-painel .mr-topo {
+  .mr-shell .mr-app { grid-template-columns: 1fr; }
+  .mr-shell #conteudo { padding: 20px 16px 88px; }
+  .mr-shell .mr-topo {
     height: auto;
     min-height: 64px;
     flex-wrap: wrap;
