@@ -775,12 +775,13 @@
 }
 
 .mr-chip.ativo {
-  border-color: var(--mr-tinta);
-  background: var(--mr-tinta);
+  border-color: var(--mr-vermelho);
+  background: var(--mr-vermelho);
   color: #fff;
 }
 
 .mr-chip.ativo .mr-contagem { color: #fff; }
+.mr-chip.ativo .mr-chip-dot { background: #fff; }
 
 .mr-chip-dot {
   width: 7px;
