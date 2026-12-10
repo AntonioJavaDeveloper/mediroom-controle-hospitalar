@@ -85,7 +85,7 @@ Os arquivos `*-html.ts` exportam apenas os templates HTML das páginas. A lógic
 - O polling roda a cada **15 segundos** (`POLLING_INTERVAL_MS`).
 - O polling para quando a aba fica oculta (`visibilitychange`) e volta imediatamente ao retornar.
 - Uma movimentação feita na própria sessão dispara `avisarMovimentacao`, que recarrega a tela e destaca o recurso afetado.
-- A busca da barra superior é conectada pelo painel. Nas demais telas, o campo existe no layout, mas não filtra a lista.
+- A busca da barra superior é exclusiva do painel. Nas demais telas, o campo é ocultado pelo roteador para não sugerir uma ação sem efeito.
 
 ### Histórico
 
@@ -221,7 +221,7 @@ avisar('Recurso atualizado.', 'sucesso', {
 
 - **Login:** `login.html` e `src/paginas/login.ts` estão em construção; `garantirAcesso()` é um stub.
 - **Sair:** o botão existe no layout, mas ainda não encerra sessão.
-- **Busca global:** só o painel conecta o campo da barra superior; nas demais telas ele não filtra.
+- **Busca global:** a busca da barra superior é exclusiva do painel; nas demais telas ela é ocultada.
 - **CDN:** Bootstrap, Bootstrap Icons e Nunito Sans dependem de rede. Em ambiente hospitalar sem internet, é preciso hospedar esses assets localmente.
 - **Tipo do recurso:** `tipoDoRecurso()` decide sala/equipamento pelo prefixo do patrimônio (`PAT-SC-`). Um recurso com nome de sala e patrimônio fora desse padrão é tratado como equipamento.
 - **Auditoria:** o desfazer limpa `data_devolucao` da mesma reserva; não existe tabela de eventos para registrar “devolução desfeita”.

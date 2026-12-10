@@ -68,7 +68,7 @@ export function montarLayout(): void {
     </div>`;
 
   pegar('#barra-superior').innerHTML = `
-    <div class="mr-busca-caixa">
+    <div class="mr-busca-caixa" hidden>
       <label class="visually-hidden" for="busca-principal">Buscar sala, equipamento ou patrimônio</label>
       <i class="bi bi-search" aria-hidden="true"></i>
       <input type="search" id="busca-principal" class="form-control mr-busca"
@@ -93,4 +93,10 @@ export function marcarPaginaAtiva(pagina: Pagina): void {
       item.removeAttribute('aria-current');
     }
   });
+}
+
+/** A busca da barra superior só filtra o painel; nas demais telas, fica oculta. */
+export function atualizarBarraSuperior(pagina: Pagina): void {
+  const caixaBusca = document.querySelector<HTMLElement>('.mr-busca-caixa');
+  caixaBusca?.toggleAttribute('hidden', pagina !== 'painel');
 }

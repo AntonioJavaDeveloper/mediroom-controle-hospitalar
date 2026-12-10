@@ -26,7 +26,7 @@ As coleções são paginadas pelo backend (100 itens por página). O frontend pe
 4. Exibe 9 recursos por página.
 5. Atualiza automaticamente a cada **15 segundos**.
 6. Pausa o polling quando a aba fica oculta e atualiza na hora ao voltar.
-7. O botão `/` foca a busca da barra superior.
+7. O botão `/` foca a busca da barra superior (somente no painel).
 8. Ao concluir uma retirada/devolução/desfazer, o evento global recarrega a tela e destaca o recurso afetado.
 
 Estados relevantes:
@@ -189,6 +189,7 @@ O modal também foi ajustado para fechar corretamente quando a confirmação aco
 - [ ] KPIs batem com a lista de recursos.
 - [ ] Filtros de tipo e disponibilidade combinam corretamente.
 - [ ] Busca por nome/patrimônio funciona.
+- [ ] A busca do topo aparece somente no painel; nas demais rotas, fica oculta.
 - [ ] Ordenação por status, nome e patrimônio funciona.
 - [ ] Paginação mantém filtros.
 - [ ] Card em uso mostra responsável, procedimento e tempo.
@@ -250,7 +251,7 @@ O modal também foi ajustado para fechar corretamente quando a confirmação aco
 
 - **Login em construção:** `login.html`/`login.ts` ainda não protegem as rotas; `garantirAcesso()` é um stub.
 - **Sair não encerra sessão:** o botão é visual.
-- **Busca global:** só o painel conecta a busca da barra superior.
+- **Busca global:** a busca da barra superior é exclusiva do painel; nas demais telas ela é ocultada.
 - **CDN:** Bootstrap, ícones e fonte dependem de internet.
 - **Auditoria do desfazer:** não há tabela de eventos; o desfazer limpa `data_devolucao` da mesma reserva.
 - **Tipo do recurso:** deriva do prefixo do patrimônio (`PAT-SC-` = sala; demais = equipamento).

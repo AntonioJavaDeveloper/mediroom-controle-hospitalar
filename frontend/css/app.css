@@ -380,6 +380,7 @@
 
 /* Barra superior */
 .mr-busca-caixa { position: relative; flex: 1; max-width: 440px; }
+.mr-busca-caixa[hidden] { display: none; }
 .mr-busca-caixa .bi-search {
   position: absolute; left: 0.9rem; top: 50%;
   transform: translateY(-50%);

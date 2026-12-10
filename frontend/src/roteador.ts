@@ -12,7 +12,7 @@
 //   #/responsaveis    -> Responsáveis
 // ============================================================
 
-import { montarLayout, marcarPaginaAtiva } from './componentes/layout.js';
+import { montarLayout, marcarPaginaAtiva, atualizarBarraSuperior } from './componentes/layout.js';
 import type { Pagina } from './componentes/layout.js';
 import { pegar } from './util/dom.js';
 import * as painel from './paginas/painel.js';
@@ -126,6 +126,7 @@ function renderizar(): void {
   // Já está nessa tela (ex.: voltar de uma âncora): não remonta.
   if (rota === rotaAtual) {
     marcarPaginaAtiva(rota.id);
+    atualizarBarraSuperior(rota.id);
     return;
   }
 
@@ -142,6 +143,7 @@ function renderizar(): void {
 
   // 4) Ajustes finais: menu, título, rolagem e fade
   marcarPaginaAtiva(rota.id);
+  atualizarBarraSuperior(rota.id);
   document.title = rota.titulo;
   window.scrollTo(0, 0);
   animarTroca(container);
