@@ -1,6 +1,7 @@
+
 import { pegar, escapar } from '../util/dom.js';
 import { aplicarEstadoConexao } from '../util/conexao.js';
-import { USUARIO_ATUAL } from '../api/config.js';
+import { obterSessao, encerrarSessao } from '../util/sessao.js';
 
 type Pagina = 'painel' | 'historico' | 'cadastro' | 'responsaveis';
 
@@ -9,9 +10,9 @@ export type { Pagina };
 interface ItemMenu {
   id: Pagina;
   secao: string;
-  rotulo: string;  // menu lateral (computador)
-  curto: string;   // barra de baixo (celular)
-  icone: string;   // nome do ícone no Bootstrap Icons
+  rotulo: string;
+  curto: string;
+  icone: string;
   href: string;
 }
 
@@ -23,7 +24,10 @@ const ITENS: ItemMenu[] = [
 ];
 
 function itemMenu(item: ItemMenu): string {
-  const contador = item.id === 'historico' ? '<span id="contador-movimentacoes" class="mr-contador"></span>' : '';
+  const contador = item.id === 'historico'
+    ? '<span id="contador-movimentacoes" class="mr-contador"></span>'
+    : '';
+
   return `
     <a class="mr-menu-item" href="${item.href}" data-pagina="${item.id}">
       <i class="bi bi-${item.icone}" aria-hidden="true"></i>
@@ -34,12 +38,27 @@ function itemMenu(item: ItemMenu): string {
 }
 
 function iniciais(nome: string): string {
-  return nome.split(' ').filter(Boolean).slice(0, 2).map((p) => p.charAt(0)).join('').toUpperCase();
+  return nome
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p.charAt(0))
+    .join('')
+    .toUpperCase();
 }
 
 export function montarLayout(): void {
+  const usuario = obterSessao();
+
+  if (!usuario) {
+    window.location.href = 'login.html';
+    return;
+  }
+
   const grupo = (secao: string) =>
-    ITENS.filter((i) => i.secao === secao).map((i) => itemMenu(i)).join('');
+    ITENS.filter((i) => i.secao === secao)
+      .map((i) => itemMenu(i))
+      .join('');
 
   pegar('#menu-lateral').innerHTML = `
     <a class="mr-marca" href="#/painel" aria-label="MediRoom — ir para o painel">
@@ -61,9 +80,11 @@ export function montarLayout(): void {
         <span><strong>Centro Cirúrgico</strong><small>Bloco A · Plantão diurno</small></span>
       </div>
       <div class="mr-usuario">
-        <span class="mr-avatar" aria-hidden="true">${escapar(iniciais(USUARIO_ATUAL.nome))}</span>
-        <span><strong>${escapar(USUARIO_ATUAL.nome)}</strong><small>${escapar(USUARIO_ATUAL.registro)}</small></span>
-        <button type="button" class="mr-sair" aria-label="Sair"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>
+        <span class="mr-avatar" aria-hidden="true">${escapar(iniciais(usuario.nome))}</span>
+        <span><strong>${escapar(usuario.nome)}</strong><small>${escapar(usuario.credenciais)}</small></span>
+        <button type="button" class="mr-sair" aria-label="Sair">
+          <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+        </button>
       </div>
     </div>`;
 
@@ -80,11 +101,17 @@ export function montarLayout(): void {
       <i class="bi bi-plus-lg" aria-hidden="true"></i> Nova retirada
     </button>`;
 
-  // Restaura o estado de conexão que a página anterior deixou salvo
+  // Encerra a sessão e retorna à tela de login.
+  pegar<HTMLButtonElement>('.mr-sair').addEventListener('click', () => {
+    encerrarSessao();
+    window.location.href = 'login.html';
+  });
+
+  // Restaura o estado de conexão que a página anterior deixou salvo.
   aplicarEstadoConexao();
 }
 
-/** Marca o item do menu da tela atual, sem recriar o menu (evita a piscada). */
+/** Marca o item da tela atual sem recriar o menu. */
 export function marcarPaginaAtiva(pagina: Pagina): void {
   document.querySelectorAll<HTMLAnchorElement>('.mr-menu-item').forEach((item) => {
     if (item.dataset.pagina === pagina) {

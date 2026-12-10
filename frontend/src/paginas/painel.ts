@@ -12,7 +12,7 @@
 // ============================================================
 
 import { listarRecursos, listarReservas } from '../api/api.js';
-import { USUARIO_ATUAL } from '../api/config.js';
+import { obterSessao } from '../util/sessao.js';
 import { pegar } from '../util/dom.js';
 import { registrarFalha, registrarSucesso } from '../util/conexao.js';
 import { criarCard } from '../componentes/card-recurso.js';
@@ -120,8 +120,16 @@ function plural(n: number, singular: string, pluralTexto: string): string {
 
 // Cabeçalho da página: saudação, dia e unidade
 function montarCabecalho(): void {
-  const primeiroNome = USUARIO_ATUAL.nome.split(' ')[0] ?? 'Ana';
+  const usuario = obterSessao();
+
+  if (!usuario) {
+    window.location.href = 'login.html';
+    return;
+  }
+
+  const primeiroNome = usuario.nome.split(' ')[0] ?? usuario.nome;
   const agora = new Date();
+
   const periodo = agora.getHours() < 12
     ? 'Bom dia'
     : agora.getHours() < 18
@@ -915,6 +923,13 @@ function destacarCard(recursoId: string): void {
 
 /** Desenha a tela dentro de #conteudo e liga tudo o que ela precisa. */
 export function montar(container: HTMLElement): void {
+  const usuario = obterSessao();
+
+  if (!usuario) {
+    window.location.href = 'login.html';
+    return;
+  }
+
   // Estado limpo: a tela pode ser montada mais de uma vez na mesma sessão.
   recursosCarregados = [];
   reservasCarregadas = [];

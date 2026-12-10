@@ -5,7 +5,7 @@
 // ---------- 1. IMPORTS ----------
 import './gaveta-retirada.js';                             // injeta o markup da gaveta (antes de conflito.js)
 import * as api from '../api/api.js';                       // funções que falam com a API
-import { USUARIO_ATUAL } from '../api/config.js';           // usuário logado
+import { obterSessao } from '../util/sessao.js';           // usuário logado
 import { ErroApi } from '../api/erros.js';                  // erro com status HTTP
 import { pegar } from '../util/dom.js';                     // busca um elemento pelo seletor
 import { avisar } from '../util/aviso.js';                  // toast de sucesso/erro
@@ -54,9 +54,17 @@ const textoConfirmar = pegar<HTMLElement>('#retirada-texto-confirmar');
 type Campo = HTMLInputElement | HTMLSelectElement;
 const campos: Campo[] = [responsavel, equipe, procedimento];
 
+// Recupera a pessoa identificada no login.
+const usuarioSessao = obterSessao();
+
 // Usado só enquanto a lista da API não chega (ou se ela falhar).
 const RESPONSAVEIS_PADRAO: Responsavel[] = [
-  { id: 'local-1', nome: USUARIO_ATUAL.nome, credenciais: USUARIO_ATUAL.registro, setor: 'UTI Adulto' },
+  ...(usuarioSessao ? [{
+    id: usuarioSessao.id,
+    nome: usuarioSessao.nome,
+    credenciais: usuarioSessao.credenciais,
+    setor: usuarioSessao.setor,
+  }] : []),
   { id: 'local-2', nome: 'Dr. Rafael Costa', credenciais: 'CRM-SP 112.358', setor: 'Emergência' },
   { id: 'local-3', nome: 'Enf. Juliana Alves', credenciais: 'COREN-SP 654.321', setor: 'UTI Adulto' },
 ];
@@ -136,6 +144,7 @@ function sincronizarEquipe(): void {
   }
 }
 
+
 async function carregarResponsaveis(): Promise<void> {
   const valorAnterior = responsavel.value;
 
@@ -152,15 +161,21 @@ async function carregarResponsaveis(): Promise<void> {
   montarOpcoes();
   garantirSetoresNaEquipe();
 
-  const valorFinal = valorAnterior !== '' &&
-    responsaveis.some((pessoa) => String(pessoa.id) === valorAnterior)
-    ? valorAnterior
+  const idPreferido = valorAnterior || usuarioSessao?.id || '';
+
+  const valorFinal = responsaveis.some(
+    (pessoa) => String(pessoa.id) === idPreferido
+  )
+    ? idPreferido
     : '';
 
   responsavel.value = valorFinal;
+
   atualizarAvatar();
+  sincronizarEquipe();
   atualizarBotaoConfirmar();
 }
+
 
 function blocoDeErro(campo: Campo): HTMLElement {
   return pegar<HTMLElement>(`#${campo.id}-erro`);
@@ -407,9 +422,10 @@ export function abrirRetirada(recurso: Recurso): void {
   trocar.hidden = false;
 
   atualizarResumoDoRecurso(recurso);
-
-  responsavel.value = '';
+  
+  responsavel.value = usuarioSessao?.id ?? '';
   atualizarAvatar();
+  sincronizarEquipe();
 
   preencherDataHora();
   atualizarBotaoConfirmar();
@@ -447,8 +463,9 @@ export function abrirNovaRetirada(): void {
   carregando.selected = true;
   seletorRecurso.replaceChildren(carregando);
 
-  responsavel.value = '';
+  responsavel.value = usuarioSessao?.id ?? '';
   atualizarAvatar();
+  sincronizarEquipe();
 
   preencherDataHora();
   atualizarBotaoConfirmar();
