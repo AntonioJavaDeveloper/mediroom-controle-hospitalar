@@ -1555,6 +1555,23 @@
   /* Sobrepõe o padding de 24/16px do menu lateral: aqui a barra é horizontal. */
   .mr-shell .mr-menu { padding: 0.5rem; }
 
+  /* Abas de Movimentações: gap e contador menores para "Todas 13" caber em 360px. */
+  .mr-abas {
+    gap: 0.25rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .mr-aba {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .mr-contador-aba {
+    min-width: 1.35rem;
+    padding-inline: 0.3rem;
+  }
+
   /* Linha 1: nome, status e Sair. Linha abaixo: busca (no painel) e retirada. */
   .mr-usuario-mobile {
     display: flex;
