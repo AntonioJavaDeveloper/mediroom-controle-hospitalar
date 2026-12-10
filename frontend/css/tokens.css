@@ -1,23 +1,86 @@
 :root {
-  /* Marca J&J */
-  --mr-vermelho: #EB1700;
-  --mr-vermelho-hover: #C41400;
-  --mr-vermelho-texto: #C41400;   /* vermelho para texto e links (mais contraste) */
-  --mr-vermelho-suave: #FDEDEA;
+  /* Marca — vermelho institucional (direção J&J) */
+  --mr-vermelho: #C8102E;
+  --mr-vermelho-hover: #A60D25;
+  --mr-vermelho-texto-rgb: 200, 16, 46;   /* fonte única do vermelho de texto/link */
+  --mr-vermelho-texto: rgb(var(--mr-vermelho-texto-rgb));
+  --mr-vermelho-100: #F7D9DA;
+  --mr-vermelho-suave: #FBEAEA;
+
+  /* Secundária clínica — azul profundo (informação) */
+  --mr-azul-900: #072B3D;
+  --mr-azul-700: #0B4F6C;
+  --mr-azul-700-rgb: 11, 79, 108;
+  --mr-azul-100: #D9E8EF;
+  --mr-azul-050: #E8F1F5;
 
   /* Neutros quentes */
-  --mr-tinta: #1C1B1A;    /* texto principal */
-  --mr-tinta-2: #55524E;  /* texto secundário */
-  --mr-tinta-3: #6E6A65;  /* texto de apoio */
-  --mr-linha: #E7E3DF;
-  --mr-linha-2: #D6D1CB;
-  --mr-fundo: #F7F5F2;
-  --mr-fundo-2: #F1EEEA;
+  --mr-tinta: #241F1C;    /* texto principal */
+  --mr-tinta-2: #5C544D;  /* texto secundário */
+  --mr-tinta-3: #756C63;  /* texto de apoio: >= 4.5:1 sobre branco e superfícies quentes */
+  --mr-linha: #E9E3DC;          /* divisores decorativos */
+  --mr-linha-2: #DCD3C8;        /* contornos sutis */
+  --mr-borda-controle: #8F8579; /* borda de controles: >= 3:1 sobre branco (WCAG 1.4.11) */
+  --mr-fundo: #FFFFFF;          /* canvas branco */
+  --mr-fundo-2: #FAF7F2;        /* superfícies sutis quentes */
+  --mr-fundo-3: #F3EDE6;        /* hover de superfícies sutis */
 
   /* Status (sempre com texto junto, nunca só a cor) */
   --mr-verde: #0E7A3E;  --mr-verde-fundo: #E6F4EC;  --mr-verde-borda: #B9E0C8;   /* Livre */
   --mr-ambar: #8F5600;  --mr-ambar-fundo: #FFF3DC;  --mr-ambar-borda: #F2D49A;   /* Em uso */
   --mr-vinho: #8E1330;  --mr-vinho-fundo: #FCEEF1;  --mr-vinho-borda: #F1C3CE;   /* Erro */
+  --mr-info: var(--mr-azul-700);  --mr-info-fundo: var(--mr-azul-050);  --mr-info-borda: #B9D4E2;   /* Informação */
+
+  /* ============================================================
+     Camada semântica
+     Os componentes consomem estes tokens; a paleta troca aqui.
+  ============================================================ */
+
+  /* Superfícies e texto */
+  --mr-superficie: #FFFFFF;
+  --mr-texto-inverso: #FFFFFF;
+
+  /* Foco: vermelho profundo, visível sobre branco */
+  --mr-foco: #8A1F2A;
+
+  /* Botões */
+  --mr-btn-primario-fundo: var(--mr-vermelho);
+  --mr-btn-primario-fundo-hover: var(--mr-vermelho-hover);
+  --mr-btn-primario-texto: var(--mr-texto-inverso);
+  --mr-btn-primario-desabilitado-fundo: var(--mr-linha-2);
+  --mr-btn-primario-desabilitado-texto: var(--mr-tinta-3);
+  --mr-btn-secundario-fundo: var(--mr-superficie);
+  --mr-btn-secundario-borda: var(--mr-borda-controle);
+  --mr-btn-secundario-texto: var(--mr-tinta);
+  --mr-btn-secundario-fundo-hover: var(--mr-fundo-2);
+  --mr-btn-foco-anel: 0 0 0 2px var(--mr-superficie), 0 0 0 4px var(--mr-foco);
+
+  /* Inputs */
+  --mr-input-fundo: var(--mr-superficie);
+  --mr-input-borda: var(--mr-borda-controle);
+  --mr-input-texto: var(--mr-tinta);
+  --mr-input-placeholder: var(--mr-tinta-3);
+  --mr-input-foco-borda: var(--mr-foco);
+  --mr-input-foco-anel: 0 0 0 1px var(--mr-foco);
+  --mr-input-erro: var(--mr-vinho);
+
+  /* Avatares */
+  --mr-avatar-fundo: var(--mr-vermelho-100);
+  --mr-avatar-texto: var(--mr-vermelho-hover);
+
+  /* Destaque temporário do recurso movimentado */
+  --mr-destaque-cor: var(--mr-verde);
+  --mr-destaque-halo: rgba(14, 122, 62, 0.16);
+  --mr-destaque-halo-zero: rgba(14, 122, 62, 0);
+
+  /* Sombras */
+  --mr-sombra-suave: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --mr-sombra-sm: 0 1px 2px rgba(28, 27, 26, 0.06);
+  --mr-sombra-card-ativa: 0 1px 2px rgba(28, 27, 26, 0.08);
+  --mr-sombra-popover: 0 12px 30px rgba(28, 27, 26, 0.14);
+  --mr-sombra-gaveta: -24px 0 48px rgba(28, 27, 26, 0.16);
+  --mr-sombra-confirmacao: 0 24px 60px rgba(28, 27, 26, 0.22);
+  --mr-sombra-modal: 0 24px 64px rgba(28, 27, 26, 0.24);
 
   /* Ensinando o Bootstrap a usar as nossas cores */
   --bs-body-font-family: 'Nunito Sans', system-ui, sans-serif;
@@ -27,8 +90,8 @@
   --bs-border-color: var(--mr-linha);
   --bs-border-radius: 0.5rem;     /* 8px */
   --bs-border-radius-lg: 0.75rem; /* 12px */
-  --bs-link-color-rgb: 196, 20, 0;
-  --bs-link-hover-color-rgb: 196, 20, 0;
+  --bs-link-color-rgb: var(--mr-vermelho-texto-rgb);
+  --bs-link-hover-color-rgb: var(--mr-vermelho-texto-rgb);
   --bs-form-invalid-color: var(--mr-vinho);
   --bs-form-invalid-border-color: var(--mr-vinho);
   --bs-form-valid-color: var(--mr-verde);
@@ -37,25 +100,32 @@
 
 /* Botão principal = vermelho J&J */
 .btn-primary {
-  --bs-btn-bg: var(--mr-vermelho);
-  --bs-btn-border-color: var(--mr-vermelho);
-  --bs-btn-hover-bg: var(--mr-vermelho-hover);
-  --bs-btn-hover-border-color: var(--mr-vermelho-hover);
-  --bs-btn-active-bg: var(--mr-vermelho-hover);
-  --bs-btn-active-border-color: var(--mr-vermelho-hover);
-  --bs-btn-disabled-bg: var(--mr-linha-2);
-  --bs-btn-disabled-border-color: var(--mr-linha-2);
-  --bs-btn-disabled-color: var(--mr-tinta-3);
+  --bs-btn-color: var(--mr-btn-primario-texto);
+  --bs-btn-bg: var(--mr-btn-primario-fundo);
+  --bs-btn-border-color: var(--mr-btn-primario-fundo);
+  --bs-btn-hover-bg: var(--mr-btn-primario-fundo-hover);
+  --bs-btn-hover-border-color: var(--mr-btn-primario-fundo-hover);
+  --bs-btn-active-bg: var(--mr-btn-primario-fundo-hover);
+  --bs-btn-active-border-color: var(--mr-btn-primario-fundo-hover);
+  --bs-btn-disabled-bg: var(--mr-btn-primario-desabilitado-fundo);
+  --bs-btn-disabled-border-color: var(--mr-btn-primario-desabilitado-fundo);
+  --bs-btn-disabled-color: var(--mr-btn-primario-desabilitado-texto);
 }
 
 .btn {
   --bs-btn-font-weight: 700;
-  /* Foco grafite: não confunde com marca (vermelho) nem erro (vinho) */
-  --bs-btn-focus-box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--mr-tinta);
+  /* Anel de foco em vermelho profundo, distinto do vermelho vivo de ação */
+  --bs-btn-focus-box-shadow: var(--mr-btn-foco-anel);
+}
+
+.form-control,
+.form-select {
+  border-color: var(--mr-input-borda);
+  background-color: var(--mr-input-fundo);
 }
 
 .form-control:focus,
 .form-select:focus {
-  border-color: var(--mr-tinta);
-  box-shadow: 0 0 0 1px var(--mr-tinta);
+  border-color: var(--mr-input-foco-borda);
+  box-shadow: var(--mr-input-foco-anel);
 }

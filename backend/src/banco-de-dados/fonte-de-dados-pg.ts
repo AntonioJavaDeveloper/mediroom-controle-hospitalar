@@ -18,12 +18,16 @@ if (!Number.isInteger(dbPort) || dbPort < 1 || dbPort > 65535) {
     throw new Error('DB_PORT deve ser uma porta TCP válida.');
 }
 
-export const poolPg = new Pool({
+export const configuracaoPg = {
     host: requiredEnv('DB_HOST'),
     port: dbPort,
     user: requiredEnv('DB_USERNAME'),
     password: requiredEnv('DB_PASSWORD'),
     database: requiredEnv('DB_DATABASE'),
+};
+
+export const poolPg = new Pool({
+    ...configuracaoPg,
 
     max: 10,
     idleTimeoutMillis: 30_000,

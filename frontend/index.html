@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Painel · MediRoom</title>
+  <title>MediRoom</title>
 
   <!-- Fonte Nunito Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
-<body class="mr-pagina-painel">
+<body class="mr-shell">
   <a class="visually-hidden-focusable" href="#conteudo">Pular para o conteúdo</a>
 
   <div class="mr-app">
@@ -27,321 +27,11 @@
     <div class="mr-area">
       <header id="barra-superior" class="mr-topo"></header>
 
-      <main id="conteudo">
-        <header class="mr-page-head">
-          <h1 id="saudacao">Bom dia, Ana</h1>
-          <p id="data-pagina">—</p>
-        </header>
-
-        <!-- Indicadores -->
-        <section aria-label="Indicadores de disponibilidade" class="row g-3 mb-4">
-
-          <div class="col-6 col-xl-3">
-            <article class="mr-kpi">
-              <div class="mr-kpi-topo">
-                <span class="mr-kpi-rotulo">Salas cirúrgicas livres</span>
-                <span class="mr-kpi-icone" aria-hidden="true">
-                  <i class="bi bi-door-open"></i>
-                </span>
-              </div>
-              <p class="mr-kpi-valor">
-                <strong id="kpi-salas-livres">0</strong>
-                <span class="mr-kpi-de">de <span id="kpi-salas-total">0</span></span>
-              </p>
-              <div class="progress" role="progressbar"
-                   aria-label="Percentual de salas livres"
-                   aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <div id="progresso-salas" class="progress-bar"></div>
-              </div>
-              <p class="mr-kpi-sub" id="kpi-salas-sub">—</p>
-            </article>
-          </div>
-
-          <div class="col-6 col-xl-3">
-            <article class="mr-kpi">
-              <div class="mr-kpi-topo">
-                <span class="mr-kpi-rotulo">Equipamentos disponíveis</span>
-                <span class="mr-kpi-icone" aria-hidden="true">
-                  <i class="bi bi-box-seam"></i>
-                </span>
-              </div>
-              <p class="mr-kpi-valor">
-                <strong id="kpi-equipamentos">0</strong>
-                <span class="mr-kpi-de">de <span id="kpi-equipamentos-total">0</span></span>
-              </p>
-              <div class="progress" role="progressbar"
-                   aria-label="Percentual de equipamentos disponíveis"
-                   aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-                <div id="progresso-equipamentos" class="progress-bar"></div>
-              </div>
-              <p class="mr-kpi-sub" id="kpi-equipamentos-sub">—</p>
-            </article>
-          </div>
-
-          <div class="col-6 col-xl-3">
-            <article class="mr-kpi">
-              <div class="mr-kpi-topo">
-                <span class="mr-kpi-rotulo">Em uso agora</span>
-                <span class="mr-kpi-icone mr-kpi-icone-ambar" aria-hidden="true">
-                  <i class="bi bi-clock"></i>
-                </span>
-              </div>
-              <p class="mr-kpi-valor">
-                <strong id="kpi-em-uso">0</strong>
-              </p>
-              <div class="mr-kpi-espaco" aria-hidden="true"></div>
-              <p class="mr-kpi-sub" id="kpi-em-uso-sub">—</p>
-            </article>
-          </div>
-
-          <div class="col-6 col-xl-3">
-            <article class="mr-kpi">
-              <div class="mr-kpi-topo">
-                <span class="mr-kpi-rotulo">Devoluções hoje</span>
-                <span class="mr-kpi-icone mr-kpi-icone-verde" aria-hidden="true">
-                  <i class="bi bi-arrow-counterclockwise"></i>
-                </span>
-              </div>
-              <p class="mr-kpi-valor">
-                <strong id="kpi-devolucoes">0</strong>
-              </p>
-              <div class="mr-kpi-espaco" aria-hidden="true"></div>
-              <p class="mr-kpi-sub" id="kpi-devolucoes-sub">—</p>
-            </article>
-          </div>
-
-        </section>
-
-        <div class="mr-painel-corpo">
-          <section class="mr-recursos" aria-label="Recursos hospitalares">
-            <div class="mr-filtros">
-              <div class="mr-segmentado" role="group" aria-label="Filtrar por tipo de recurso">
-                <button type="button" class="mr-segmento ativo"
-                        data-filtro-tipo="todos" aria-pressed="true">
-                  Todos <span class="mr-contagem" data-contagem-tipo="todos">0</span>
-                </button>
-                <button type="button" class="mr-segmento"
-                        data-filtro-tipo="sala" aria-pressed="false">
-                  Salas <span class="mr-contagem" data-contagem-tipo="sala">0</span>
-                </button>
-                <button type="button" class="mr-segmento"
-                        data-filtro-tipo="equipamento" aria-pressed="false">
-                  Equipamentos <span class="mr-contagem" data-contagem-tipo="equipamento">0</span>
-                </button>
-              </div>
-
-              <div class="mr-status-filtros" role="group" aria-label="Filtrar por disponibilidade">
-                <button type="button" class="mr-chip"
-                        data-filtro-status="livre" aria-pressed="false">
-                  <span class="mr-chip-dot mr-chip-dot-livre" aria-hidden="true"></span>
-                  Disponíveis
-                  <span class="mr-contagem" data-contagem-status="livre">0</span>
-                </button>
-                <button type="button" class="mr-chip"
-                        data-filtro-status="uso" aria-pressed="false">
-                  <span class="mr-chip-dot mr-chip-dot-uso" aria-hidden="true"></span>
-                  Em uso
-                  <span class="mr-contagem" data-contagem-status="uso">0</span>
-                </button>
-
-                <label class="mr-ordenar">
-                  <i class="bi bi-sort-down" aria-hidden="true"></i>
-                  <select id="ordenar-recursos" aria-label="Ordenar recursos">
-                    <option value="padrao">Status</option>
-                    <option value="nome">Nome</option>
-                    <option value="patrimonio">Patrimônio</option>
-                  </select>
-                  <i class="bi bi-chevron-down" aria-hidden="true"></i>
-                </label>
-              </div>
-            </div>
-
-            <div id="grade-recursos" class="row g-3" aria-live="polite">
-              <!-- Os cards serão inseridos pelo TypeScript -->
-            </div>
-          </section>
-
-          <aside class="mr-atividade" aria-labelledby="titulo-atividade">
-            <div class="mr-atividade-topo">
-              <h2 id="titulo-atividade">Atividade recente</h2>
-              <span class="mr-pill-ao-vivo">Ao vivo</span>
-            </div>
-
-            <div id="lista-atividade" class="mr-atividade-lista" aria-live="polite"></div>
-
-            <a class="mr-atividade-link" href="historico.html">
-              Ver todas as movimentações
-              <i class="bi bi-arrow-right" aria-hidden="true"></i>
-            </a>
-          </aside>
-        </div>
-      </main>
+      <main id="conteudo"></main>
     </div>
   </div>
-
-  <template id="tpl-card-recurso">
-    <div class="col-12 col-md-6 col-xl-4">
-      <article class="mr-recurso-card">
-        <div class="mr-recurso-topo">
-          <span class="mr-recurso-icone">
-            <i class="bi" data-icone aria-hidden="true"></i>
-          </span>
-          <span class="mr-badge" data-status></span>
-        </div>
-
-        <div class="mr-recurso-identificacao">
-          <h3 class="mr-recurso-nome" data-nome></h3>
-          <p class="mr-recurso-meta">
-            <span data-tipo></span> · <strong data-patrimonio></strong>
-          </p>
-        </div>
-
-        <hr class="mr-divisor">
-
-        <div class="mr-recurso-info" data-detalhes></div>
-
-        <button type="button" class="mr-btn-acao" data-acao></button>
-      </article>
-    </div>
-  </template>
 
   <div id="avisos" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
-
-  <div class="offcanvas offcanvas-end mr-gaveta" tabindex="-1" id="gaveta-retirada"
-       aria-labelledby="gaveta-retirada-titulo" aria-describedby="gaveta-retirada-subtitulo">
-    <div class="offcanvas-header mr-gaveta-topo">
-      <div class="mr-gaveta-titulos">
-        <h2 class="offcanvas-title mr-gaveta-titulo" id="gaveta-retirada-titulo">Registrar retirada</h2>
-        <p class="mr-gaveta-subtitulo" id="gaveta-retirada-subtitulo">
-          O equipamento ficará indisponível até a devolução.
-        </p>
-      </div>
-      <button type="button" class="mr-gaveta-fechar" data-bs-dismiss="offcanvas" aria-label="Fechar">
-        <i class="bi bi-x-lg" aria-hidden="true"></i>
-      </button>
-    </div>
-
-    <form id="form-retirada" class="mr-gaveta-form" novalidate>
-      <div class="offcanvas-body mr-gaveta-corpo">
-        <div class="mr-gaveta-resumo-erro" id="retirada-resumo-erro" role="alert" hidden>
-          <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-          <p id="retirada-resumo-erro-texto"></p>
-        </div>
-
-        <div class="mr-gaveta-recurso">
-          <span class="mr-gaveta-recurso-icone" aria-hidden="true">
-            <i class="bi bi-box-seam" id="retirada-icone"></i>
-          </span>
-          <div class="mr-gaveta-recurso-texto">
-            <p class="mr-gaveta-recurso-nome" id="retirada-nome"></p>
-            <p class="mr-gaveta-recurso-meta">
-              <span id="retirada-patrimonio"></span>
-              <span class="mr-badge mr-badge-livre mr-badge-dot" id="retirada-status">Disponível</span>
-            </p>
-          </div>
-          <button type="button" class="mr-gaveta-trocar" id="retirada-trocar">Trocar</button>
-        </div>
-
-        <div class="mr-gaveta-campo">
-          <label for="responsavel" class="form-label">
-            <span class="mr-gaveta-rotulo-longo">Responsável pela retirada</span>
-            <span class="mr-gaveta-rotulo-mobile">Responsável</span>
-          </label>
-          <div class="mr-gaveta-entrada mr-gaveta-entrada-avatar">
-            <span class="mr-gaveta-avatar" id="responsavel-avatar" aria-hidden="true">AR</span>
-            <select id="responsavel" name="responsavel" class="form-select mr-gaveta-select"
-                    required aria-describedby="responsavel-ajuda responsavel-erro">
-              <option value="Ana Ribeiro">Ana Ribeiro · COREN-SP 123.456</option>
-            </select>
-            <i class="bi bi-chevron-down mr-gaveta-chevron" aria-hidden="true"></i>
-          </div>
-          <p class="mr-gaveta-ajuda" id="responsavel-ajuda">
-            Preenchido pelo seu login. Troque se estiver retirando para outro profissional.
-          </p>
-          <p class="mr-gaveta-erro" id="responsavel-erro" role="alert" hidden>
-            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-            <span></span>
-          </p>
-        </div>
-
-        <div class="mr-gaveta-campo">
-          <label for="equipe" class="form-label">Equipe solicitante</label>
-          <div class="mr-gaveta-entrada mr-gaveta-entrada-icone">
-            <i class="bi bi-people mr-gaveta-icone" aria-hidden="true"></i>
-            <select id="equipe" name="equipe" class="form-select mr-gaveta-select"
-                    required aria-describedby="equipe-erro">
-              <option value="">Selecione a equipe</option>
-              <option value="UTI Adulto · Equipe B">UTI Adulto · Equipe B</option>
-              <option value="Emergência">Emergência</option>
-              <option value="Cardiologia">Cardiologia</option>
-              <option value="Neurocirurgia">Neurocirurgia</option>
-            </select>
-            <i class="bi bi-chevron-down mr-gaveta-chevron" aria-hidden="true"></i>
-          </div>
-          <p class="mr-gaveta-erro" id="equipe-erro" role="alert" hidden>
-            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-            <span></span>
-          </p>
-        </div>
-
-        <div class="mr-gaveta-campo">
-          <label for="procedimento" class="form-label">Procedimento</label>
-          <div class="mr-gaveta-entrada">
-            <i class="bi bi-clipboard mr-gaveta-icone" aria-hidden="true"></i>
-            <input type="text" id="procedimento" name="procedimento" class="form-control"
-                   placeholder="Ex.: cardioversão elétrica" required
-                   aria-describedby="procedimento-erro">
-          </div>
-          <p class="mr-gaveta-erro" id="procedimento-erro" role="alert" hidden>
-            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-            <span></span>
-          </p>
-        </div>
-
-        <div class="mr-gaveta-campo">
-          <label for="observacao" class="form-label">
-            Observação <span class="mr-gaveta-opcional">(opcional)</span>
-          </label>
-          <div class="mr-gaveta-entrada mr-gaveta-entrada-texto">
-            <textarea id="observacao" name="observacao" class="form-control" rows="3"
-                      placeholder="Ex.: levar para o leito 12 da UTI"></textarea>
-          </div>
-        </div>
-
-        <div class="mr-gaveta-registro">
-          <i class="bi bi-clock" aria-hidden="true"></i>
-          <p>
-            Data e hora da retirada são registradas automaticamente ao confirmar:
-            <span id="retirada-data-hora">—</span>.
-          </p>
-        </div>
-      </div>
-
-      <div class="mr-gaveta-rodape">
-        <p class="mr-gaveta-esc">Esc para cancelar</p>
-
-        <p class="mr-gaveta-registro-mobile">
-          <i class="bi bi-clock" aria-hidden="true"></i>
-          <span>
-            Data e hora registradas ao confirmar
-            (<span id="retirada-hora">--:--</span>)
-          </span>
-        </p>
-
-        <div class="mr-gaveta-botoes">
-          <button type="button" class="btn mr-gaveta-btn-cancelar" data-bs-dismiss="offcanvas">
-            Cancelar
-          </button>
-          <button type="submit" id="btn-confirmar" class="btn btn-primary mr-gaveta-btn-confirmar">
-            <span class="spinner-border spinner-border-sm" id="retirada-spinner"
-                  aria-hidden="true" hidden></span>
-            <i class="bi bi-arrow-up-right" id="retirada-icone-confirmar" aria-hidden="true"></i>
-            <span id="retirada-texto-confirmar">Confirmar retirada</span>
-          </button>
-        </div>
-      </div>
-    </form>
-  </div>
 
   <!-- F-13: devolução (check-in) — modal do design 06/07/M3 -->
   <div class="modal fade mr-modal-devolucao" id="modal-devolucao" tabindex="-1"
@@ -439,6 +129,7 @@
   <!-- Bootstrap JS (cria a variável global `bootstrap`) -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <!-- Nosso código: type="module" é obrigatório para usar import -->
-  <script type="module" src="dist/paginas/painel.js?v=20261208"></script>
+  <script src="config.js"></script>
+  <script type="module" src="dist/roteador.js?v=20261209"></script>
 </body>
 </html>

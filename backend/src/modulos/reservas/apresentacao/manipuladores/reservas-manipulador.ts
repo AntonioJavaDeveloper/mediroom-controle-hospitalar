@@ -156,4 +156,15 @@ export class ReservasManipulador {
             proximo(erro);
         }
     };
+
+    readonly desfazerDevolucao: RequestHandler = async (requisicao, resposta, proximo) => {
+        try {
+            const uuid = obterUuid(requisicao.params.uuid);
+            const reserva = await this.controlador.desfazerDevolucao(uuid);
+
+            resposta.status(200).json(ReservasRecurso.criar(reserva));
+        } catch (erro) {
+            proximo(erro);
+        }
+    };
 }

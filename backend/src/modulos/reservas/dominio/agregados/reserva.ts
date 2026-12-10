@@ -82,6 +82,14 @@ export class Reserva {
         this.dataDevolucao = new Date(dataDevolucao.getTime());
     }
 
+    desfazerDevolucao(): void {
+        if (this.dataDevolucao === null) {
+            throw new ReservaInvalida('Esta reserva não está devolvida.');
+        }
+
+        this.dataDevolucao = null;
+    }
+
     estaAtiva(): boolean {
         return this.dataDevolucao === null;
     }

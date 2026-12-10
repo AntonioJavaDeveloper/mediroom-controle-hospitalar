@@ -1,5 +1,6 @@
 import type { CadastrarReserva } from '@/modulos/reservas/aplicacao/casos-de-uso/cadastrar-reserva';
 import type { ConsultarReserva } from '@/modulos/reservas/aplicacao/casos-de-uso/consultar-reserva';
+import type { DesfazerDevolucaoReserva } from '@/modulos/reservas/aplicacao/casos-de-uso/desfazer-devolucao-reserva';
 import type { ListarReservas } from '@/modulos/reservas/aplicacao/casos-de-uso/listar-reservas';
 import type { RegistrarDevolucaoReserva } from '@/modulos/reservas/aplicacao/casos-de-uso/registrar-devolucao-reserva';
 import type { CadastrarReservaEntrada } from '@/modulos/reservas/apresentacao/dtos/entrada/cadastrar-reserva-entrada';
@@ -12,6 +13,7 @@ export class ReservasControlador {
         private readonly consultarReserva: ConsultarReserva,
         private readonly listarReservas: ListarReservas,
         private readonly registrarDevolucaoReserva: RegistrarDevolucaoReserva,
+        private readonly desfazerDevolucaoReserva: DesfazerDevolucaoReserva,
     ) {}
 
     async cadastrar(dados: CadastrarReservaEntrada): Promise<ReservaSaida> {
@@ -48,6 +50,19 @@ export class ReservasControlador {
 
         if (reservaUuid === null) {
             throw new Error('A reserva devolvida não possui UUID.');
+        }
+
+        const reservaConsulta = await this.consultarReserva.executar(reservaUuid);
+
+        return ReservasMapeador.paraSaida(reservaConsulta);
+    }
+
+    async desfazerDevolucao(uuid: string): Promise<ReservaSaida> {
+        const reserva = await this.desfazerDevolucaoReserva.executar(uuid);
+        const reservaUuid = reserva.obterUuid();
+
+        if (reservaUuid === null) {
+            throw new Error('A reserva reaberta não possui UUID.');
         }
 
         const reservaConsulta = await this.consultarReserva.executar(reservaUuid);

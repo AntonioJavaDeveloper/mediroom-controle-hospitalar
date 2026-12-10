@@ -1,53 +1,16 @@
-<!doctype html>
-<html lang="pt-BR">
-    <head>
-        <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Movimentações · MediRoom</title>
+// ============================================================
+// historico-html.ts: HTML da tela de Movimentacoes
+// Antes esse bloco ficava no historico.html. Agora a tela e montada
+// dentro de #conteudo pelo historico.ts (funcao montar).
+// E so marcacao estatica: nao ha dado de usuario aqui.
+// ============================================================
 
-        <!-- Fonte Nunito Sans -->
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-            rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&display=swap"
-        />
-
-        <!-- Bootstrap e ícones -->
-        <link
-            rel="stylesheet"
-            href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        />
-        <link
-            rel="stylesheet"
-            href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
-        />
-
-        <!-- Nossos estilos: SEMPRE depois do Bootstrap -->
-        <link rel="stylesheet" href="css/tokens.css" />
-        <link rel="stylesheet" href="css/app.css" />
-    </head>
-    <body>
-        <a class="visually-hidden-focusable" href="#conteudo">Pular para o conteúdo</a>
-
-        <div class="mr-app">
-            <nav id="menu-lateral" class="mr-menu" aria-label="Menu principal"></nav>
-            <div class="mr-area">
-                <header id="barra-superior" class="mr-topo"></header>
-
-                <main id="conteudo" class="mr-historico">
-                    <div
-                        class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4"
-                    >
-                        <div>
-                            <h1 class="h3 mb-1">Movimentações</h1>
-                            <p class="text-secondary mb-0">
-                                Retiradas e devoluções de salas e equipamentos.
-                            </p>
-                        </div>
-                        <button type="button" id="btn-exportar" class="btn btn-outline-secondary">
-                            <i class="bi bi-download me-1" aria-hidden="true"></i>Exportar CSV
-                        </button>
+export const TEMPLATE_HISTORICO = String.raw`
+                    <div class="mb-4">
+                        <h1 class="h3 mb-1">Movimentações</h1>
+                        <p class="text-secondary mb-0">
+                            Retiradas e devoluções de salas e equipamentos.
+                        </p>
                     </div>
 
                     <section class="mr-card mb-3" aria-label="Filtros de movimentações">
@@ -75,7 +38,7 @@
                         </div>
 
                         <form id="form-filtros" class="row g-3 align-items-end pt-3">
-                            <div class="col-12 col-lg-5">
+                            <div class="col-12 col-lg-4">
                                 <label for="busca" class="form-label">Buscar</label>
                                 <div class="mr-busca-filtro">
                                     <i class="bi bi-search" aria-hidden="true"></i>
@@ -89,7 +52,7 @@
                             </div>
                             <div class="col-6 col-lg-2">
                                 <label for="periodo" class="form-label">Período</label>
-                                <select id="periodo" class="form-select">
+                                <select id="periodo" class="form-select mr-select">
                                     <option value="hoje">Hoje</option>
                                     <option value="ultimos-7-dias">Últimos 7 dias</option>
                                     <option value="todos" selected>Todos</option>
@@ -97,19 +60,23 @@
                             </div>
                             <div class="col-6 col-lg-2">
                                 <label for="tipo" class="form-label">Tipo</label>
-                                <select id="tipo" class="form-select">
+                                <select id="tipo" class="form-select mr-select">
                                     <option value="todos" selected>Todos</option>
                                     <option value="sala">Salas</option>
                                     <option value="equipamento">Equipamentos</option>
                                 </select>
                             </div>
-                            <div class="col-12 col-lg-3 d-flex">
+                            <div class="col-12 col-lg-4 mr-filtros-acoes">
                                 <button
                                     type="button"
                                     id="btn-limpar"
-                                    class="btn btn-link px-0 ms-lg-auto text-danger"                                    
+                                    class="btn btn-link px-0 mr-limpar-filtros"
+                                    disabled
                                 >
                                     Limpar filtros
+                                </button>
+                                <button type="button" id="btn-exportar" class="btn btn-outline" disabled>
+                                    <i class="bi bi-download me-1" aria-hidden="true"></i>Exportar CSV
                                 </button>
                             </div>
                         </form>
@@ -118,7 +85,7 @@
                     <p id="mensagem-historico" class="mb-2" role="status" aria-live="polite"></p>
 
                     <div class="mr-card p-0">
-                        <div class="table-responsive">
+                        <div class="table-responsive mr-tabela-scroll-x">
                             <table class="table align-middle mb-0">
                                 <caption class="visually-hidden">
                                     Histórico de movimentações de recursos
@@ -167,13 +134,5 @@
                             <td data-acao></td>
                         </tr>
                     </template>
-                </main>
-            </div>
-        </div>
-
-        <div id="avisos" class="toast-container position-fixed bottom-0 end-0 p-3"></div>
-
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-        <script type="module" src="dist/paginas/historico.js?v=20261208"></script>
-    </body>
-</html>
+                
+`;

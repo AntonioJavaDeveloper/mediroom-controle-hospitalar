@@ -1,17 +1,35 @@
+// ============================================================
+// painel.ts — tela de Painel (montada dentro de #conteudo)
+//
+// Esta tela inicia (e o desmontar() precisa parar):
+//   - polling com setInterval ............ intervaloPolling
+//   - listener "visibilitychange" ........ aoTrocarVisibilidade
+//   - listener "keydown" (atalho "/") .... aoPressionarTecla
+//   - listener "input" na busca do topo .. aoDigitarBusca
+//   - inscrição em movimentações ......... cancelarMovimentacao
+//   - setTimeout do destaque do card ..... timerDestaque
+//   - requisições em andamento ........... controladas por "geracao"
+// ============================================================
+
 import { listarRecursos, listarReservas } from '../api/api.js';
-import { USUARIO_ATUAL } from '../api/config.js';
+import { obterSessao } from '../util/sessao.js';
 import { pegar } from '../util/dom.js';
+import { registrarFalha, registrarSucesso } from '../util/conexao.js';
 import { criarCard } from '../componentes/card-recurso.js';
-import { montarLayout } from '../componentes/layout.js';
 import { aoMovimentar } from '../util/eventos.js';
 import { tipoDoRecurso } from '../tipos.js';
 import { hora } from '../util/formatar.js';
+import { TEMPLATE_PAINEL } from './painel-html.js';
 import type { Recurso, Reserva } from '../tipos.js';
 
 // Tipos dos filtros
 type FiltroTipo = 'todos' | 'sala' | 'equipamento';
 type FiltroStatus = 'todos' | 'livre' | 'uso';
 type Ordem = 'padrao' | 'nome' | 'patrimonio';
+
+// De quanto em quanto tempo o painel busca dados novos (polling).
+// É só mudar este número para acelerar ou desacelerar a atualização.
+const POLLING_INTERVAL_MS = 15000; // 15 segundos
 
 // Dados carregados da API
 let recursosCarregados: Recurso[] = [];
@@ -28,7 +46,40 @@ const filtro = {
 // Controle dos estados de carregamento
 let primeiroCarregamento = true;
 let carregando = false;
-let ultimaAtualizacao = 0;
+
+// Controle do polling: guarda o intervalo atual
+let intervaloPolling: number | null = null;
+
+// Fica true enquanto esta tela está montada. Serve para descartar respostas
+// da API que chegam depois que o usuário já saiu do painel.
+let ativo = false;
+
+// Muda a cada montagem/desmontagem. Uma resposta de API só pode desenhar se
+// a geração dela ainda for a atual (evita "dado velho" ao voltar rápido).
+let geracao = 0;
+
+// Função que cancela a inscrição no evento de movimentações (retirada/devolução)
+let cancelarMovimentacao: (() => void) | null = null;
+
+// Timer do destaque verde que aparece no card logo após uma movimentação
+let timerDestaque: number | null = null;
+
+// "Impressão digital" dos últimos dados recebidos (evita redesenhar sem mudança)
+let assinaturaDados = '';
+
+// Paginação da grade: 9 cards por página (3 colunas x 3 linhas no desktop)
+const POR_PAGINA = 9;
+let paginaAtual = 1;
+
+// Campo de busca da barra superior (ele existe fora da tela do painel:
+// é o mesmo input em todas as telas). Guardamos a referência para
+// conseguir remover o listener ao desmontar.
+let campoBusca: HTMLInputElement | null = null;
+
+// Elementos da paginação: são encontrados depois que a tela é montada
+let navPaginacao: HTMLElement;
+let listaPaginacao: HTMLUListElement;
+let textoPaginacao: HTMLElement;
 
 // Normaliza texto para pesquisa
 function normalizar(texto: string): string {
@@ -69,7 +120,8 @@ function plural(n: number, singular: string, pluralTexto: string): string {
 
 // Cabeçalho da página: saudação, dia e unidade
 function montarCabecalho(): void {
-  const primeiroNome = USUARIO_ATUAL.nome.split(' ')[0] ?? 'Ana';
+  const usuario = obterSessao();
+  const primeiroNome = usuario?.nome.split(' ')[0] ?? 'você';
   const agora = new Date();
   const periodo = agora.getHours() < 12
     ? 'Bom dia'
@@ -91,6 +143,8 @@ function montarCabecalho(): void {
 
 // Exibe os seis cards de skeleton
 function mostrarSkeleton(): void {
+  desenharPaginacao(0, 0);
+
   const grade = pegar<HTMLDivElement>('#grade-recursos');
 
   const skeleton = Array.from({ length: 6 }, () => `
@@ -156,7 +210,7 @@ function mostrarEstadoVazio(): void {
   botao.append(iconeLimpar, textoLimpar);
 
   const link = document.createElement('a');
-  link.href = 'cadastro.html';
+  link.href = '#/cadastro';
   link.className = 'mr-link-acao';
 
   const iconeCadastro = document.createElement('i');
@@ -172,9 +226,10 @@ function mostrarEstadoVazio(): void {
     filtro.tipo = 'todos';
     filtro.status = 'todos';
     filtro.busca = '';
+    paginaAtual = 1;
 
-    const campoBusca = pegar<HTMLInputElement>('.mr-busca');
-    campoBusca.value = '';
+    const busca = pegar<HTMLInputElement>('.mr-busca');
+    busca.value = '';
 
     atualizarBotoes();
     desenhar();
@@ -188,6 +243,8 @@ function mostrarEstadoVazio(): void {
 
 // Exibe o estado de erro
 function mostrarErro(): void {
+  desenharPaginacao(0, 0);
+
   const grade = pegar<HTMLDivElement>('#grade-recursos');
 
   const coluna = document.createElement('div');
@@ -297,7 +354,7 @@ function atualizarIndicadores(): void {
   );
 }
 
-function responsavelAtivo(recursoId: number): string {
+function responsavelAtivo(recursoId: string): string {
   return reservasCarregadas.find(
     (reserva) =>
       reserva.recurso_id === recursoId &&
@@ -394,14 +451,99 @@ function atualizarBotoes(): void {
   });
 }
 
+// Troca de página, mantendo o foco dentro da paginação e voltando ao topo da grade
+function irParaPagina(destino: number): void {
+  paginaAtual = destino;
+  desenhar();
+
+  const grade = pegar<HTMLDivElement>('#grade-recursos');
+  grade.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // O botão clicado é recriado junto com a paginação; o foco vai para a
+  // grade, que fica visível no topo. preventScroll mantém a rolagem suave.
+  grade.focus({ preventScroll: true });
+}
+
+// Desenha "Mostrando X–Y de Z" e os botões de página
+function desenharPaginacao(total: number, inicio: number): void {
+  listaPaginacao.replaceChildren();
+
+  if (total === 0) {
+    navPaginacao.hidden = true;
+    textoPaginacao.textContent = '';
+    return;
+  }
+
+  navPaginacao.hidden = false;
+
+  const totalPaginas = Math.ceil(total / POR_PAGINA);
+  const de = inicio + 1;
+  const ate = Math.min(inicio + POR_PAGINA, total);
+
+  textoPaginacao.textContent =
+    `Mostrando ${de}–${ate} de ${total} ${total === 1 ? 'recurso' : 'recursos'}`;
+
+  // Com uma página só, o texto informa o total e os botões não aparecem.
+  if (totalPaginas < 2) {
+    return;
+  }
+
+  const adicionarBotao = (
+    rotulo: string,
+    destino: number,
+    desabilitado: boolean,
+    ariaLabel: string
+  ): void => {
+    const item = document.createElement('li');
+    item.className = `page-item${desabilitado ? ' disabled' : ''}`;
+
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'page-link';
+    botao.textContent = rotulo;
+    botao.setAttribute('aria-label', ariaLabel);
+    botao.setAttribute('aria-controls', 'grade-recursos');
+    botao.disabled = desabilitado;
+    botao.addEventListener('click', () => irParaPagina(destino));
+
+    item.append(botao);
+    listaPaginacao.append(item);
+  };
+
+  adicionarBotao('‹', paginaAtual - 1, paginaAtual === 1, 'Página anterior');
+
+  for (let numero = 1; numero <= totalPaginas; numero += 1) {
+    const item = document.createElement('li');
+    item.className = `page-item${numero === paginaAtual ? ' active' : ''}`;
+
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'page-link';
+    botao.textContent = String(numero);
+    botao.setAttribute('aria-label', `Página ${numero}`);
+    botao.setAttribute('aria-controls', 'grade-recursos');
+
+    if (numero === paginaAtual) {
+      botao.setAttribute('aria-current', 'page');
+    }
+
+    botao.addEventListener('click', () => irParaPagina(numero));
+
+    item.append(botao);
+    listaPaginacao.append(item);
+  }
+
+  adicionarBotao('›', paginaAtual + 1, paginaAtual === totalPaginas, 'Próxima página');
+}
+
 // Aplica os filtros e atualiza a grade
 function desenhar(): void {
   const grade = pegar<HTMLDivElement>('#grade-recursos');
 
   atualizarContadores();
 
-  const reservasAtivas = new Map<number, Reserva>();
-  const historicos = new Map<number, Reserva[]>();
+  const reservasAtivas = new Map<string, Reserva>();
+  const historicos = new Map<string, Reserva[]>();
 
   reservasCarregadas.forEach((reserva) => {
     const lista = historicos.get(reserva.recurso_id) ?? [];
@@ -421,7 +563,9 @@ function desenhar(): void {
   );
 
   if (filtrados.length === 0) {
+    paginaAtual = 1;
     mostrarEstadoVazio();
+    desenharPaginacao(0, 0);
     return;
   }
 
@@ -435,7 +579,16 @@ function desenhar(): void {
     );
   }
 
-  const cards = ordenados.map((recurso) => {
+  const total = ordenados.length;
+  const totalPaginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+
+  // Se um filtro ou uma atualização diminuiu a lista, a página atual é ajustada.
+  paginaAtual = Math.min(Math.max(paginaAtual, 1), totalPaginas);
+
+  const inicio = (paginaAtual - 1) * POR_PAGINA;
+  const visiveis = ordenados.slice(inicio, inicio + POR_PAGINA);
+
+  const cards = visiveis.map((recurso) => {
     const historico = historicos.get(recurso.id) ?? [];
 
     const concluidas = historico.filter(
@@ -453,6 +606,7 @@ function desenhar(): void {
   });
 
   grade.replaceChildren(...cards);
+  desenharPaginacao(total, inicio);
 }
 
 interface EventoAtividade {
@@ -465,7 +619,7 @@ interface EventoAtividade {
 function desenharAtividade(): void {
   const lista = pegar<HTMLDivElement>('#lista-atividade');
 
-  const recursosPorId = new Map<number, Recurso>();
+  const recursosPorId = new Map<string, Recurso>();
   recursosCarregados.forEach((recurso) => {
     recursosPorId.set(recurso.id, recurso);
   });
@@ -558,29 +712,18 @@ function atualizarMenu(): void {
   pegar('#contador-movimentacoes').textContent = String(ativas);
 }
 
-// Mantém o selo "Atualizado há X s" coerente com a última carga
-function atualizarSelo(): void {
-  if (ultimaAtualizacao === 0) return;
-
-  const segundos = Math.max(
-    0,
-    Math.round((Date.now() - ultimaAtualizacao) / 1000)
-  );
-
-  const selo = pegar('#selo-sync');
-
-  if (segundos >= 60) {
-    selo.textContent = 'Atualizado há mais de 1 min';
-  } else {
-    selo.textContent = `Atualizado há ${segundos} s`;
-  }
-}
+// Selo do topo: o estado vive em util/conexao.ts, compartilhado entre as páginas
 
 // Atualiza os dados e os indicadores
 async function carregar(): Promise<void> {
+  // Se a busca anterior ainda não terminou, pula este ciclo
+  // (nunca roda duas requisições ao mesmo tempo).
   if (carregando) return;
 
   carregando = true;
+
+  // Guarda a geração desta carga para reconhecer respostas de telas antigas.
+  const minhaGeracao = geracao;
 
   if (primeiroCarregamento) {
     mostrarSkeleton();
@@ -593,25 +736,75 @@ async function carregar(): Promise<void> {
       listarReservas(),
     ]);
 
-    recursosCarregados = recursos;
-    reservasCarregadas = reservas;
-    ultimaAtualizacao = Date.now();
+    // Se o usuário já saiu do painel, descarta esta resposta atrasada.
+    if (minhaGeracao !== geracao) return;
 
-    atualizarIndicadores();
-    desenhar();
-    desenharAtividade();
-    atualizarMenu();
-    atualizarSelo();
+    // Deu certo: volta o selo verde "Ao vivo".
+    registrarSucesso();
+
+    // Compara os dados novos com os anteriores: se nada mudou,
+    // não redesenha (evita o "pisca-pisca" da tela).
+    const assinatura = JSON.stringify([recursos, reservas]);
+
+    if (assinatura !== assinaturaDados) {
+      assinaturaDados = assinatura;
+      recursosCarregados = recursos;
+      reservasCarregadas = reservas;
+
+      atualizarIndicadores();
+      desenhar();
+      desenharAtividade();
+      atualizarMenu();
+    }
 
   } catch (erro) {
+    if (minhaGeracao !== geracao) return;
+
     console.error('Erro ao carregar painel:', erro);
-    mostrarErro();
+
+    // Só mostra "Reconectando..." depois de 2 falhas seguidas,
+    // para não piscar por causa de uma falha isolada.
+    registrarFalha();
+
+    // Os dados que já estão na tela continuam lá; o alerta de erro
+    // só aparece se ainda não temos nada carregado.
+    if (assinaturaDados === '') mostrarErro();
 
   } finally {
-    primeiroCarregamento = false;
-    carregando = false;
-    pegar('#grade-recursos').removeAttribute('aria-busy');
+    if (minhaGeracao === geracao) {
+      primeiroCarregamento = false;
+      carregando = false;
+      pegar('#grade-recursos').removeAttribute('aria-busy');
+    }
   }
+}
+
+// Liga o polling (sempre um intervalo só, nunca duplicado)
+function iniciarPolling(): void {
+  pararPolling();
+
+  intervaloPolling = window.setInterval(() => {
+    void carregar();
+  }, POLLING_INTERVAL_MS);
+}
+
+// Desliga o polling
+function pararPolling(): void {
+  if (intervaloPolling !== null) {
+    window.clearInterval(intervaloPolling);
+    intervaloPolling = null;
+  }
+}
+
+// Aba escondida = sem polling. Ao voltar, atualiza na hora e retoma o intervalo.
+function aoTrocarVisibilidade(): void {
+  if (document.hidden) {
+    pararPolling();
+    return;
+  }
+
+  void carregar();
+  iniciarPolling();
 }
 
 // Configura os filtros por tipo
@@ -621,6 +814,7 @@ function configurarFiltros(): void {
   ).forEach((botao) => {
     botao.addEventListener('click', () => {
       filtro.tipo = botao.dataset.filtroTipo as FiltroTipo;
+      paginaAtual = 1;
 
       atualizarBotoes();
       desenhar();
@@ -637,6 +831,7 @@ function configurarFiltros(): void {
       >;
 
       filtro.status = filtro.status === valor ? 'todos' : valor;
+      paginaAtual = 1;
 
       atualizarBotoes();
       desenhar();
@@ -645,36 +840,42 @@ function configurarFiltros(): void {
 }
 
 // Configura a busca da barra superior
-function configurarBusca(): void {
-  const campoBusca = pegar<HTMLInputElement>('.mr-busca');
+function aoDigitarBusca(): void {
+  if (!campoBusca) return;
 
-  campoBusca.addEventListener('input', () => {
-    filtro.busca = campoBusca.value;
-    desenhar();
-  });
+  filtro.busca = campoBusca.value;
+  paginaAtual = 1;
+  desenhar();
+}
+
+function configurarBusca(): void {
+  campoBusca = pegar<HTMLInputElement>('.mr-busca');
+  campoBusca.addEventListener('input', aoDigitarBusca);
 }
 
 // Atalho "/" para focar a busca
 function configurarAtalhoBusca(): void {
-  document.addEventListener('keydown', (evento) => {
-    if (
-      evento.key !== '/' ||
-      evento.ctrlKey ||
-      evento.metaKey ||
-      evento.altKey
-    ) {
-      return;
-    }
+  document.addEventListener('keydown', aoPressionarTecla);
+}
 
-    const alvo = evento.target as HTMLElement | null;
+function aoPressionarTecla(evento: KeyboardEvent): void {
+  if (
+    evento.key !== '/' ||
+    evento.ctrlKey ||
+    evento.metaKey ||
+    evento.altKey
+  ) {
+    return;
+  }
 
-    if (alvo?.matches('input, textarea, select, [contenteditable="true"]')) {
-      return;
-    }
+  const alvo = evento.target as HTMLElement | null;
 
-    evento.preventDefault();
-    pegar<HTMLInputElement>('.mr-busca').focus();
-  });
+  if (alvo?.matches('input, textarea, select, [contenteditable="true"]')) {
+    return;
+  }
+
+  evento.preventDefault();
+  pegar<HTMLInputElement>('.mr-busca').focus();
 }
 
 // Configura a ordenação da grade
@@ -683,29 +884,13 @@ function configurarOrdem(): void {
 
   select.addEventListener('change', () => {
     filtro.ordem = select.value as Ordem;
+    paginaAtual = 1;
     desenhar();
   });
 }
 
-// Monta o layout
-montarLayout('painel');
-
-// Monta o cabeçalho e o estado inicial dos filtros
-montarCabecalho();
-atualizarBotoes();
-
-// Configura os controles
-configurarFiltros();
-configurarBusca();
-configurarAtalhoBusca();
-configurarOrdem();
-
-// Carrega o painel ao abrir a página
-window.setInterval(atualizarSelo, 1000);
-void carregar();
-
 // Destaca o card movimentado
-function destacarCard(recursoId: number): void {
+function destacarCard(recursoId: string): void {
   const grade = pegar<HTMLDivElement>('#grade-recursos');
 
   const card = grade.querySelector<HTMLElement>(
@@ -716,14 +901,101 @@ function destacarCard(recursoId: number): void {
 
   card.classList.add('mr-destaque');
 
-  window.setTimeout(() => {
+  // Um destaque por vez: cancela o anterior antes de criar o novo.
+  if (timerDestaque !== null) window.clearTimeout(timerDestaque);
+
+  timerDestaque = window.setTimeout(() => {
     card.classList.remove('mr-destaque');
+    timerDestaque = null;
   }, 2000);
 }
 
-// Atualiza o painel após uma movimentação
-aoMovimentar((mov) => {
-  void carregar().then(() => {
-    destacarCard(mov.reserva.recurso_id);
+// ============================================================
+// MONTAR / DESMONTAR (chamados pelo roteador)
+// ============================================================
+
+/** Desenha a tela dentro de #conteudo e liga tudo o que ela precisa. */
+export function montar(container: HTMLElement): void {
+  // Estado limpo: a tela pode ser montada mais de uma vez na mesma sessão.
+  recursosCarregados = [];
+  reservasCarregadas = [];
+  filtro.tipo = 'todos';
+  filtro.status = 'todos';
+  filtro.busca = '';
+  filtro.ordem = 'padrao';
+  primeiroCarregamento = true;
+  carregando = false;
+  assinaturaDados = '';
+  paginaAtual = 1;
+  ativo = true;
+  geracao += 1;
+
+  // O HTML da tela (que antes ficava no index.html) vem deste módulo.
+  container.innerHTML = TEMPLATE_PAINEL;
+
+  // Agora que o HTML existe, encontramos os elementos da paginação.
+  navPaginacao = pegar<HTMLElement>('#paginacao-recursos-nav');
+  listaPaginacao = pegar<HTMLUListElement>('#paginacao-recursos');
+  textoPaginacao = pegar<HTMLElement>('#texto-paginacao-recursos');
+
+  // Cabeçalho e estado inicial dos filtros
+  montarCabecalho();
+  atualizarBotoes();
+
+  // Controles da tela
+  configurarFiltros();
+  configurarBusca();
+  configurarAtalhoBusca();
+  configurarOrdem();
+
+  // Atualiza ao voltar para a aba
+  document.addEventListener('visibilitychange', aoTrocarVisibilidade);
+
+  // Atualiza o painel depois de uma movimentação feita na própria tela
+  cancelarMovimentacao = aoMovimentar((mov) => {
+    void carregar().then(() => {
+      if (ativo) destacarCard(mov.reserva.recurso_id);
+    });
   });
-});
+
+  // Carrega os dados e liga a atualização automática
+  void carregar();
+  if (!document.hidden) iniciarPolling();
+}
+
+/** Para tudo o que a tela deixou rodando (principalmente o polling). */
+export function desmontar(): void {
+  ativo = false;
+  geracao += 1;
+  pararPolling();
+
+  document.removeEventListener('visibilitychange', aoTrocarVisibilidade);
+  document.removeEventListener('keydown', aoPressionarTecla);
+
+  // A barra superior é fixa: remove o listener e limpa a busca dela.
+  if (campoBusca) {
+    campoBusca.removeEventListener('input', aoDigitarBusca);
+    campoBusca.value = '';
+    campoBusca = null;
+  }
+
+  cancelarMovimentacao?.();
+  cancelarMovimentacao = null;
+
+  if (timerDestaque !== null) {
+    window.clearTimeout(timerDestaque);
+    timerDestaque = null;
+  }
+
+  // Zera o estado da tela (o próximo montar começa do zero).
+  recursosCarregados = [];
+  reservasCarregadas = [];
+  filtro.tipo = 'todos';
+  filtro.status = 'todos';
+  filtro.busca = '';
+  filtro.ordem = 'padrao';
+  assinaturaDados = '';
+  paginaAtual = 1;
+  primeiroCarregamento = true;
+  carregando = false;
+}

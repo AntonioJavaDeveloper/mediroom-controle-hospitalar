@@ -1,2 +1,5 @@
 node_modules/
 dist/
+
+# Gerado por scripts/gerar-config-frontend.mjs
+config.js

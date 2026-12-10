@@ -81,7 +81,7 @@ function montarBotao(
 
   botao.className = primario
     ? 'mr-btn-acao mr-btn-primario'
-    : 'mr-btn-acao mr-btn-secundario';
+    : 'mr-btn-acao mr-btn-secundario mr-btn-devolucao';
 
   const iconeEl = document.createElement('i');
   iconeEl.className = `bi bi-${icone}`;

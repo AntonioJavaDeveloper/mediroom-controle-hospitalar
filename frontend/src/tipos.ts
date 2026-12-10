@@ -1,33 +1,48 @@
 /** Linha da tabela recursos_hospitalares */
 export interface Recurso {
-  id: number;
+  id: string;            // uuid do backend
   nome: string;
-  patrimonio: string;  
+  patrimonio: string;
   disponivel: boolean;
 }
 
-/** Linha da tabela reservas */
+/** Linha da tabela responsavel (GET/POST /responsaveis) */
+export interface Responsavel {
+  id: string;            // uuid do backend
+  nome: string;
+  credenciais: string;
+  setor: string;
+}
+
+/** O que o front envia no POST /responsaveis */
+export interface NovoResponsavel {
+  nome: string;
+  credenciais: string;
+  setor: string;
+}
+
+/** Linha da tabela reservas, já com o responsável resolvido pelo front */
 export interface Reserva {
-  id: number;
-  recurso_id: number;
-  responsavel: string;
-  setor: string;              // ⚠️ confirmar com o back (pergunta 2)
-  procedimento: string;        // ⚠️ confirmar com o back (pergunta 2)
-  //observacao?: string;         // ⚠️ confirmar com o back (pergunta 2)
-  data_retirada: string;       // ISO 8601
+  id: string;                    // uuid do backend
+  recurso_id: string;            // uuid do recurso
+  responsavel_id: string;        // uuid do responsável
+  responsavel: string;           // nome resolvido (o back só devolve o uuid)
+  setor: string;                 // setor do responsável
+  procedimento: string;
+  data_retirada: string;         // ISO 8601
   data_devolucao: string | null; // null = ainda em uso
 }
 
-/** O que o front envia no POST /api/reservas/checkout */
+/** O que o front envia no POST /reservas */
 export interface NovaRetirada {
-  recurso_id: number;
-  responsavel: string;
-  setor: string;
+  recurso_id: string;
+  responsavel_id: string;
   procedimento: string;
+  setor?: string;              // apoio da UI; o back atual ignora
   observacao?: string;
 }
 
-/** O que o front envia no POST /api/recursos */
+/** O que o front envia no POST /recursos-hospitalares */
 export interface NovoRecurso {
   nome: string;
   patrimonio: string;
@@ -36,9 +51,12 @@ export interface NovoRecurso {
 
 export type TipoRecurso = 'sala' | 'equipamento';
 
-/** Enquanto o back não tiver coluna "tipo", descobrimos pelo prefixo do patrimônio (pergunta 3). */
+/**
+ * O back não tem coluna "tipo": o tipo vem do patrimônio.
+ * Só é sala quando o código começa com PAT-SC-; todo o resto é equipamento.
+ */
 export function tipoDoRecurso(recurso: Recurso): TipoRecurso {
-  return recurso.patrimonio.startsWith('PAT-SC-')
+  return recurso.patrimonio.trim().toUpperCase().startsWith('PAT-SC-')
     ? 'sala'
     : 'equipamento';
 }

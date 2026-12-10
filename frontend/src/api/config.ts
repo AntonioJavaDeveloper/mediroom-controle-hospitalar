@@ -1,7 +1,15 @@
-export const USAR_MOCK = true;                  // false quando o back estiver pronto
-export const API_URL = 'http://localhost:3000';
-export const SIMULAR_CONFLITO = false;         // true = a próxima retirada dá conflito (teste da F-07)
-export const USUARIO_ATUAL = {
-  nome: 'Ana Ribeiro',
-  registro: 'COREN-SP 123.456',
-};                                              // até o login existir
+declare global {
+  interface Window {
+    MEDIROOM_CONFIG?: {
+      apiUrl?: string;
+    };
+  }
+}
+
+const API_URL_PADRAO = 'http://localhost:3001';
+
+// O frontend é compilado sem bundler; config.js é gerado no build.
+export const API_URL =
+  typeof window === 'undefined'
+    ? API_URL_PADRAO
+    : window.MEDIROOM_CONFIG?.apiUrl ?? API_URL_PADRAO;

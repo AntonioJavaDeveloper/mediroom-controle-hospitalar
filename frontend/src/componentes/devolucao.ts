@@ -40,6 +40,8 @@ let recursoAtual: Recurso | null = null;
 let reservaAtual: Reserva | null = null;
 let rotuloAcao = 'Confirmar devolução';
 let botaoQueAbriu: HTMLElement | null = null;
+let modalVisivel = false;
+let modalPronto = false;
 
 // ---------- 3. APOIO ----------
 function prepararEnvio(ocupado: boolean): void {
@@ -52,7 +54,44 @@ function prepararEnvio(ocupado: boolean): void {
 }
 
 function fecharModal(): void {
-  bootstrap.Modal.getOrCreateInstance(elModal).hide();
+  if (!modalVisivel) {
+    return;
+  }
+
+  const modal = bootstrap.Modal.getOrCreateInstance(elModal);
+
+  // Se a confirmação acontecer durante a animação de abertura, o Bootstrap
+  // ignora o hide(); nesse caso, fechamos assim que o modal terminar de abrir.
+  if (modalPronto) {
+    modal.hide();
+    return;
+  }
+
+  elModal.addEventListener('shown.bs.modal', () => modal.hide(), { once: true });
+}
+
+function mensagemAoDesfazer(erro: unknown): string {
+  if (erro instanceof ErroApi) {
+    if (erro.status === 0) {
+      return 'Sem conexão com o servidor. Tente de novo.';
+    }
+
+    if (erro.status === 409) {
+      return 'Não foi possível desfazer: o recurso já foi reservado novamente.';
+    }
+
+    if (erro.status === 422) {
+      return 'Não foi possível desfazer: o prazo expirou ou a reserva não está mais devolvida.';
+    }
+
+    if (erro.status === 404) {
+      return 'A reserva não foi encontrada. Atualize a página e tente de novo.';
+    }
+
+    return erro.message;
+  }
+
+  return 'Não foi possível desfazer a devolução. Tente de novo.';
 }
 
 // ---------- 4. ABRIR O MODAL ----------
@@ -100,8 +139,14 @@ export function abrirDevolucao(recurso: Recurso, reserva: Reserva): void {
   dataDevolucao.textContent = `${data(agora)} · ${hora(agora)} (agora)`;
   tempoUso.textContent = duracao(reserva.data_retirada, null);
 
+  modalVisivel = true;
+  modalPronto = false;
   bootstrap.Modal.getOrCreateInstance(elModal).show();
 }
+
+elModal.addEventListener('shown.bs.modal', () => {
+  modalPronto = true;
+});
 
 // ---------- 5. ENVIO ----------
 async function registrarDevolucao(): Promise<void> {
@@ -122,8 +167,25 @@ async function registrarDevolucao(): Promise<void> {
     // Sucesso (tela 07): fecha o modal, mostra o toast e avisa o painel.
     fecharModal();
 
-    const verbo = tipoDoRecurso(recurso) === 'sala' ? 'liberada' : 'devolvido';
-    avisar(`${recurso.nome} ${verbo}. Já está disponível.`);
+    avisar(`${recurso.nome} já está disponível.`, 'sucesso', {
+      titulo: 'Devolução registrada',
+      duracao: 5000,
+      acao: {
+        rotulo: 'Desfazer',
+        executar: async () => {
+          try {
+            const reaberta = await api.desfazerDevolucao(devolvida.id);
+
+            avisarMovimentacao({ tipo: 'retirada', reserva: reaberta });
+            avisar(`${recurso.nome} voltou para Em uso.`, 'sucesso', {
+              titulo: 'Devolução desfeita',
+            });
+          } catch (erro) {
+            avisar(mensagemAoDesfazer(erro), 'erro');
+          }
+        },
+      },
+    });
 
     avisarMovimentacao({ tipo: 'devolucao', reserva: devolvida });
   } catch (erro) {
@@ -154,6 +216,9 @@ form.addEventListener('submit', (evento) => {
 // Esc, Cancelar ou clique no fundo: devolve o foco ao botão que abriu e
 // limpa o estado para um próximo uso.
 elModal.addEventListener('hidden.bs.modal', () => {
+  modalVisivel = false;
+  modalPronto = false;
+
   if (botaoQueAbriu?.isConnected) {
     botaoQueAbriu.focus();
   }
