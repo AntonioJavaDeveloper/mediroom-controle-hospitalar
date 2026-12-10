@@ -461,19 +461,29 @@
     border-right: 0;
     border-top: 1px solid var(--mr-linha);
   }
+  .mr-shell .mr-menu { padding: 0.5rem; }
   .mr-marca, .mr-menu-secao, .mr-menu-rodape, .mr-contador { display: none; }
   .mr-menu-item {
     flex: 1;
+    min-width: 0;
     flex-direction: column;
     justify-content: center;
     gap: 0.1rem;
     margin: 0 0.125rem;
-    font-size: 0.75rem;
+    padding: 0.4rem 0.1rem;
+    /* Rótulos longos (Movimentações) precisam caber a partir de 360px. */
+    font-size: clamp(0.6rem, 2.8vw, 0.72rem);
     text-align: center;
   }
   .mr-menu-item .bi { font-size: 1.25rem; }
   .mr-rotulo { display: none; }
-  .mr-rotulo-curto { display: inline; }
+  .mr-rotulo-curto {
+    display: inline;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* Destaque temporário do recurso movimentado */
@@ -1541,6 +1551,9 @@
     min-height: 64px;
     padding: 10px 12px;
   }
+
+  /* Sobrepõe o padding de 24/16px do menu lateral: aqui a barra é horizontal. */
+  .mr-shell .mr-menu { padding: 0.5rem; }
 
   /* Linha 1: nome, status e Sair. Linha abaixo: busca (no painel) e retirada. */
   .mr-usuario-mobile {
