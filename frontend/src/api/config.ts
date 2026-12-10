@@ -13,8 +13,3 @@ export const API_URL =
   typeof window === 'undefined'
     ? API_URL_PADRAO
     : window.MEDIROOM_CONFIG?.apiUrl ?? API_URL_PADRAO;
-
-export const USUARIO_ATUAL = {
-  nome: 'Ana Ribeiro',
-  registro: 'COREN-SP 123.456',
-};                                              // até o login existir

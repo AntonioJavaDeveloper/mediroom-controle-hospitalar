@@ -4,7 +4,7 @@
 // sem autenticação real (ver DEMO.md).
 // ============================================================
 
-import { buscarResponsavelPorCredenciais } from '../api/api.js';
+import { autenticar } from '../util/autenticacao.js';
 import { salvarSessao } from '../util/sessao.js';
 import { pegar } from '../util/dom.js';
 
@@ -51,7 +51,7 @@ container.innerHTML = `
       </div>
 
       <p class="mr-login__projeto">
-        Uma iniciativa Johnson &amp; Johnson e Einstein · Projeto 06
+        Uma iniciativa Johnson &amp; Johnson e Einstein · 1000 devs
       </p>
     </div>
 
@@ -128,8 +128,7 @@ container.innerHTML = `
         <div class="mr-login__aviso">
           <i class="bi bi-shield-check" aria-hidden="true"></i>
           <p>
-            Acesso restrito a profissionais autorizados. Cada retirada e
-            devolução fica registrada com seu nome, data e hora.
+            Acesso restrito a profissionais autorizados.
           </p>
         </div>
 
@@ -137,7 +136,7 @@ container.innerHTML = `
           Problemas para entrar? Suporte de TI - ramal 4040
         </p>
         <p class="mr-login__demonstracao">
-          Demonstração sem backend: use a matrícula 12345 (qualquer senha).
+          Demonstração: matrícula 12345 (qualquer senha).
         </p>
       </div>
     </div>
@@ -237,7 +236,7 @@ async function entrar(): Promise<void> {
   textoEntrar.textContent = 'Verificando...';
 
   try {
-    const responsavel = await buscarResponsavelPorCredenciais(credenciais);
+    const responsavel = await autenticar(credenciais);
 
     if (!responsavel) {
       falhar(

@@ -1,7 +1,4 @@
-
-/* eslint-disable @typescript-eslint/require-await -- modo demonstração:
-   as funções mantêm a assinatura assíncrona da API real, mas respondem
-   direto do localStorage, sem rede. */
+import { API_URL } from './config.js';
 import { ErroApi } from './erros.js';
 import type {
   Recurso,
@@ -12,311 +9,345 @@ import type {
   NovoResponsavel,
 } from '../tipos.js';
 
-/**
- * MODO DEMONSTRAÇÃO
- * Dados fictícios armazenados no navegador.
- * Não utiliza backend, autenticação real ou PostgreSQL.
- */
+// O backend devolve representações HATEOAS: item = { data }, coleção = { data, _meta }.
+interface ItemRecurso<T> {
+  data: T;
+}
 
-const CHAVES = {
-  recursos: 'mediroom.demo.recursos',
-  responsaveis: 'mediroom.demo.responsaveis',
-  reservas: 'mediroom.demo.reservas',
-};
+interface ColecaoRecursos<T> {
+  data: T[];
+  _meta?: {
+    paginacao?: {
+      totalItens?: number;
+    };
+  };
+}
 
-const responsaveisIniciais: Responsavel[] = [
-  {
-    id: 'resp-001',
-    nome: 'Mariana Costa',
-    credenciais: '12345',
-    setor: 'Centro Cirúrgico',
-  },
-  {
-    id: 'resp-002',
-    nome: 'Rafael Oliveira',
-    credenciais: '67890',
-    setor: 'UTI',
-  },
-  {
-    id: 'resp-003',
-    nome: 'Juliana Santos',
-    credenciais: '54321',
-    setor: 'Emergência',
-  },
-];
+// Formato bruto (camelCase + uuid) devolvido pelo backend.
+interface RecursoBackend {
+  uuid: string;
+  nome: string;
+  patrimonio: string;
+  disponivel: boolean;
+}
 
-const recursosIniciais: Recurso[] = [
-  {
-    id: 'rec-001',
-    nome: 'Desfibrilador portátil',
-    patrimonio: 'EQ-DF-001',
-    disponivel: false,
-  },
-  {
-    id: 'rec-002',
-    nome: 'Ultrassom portátil',
-    patrimonio: 'EQ-US-002',
-    disponivel: true,
-  },
-  {
-    id: 'rec-003',
-    nome: 'Monitor multiparamétrico',
-    patrimonio: 'EQ-MP-003',
-    disponivel: true,
-  },
-  {
-    id: 'rec-004',
-    nome: 'Bomba de infusão',
-    patrimonio: 'EQ-BI-004',
-    disponivel: true,
-  },
-  {
-    id: 'rec-005',
-    nome: 'Eletrocardiógrafo',
-    patrimonio: 'EQ-ECG-005',
-    disponivel: true,
-  },
-  {
-    id: 'rec-006',
-    nome: 'Sala Cirúrgica 01',
-    patrimonio: 'PAT-SC-001',
-    disponivel: true,
-  },
-  {
-    id: 'rec-007',
-    nome: 'Sala Cirúrgica 02',
-    patrimonio: 'PAT-SC-002',
-    disponivel: true,
-  },
-];
+interface ResponsavelBackend {
+  uuid: string;
+  nome: string;
+  credenciais: string;
+  setor: string;
+}
 
-function lerDados<T>(chave: string, iniciais: T[]): T[] {
-  const armazenado = localStorage.getItem(chave);
+interface ReservaBackend {
+  uuid: string;
+  recursoUuid: string;
+  responsavelUuid: string;
+  procedimento: string;
+  dataRetirada: string;
+  dataDevolucao: string | null;
+}
 
-  if (!armazenado) {
-    localStorage.setItem(chave, JSON.stringify(iniciais));
-    return [...iniciais];
+const LIMITE_PAGINA = 100;
+
+/** O back devolve o erro em `erro` (texto ou objeto), `message` ou `mensagem`. */
+function mensagemDoCorpo(corpo: unknown): string | null {
+  if (typeof corpo !== 'object' || corpo === null) {
+    return null;
   }
+
+  const registro = corpo as Record<string, unknown>;
+
+  for (const chave of ['erro', 'message', 'mensagem'] as const) {
+    const valor = registro[chave];
+
+    if (typeof valor === 'string' && valor.trim() !== '') {
+      return valor;
+    }
+
+    if (typeof valor === 'object' && valor !== null) {
+      const interno = valor as Record<string, unknown>;
+      const mensagem = interno.mensagem ?? interno.message;
+
+      if (typeof mensagem === 'string' && mensagem.trim() !== '') {
+        return mensagem;
+      }
+    }
+  }
+
+  return null;
+}
+
+/** Faz a requisição e transforma qualquer falha em ErroApi. */
+async function requisitar<T>(caminho: string, opcoes: RequestInit = {}): Promise<T> {
+  let resposta: Response;
 
   try {
-    const dados: unknown = JSON.parse(armazenado);
-
-    if (Array.isArray(dados)) {
-      return dados as T[];
-    }
+    resposta = await fetch(API_URL + caminho, {
+      // Dados operacionais mudam a toda hora; não reaproveite resposta antiga.
+      cache: 'no-store',
+      ...opcoes,
+      headers: { 'Content-Type': 'application/json', ...opcoes.headers },
+    });
   } catch {
-    // Recupera os dados iniciais se o conteúdo estiver inválido.
+    throw new ErroApi(0, 'Sem conexão com o servidor.');
   }
 
-  localStorage.setItem(chave, JSON.stringify(iniciais));
-  return [...iniciais];
+  const corpo: unknown = await resposta.json().catch(() => null);
+
+  if (!resposta.ok) {
+    throw new ErroApi(
+      resposta.status,
+      mensagemDoCorpo(corpo) ?? 'Erro inesperado. Tente de novo.',
+      corpo
+    );
+  }
+
+  return corpo as T;
 }
 
-function salvarDados<T>(chave: string, dados: T[]): void {
-  localStorage.setItem(chave, JSON.stringify(dados));
+/** Percorre todas as páginas da coleção (o back limita a 100 itens por página). */
+async function listarTudo<T>(caminho: string): Promise<T[]> {
+  const itens: T[] = [];
+  let pagina = 1;
+
+  for (;;) {
+    const resposta = await requisitar<ColecaoRecursos<T>>(
+      `${caminho}?pagina=${pagina}&limite=${LIMITE_PAGINA}`
+    );
+
+    const dados = Array.isArray(resposta.data) ? resposta.data : [];
+    itens.push(...dados);
+
+    const totalItens = resposta._meta?.paginacao?.totalItens;
+    const totalPaginas =
+      typeof totalItens === 'number' ? Math.ceil(totalItens / LIMITE_PAGINA) : 1;
+
+    if (dados.length === 0 || pagina >= totalPaginas) {
+      break;
+    }
+
+    pagina += 1;
+  }
+
+  return itens;
 }
 
-function novoId(): string {
-  return `demo-${crypto.randomUUID()}`;
+function recursoDoBackend(recurso: RecursoBackend): Recurso {
+  return {
+    id: recurso.uuid,
+    nome: recurso.nome,
+    patrimonio: recurso.patrimonio,
+    disponivel: recurso.disponivel,
+  };
 }
 
-function obterRecursos(): Recurso[] {
-  return lerDados(CHAVES.recursos, recursosIniciais);
+function responsavelDoBackend(responsavel: ResponsavelBackend): Responsavel {
+  return {
+    id: responsavel.uuid,
+    nome: responsavel.nome,
+    credenciais: responsavel.credenciais,
+    setor: responsavel.setor,
+  };
 }
 
-function obterResponsaveis(): Responsavel[] {
-  return lerDados(CHAVES.responsaveis, responsaveisIniciais);
+/** O back só devolve o uuid do responsável; o nome/setor vêm da lista de responsáveis. */
+function reservaDoBackend(
+  reserva: ReservaBackend,
+  responsaveis: Map<string, Responsavel>
+): Reserva {
+  const responsavel = responsaveis.get(reserva.responsavelUuid);
+
+  return {
+    id: reserva.uuid,
+    recurso_id: reserva.recursoUuid,
+    responsavel_id: reserva.responsavelUuid,
+    responsavel: responsavel?.nome ?? 'Responsável não encontrado',
+    setor: responsavel?.setor ?? '',
+    procedimento: reserva.procedimento,
+    data_retirada: reserva.dataRetirada,
+    data_devolucao: reserva.dataDevolucao ?? null,
+  };
 }
 
-function obterReservas(): Reserva[] {
-  const reservaInicial: Reserva[] = [
-    {
-      id: 'res-001',
-      recurso_id: 'rec-001',
-      responsavel_id: 'resp-001',
-      responsavel: 'Mariana Costa',
-      setor: 'Centro Cirúrgico',
-      procedimento: 'Procedimento cirúrgico demonstrativo',
-      data_retirada: new Date().toISOString(),
-      data_devolucao: null,
-    },
-  ];
+async function buscarResponsavel(uuid: string): Promise<Responsavel | null> {
+  try {
+    const resposta = await requisitar<ItemRecurso<ResponsavelBackend>>(
+      `/responsaveis/${encodeURIComponent(uuid)}`
+    );
 
-  return lerDados(CHAVES.reservas, reservaInicial);
+    return resposta.data ? responsavelDoBackend(resposta.data) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function buscarReservaAtiva(recursoId: string): Promise<Reserva | null> {
+  try {
+    const reservas = await listarReservas();
+
+    return (
+      reservas.find(
+        (reserva) => reserva.recurso_id === recursoId && reserva.data_devolucao === null
+      ) ?? null
+    );
+  } catch {
+    return null;
+  }
 }
 
 export async function listarRecursos(): Promise<Recurso[]> {
-  return obterRecursos().map((item) => ({ ...item }));
-}
+  const lista = await listarTudo<RecursoBackend>('/recursos-hospitalares');
 
-export async function listarResponsaveis(): Promise<Responsavel[]> {
-  return obterResponsaveis().map((item) => ({ ...item }));
+  return lista.map(recursoDoBackend);
 }
 
 export async function listarReservas(): Promise<Reserva[]> {
-  return obterReservas().map((item) => ({ ...item }));
+  const [reservas, responsaveis] = await Promise.all([
+    listarTudo<ReservaBackend>('/reservas'),
+    listarResponsaveis(),
+  ]);
+
+  const mapa = new Map<string, Responsavel>(
+    responsaveis.map((responsavel): [string, Responsavel] => [responsavel.id, responsavel])
+  );
+
+  return reservas.map((reserva) => reservaDoBackend(reserva, mapa));
 }
 
+export async function registrarRetirada(dados: NovaRetirada): Promise<Reserva> {
+  const corpo = {
+    recursoUuid: dados.recurso_id,
+    responsavelUuid: dados.responsavel_id,
+    procedimento: dados.procedimento,
+  };
+
+  let resposta: ItemRecurso<ReservaBackend>;
+
+  try {
+    resposta = await requisitar<ItemRecurso<ReservaBackend>>('/reservas', {
+      method: 'POST',
+      body: JSON.stringify(corpo),
+    });
+  } catch (erro) {
+    // O 409 do back não traz a reserva ativa; buscamos para a tela de conflito (F-07).
+    if (erro instanceof ErroApi && erro.status === 409) {
+      const ativa = await buscarReservaAtiva(dados.recurso_id);
+
+      if (ativa !== null) {
+        erro.dados = ativa;
+      }
+    }
+
+    throw erro;
+  }
+
+  const reserva = resposta.data;
+
+  if (!reserva) {
+    throw new ErroApi(500, 'O servidor não devolveu a reserva criada.');
+  }
+
+  const mapa = new Map<string, Responsavel>();
+  const responsavel = await buscarResponsavel(reserva.responsavelUuid);
+
+  if (responsavel !== null) {
+    mapa.set(responsavel.id, responsavel);
+  }
+
+  return reservaDoBackend(reserva, mapa);
+}
+
+async function reservaComResponsavel(reserva: ReservaBackend): Promise<Reserva> {
+  const mapa = new Map<string, Responsavel>();
+  const responsavel = await buscarResponsavel(reserva.responsavelUuid);
+
+  if (responsavel !== null) {
+    mapa.set(responsavel.id, responsavel);
+  }
+
+  return reservaDoBackend(reserva, mapa);
+}
+
+export async function registrarDevolucao(reservaId: string): Promise<Reserva> {
+  const resposta = await requisitar<ItemRecurso<ReservaBackend>>(
+    `/reservas/${encodeURIComponent(reservaId)}/devolucao`,
+    { method: 'PATCH' }
+  );
+
+  const reserva = resposta.data;
+
+  if (!reserva) {
+    throw new ErroApi(500, 'O servidor não devolveu a reserva devolvida.');
+  }
+
+  return reservaComResponsavel(reserva);
+}
+
+export async function desfazerDevolucao(reservaId: string): Promise<Reserva> {
+  const resposta = await requisitar<ItemRecurso<ReservaBackend>>(
+    `/reservas/${encodeURIComponent(reservaId)}/devolucao`,
+    { method: 'DELETE' }
+  );
+
+  const reserva = resposta.data;
+
+  if (!reserva) {
+    throw new ErroApi(500, 'O servidor não devolveu a reserva reaberta.');
+  }
+
+  return reservaComResponsavel(reserva);
+}
+
+export async function cadastrarRecurso(dados: NovoRecurso): Promise<Recurso> {
+  const resposta = await requisitar<ItemRecurso<RecursoBackend>>('/recursos-hospitalares', {
+    method: 'POST',
+    body: JSON.stringify(dados),
+  });
+
+  if (!resposta.data) {
+    throw new ErroApi(500, 'O servidor não devolveu o recurso criado.');
+  }
+
+  return recursoDoBackend(resposta.data);
+}
+
+export async function listarResponsaveis(): Promise<Responsavel[]> {
+  const lista = await listarTudo<ResponsavelBackend>('/responsaveis');
+
+  return lista.map(responsavelDoBackend);
+}
+
+export async function cadastrarResponsavel(dados: NovoResponsavel): Promise<Responsavel> {
+  const resposta = await requisitar<ItemRecurso<ResponsavelBackend>>('/responsaveis', {
+    method: 'POST',
+    body: JSON.stringify(dados),
+  });
+
+  if (!resposta.data) {
+    throw new ErroApi(500, 'O servidor não devolveu o responsável criado.');
+  }
+
+  return responsavelDoBackend(resposta.data);
+}
+
+/**
+ * Procura no back-end um responsável com essas credenciais.
+ * Devolve `null` quando ninguém usa (404), para o cadastro seguir normalmente.
+ */
 export async function buscarResponsavelPorCredenciais(
   credenciais: string
 ): Promise<Responsavel | null> {
-  const responsavel = obterResponsaveis().find(
-    (item) => item.credenciais === credenciais.trim()
-  );
+  try {
+    const resposta = await requisitar<ItemRecurso<ResponsavelBackend>>(
+      `/responsaveis/credenciais?credenciais=${encodeURIComponent(credenciais)}`
+    );
 
-  return responsavel ? { ...responsavel } : null;
-}
+    return resposta.data ? responsavelDoBackend(resposta.data) : null;
+  } catch (erro) {
+    if (erro instanceof ErroApi && erro.status === 404) {
+      return null; // credenciais livres
+    }
 
-export async function registrarRetirada(
-  dados: NovaRetirada
-): Promise<Reserva> {
-  const recursos = obterRecursos();
-  const responsaveis = obterResponsaveis();
-  const reservas = obterReservas();
-
-  const recurso = recursos.find(
-    (item) => item.id === dados.recurso_id
-  );
-
-  const responsavel = responsaveis.find(
-    (item) => item.id === dados.responsavel_id
-  );
-
-  if (!recurso || !responsavel) {
-    throw new ErroApi(404, 'Recurso ou responsável não encontrado.');
+    throw erro; // erro de verdade (rede, servidor...)
   }
-
-  if (!recurso.disponivel) {
-    throw new ErroApi(409, 'Este recurso não está disponível.');
-  }
-
-  recurso.disponivel = false;
-
-  const reserva: Reserva = {
-    id: novoId(),
-    recurso_id: recurso.id,
-    responsavel_id: responsavel.id,
-    responsavel: responsavel.nome,
-    setor: responsavel.setor,
-    procedimento: dados.procedimento,
-    data_retirada: new Date().toISOString(),
-    data_devolucao: null,
-  };
-
-  reservas.push(reserva);
-
-  salvarDados(CHAVES.recursos, recursos);
-  salvarDados(CHAVES.reservas, reservas);
-
-  return { ...reserva };
-}
-
-export async function registrarDevolucao(
-  reservaId: string
-): Promise<Reserva> {
-  const reservas = obterReservas();
-  const recursos = obterRecursos();
-
-  const reserva = reservas.find((item) => item.id === reservaId);
-
-  if (!reserva) {
-    throw new ErroApi(404, 'Reserva não encontrada.');
-  }
-
-  if (reserva.data_devolucao !== null) {
-    throw new ErroApi(409, 'Este recurso já foi devolvido.');
-  }
-
-  reserva.data_devolucao = new Date().toISOString();
-
-  const recurso = recursos.find(
-    (item) => item.id === reserva.recurso_id
-  );
-
-  if (recurso) {
-    recurso.disponivel = true;
-  }
-
-  salvarDados(CHAVES.recursos, recursos);
-  salvarDados(CHAVES.reservas, reservas);
-
-  return { ...reserva };
-}
-
-export async function desfazerDevolucao(
-  reservaId: string
-): Promise<Reserva> {
-  const reservas = obterReservas();
-  const recursos = obterRecursos();
-
-  const reserva = reservas.find((item) => item.id === reservaId);
-
-  if (!reserva) {
-    throw new ErroApi(404, 'Reserva não encontrada.');
-  }
-
-  if (reserva.data_devolucao === null) {
-    throw new ErroApi(409, 'A reserva ainda está ativa.');
-  }
-
-  reserva.data_devolucao = null;
-
-  const recurso = recursos.find(
-    (item) => item.id === reserva.recurso_id
-  );
-
-  if (recurso) {
-    recurso.disponivel = false;
-  }
-
-  salvarDados(CHAVES.recursos, recursos);
-  salvarDados(CHAVES.reservas, reservas);
-
-  return { ...reserva };
-}
-
-export async function cadastrarRecurso(
-  dados: NovoRecurso
-): Promise<Recurso> {
-  const recursos = obterRecursos();
-
-  if (recursos.some((item) => item.patrimonio === dados.patrimonio)) {
-    throw new ErroApi(409, 'Patrimônio já cadastrado.');
-  }
-
-  const recurso: Recurso = {
-    id: novoId(),
-    nome: dados.nome,
-    patrimonio: dados.patrimonio,
-    disponivel: dados.disponivel,
-  };
-
-  recursos.push(recurso);
-  salvarDados(CHAVES.recursos, recursos);
-
-  return { ...recurso };
-}
-
-export async function cadastrarResponsavel(
-  dados: NovoResponsavel
-): Promise<Responsavel> {
-  const responsaveis = obterResponsaveis();
-
-  if (responsaveis.some(
-    (item) => item.credenciais === dados.credenciais
-  )) {
-    throw new ErroApi(409, 'Matrícula já cadastrada.');
-  }
-
-  const responsavel: Responsavel = {
-    id: novoId(),
-    nome: dados.nome,
-    credenciais: dados.credenciais,
-    setor: dados.setor,
-  };
-
-  responsaveis.push(responsavel);
-  salvarDados(CHAVES.responsaveis, responsaveis);
-
-  return { ...responsavel };
 }

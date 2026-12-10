@@ -249,7 +249,7 @@ O modal também foi ajustado para fechar corretamente quando a confirmação aco
 
 ## 10. Limitações conhecidas
 
-- **Login:** `login.html` é a primeira tela. A sessão fica em `localStorage`; sem ela, `index.html` redireciona para o login. No modo demonstração, use a matrícula `12345` (qualquer senha).
+- **Login:** `login.html` é a primeira tela. A sessão fica em `localStorage`; sem ela, `index.html` redireciona para o login. A autenticação é mockada (`util/autenticacao.ts`): use `12345`, `67890` ou `54321`, com qualquer senha. Os demais dados vêm do backend.
 - **Sair:** encerra a sessão e volta para `login.html` — é o único caminho de volta ao login.
 - **Busca global:** a busca da barra superior é exclusiva do painel; nas demais telas ela é ocultada.
 - **CDN:** Bootstrap, ícones e fonte dependem de internet.

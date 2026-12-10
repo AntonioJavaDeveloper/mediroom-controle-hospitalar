@@ -221,7 +221,7 @@ avisar('Recurso atualizado.', 'sucesso', {
 
 - **Login:** `login.html` + `src/paginas/login.ts` (design 01). Identifica o responsável pela matrícula via `buscarResponsavelPorCredenciais()` e salva a sessão; a senha não é validada.
 - **Sessão:** fica em `localStorage`; `garantirAcesso()` e `montarLayout()` redirecionam para o login quando não há sessão, e só o botão **Sair** a encerra.
-- **Modo demonstração:** `api.ts` responde do `localStorage` (recursos, responsáveis e reservas fictícios), sem backend. Credenciais: `12345`, `67890` ou `54321` (qualquer senha).
+- **Login em modo demonstração:** [`autenticacao.ts`](../../frontend/src/util/autenticacao.ts) valida matrículas fixas (`12345`, `67890`, `54321`) sem senha. O restante dos dados (recursos, reservas e responsáveis) continua vindo do backend por `api.ts`.
 - **Busca global:** a busca da barra superior é exclusiva do painel; nas demais telas ela é ocultada.
 - **CDN:** Bootstrap, Bootstrap Icons e Nunito Sans dependem de rede. Em ambiente hospitalar sem internet, é preciso hospedar esses assets localmente.
 - **Tipo do recurso:** `tipoDoRecurso()` decide sala/equipamento pelo prefixo do patrimônio (`PAT-SC-`). Um recurso com nome de sala e patrimônio fora desse padrão é tratado como equipamento.

@@ -403,5 +403,5 @@ Depois reinicie a API.
 
 - A aplicação abre em `login.html`; sem sessão salva, qualquer rota de `index.html` redireciona para o login.
 - A sessão fica em `localStorage` (`mediroom.usuario`) e só é encerrada pelo botão **Sair**, que devolve para `login.html`.
-- O frontend está em **modo demonstração**: a `api.ts` responde do `localStorage`, sem backend. Acesso: matrícula `12345` (qualquer senha). As senhas não são validadas.
+- **Só o login é mockado** (`src/util/autenticacao.ts`): matrículas `12345`, `67890` ou `54321`, com qualquer senha. Recursos, reservas e responsáveis continuam vindo do backend via `src/api/api.ts`.
 - Bootstrap, Bootstrap Icons e a fonte Nunito Sans vêm de CDN; é necessário acesso à internet no ambiente de desenvolvimento.
