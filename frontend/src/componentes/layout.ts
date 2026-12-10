@@ -75,6 +75,13 @@ export function montarLayout(): void {
     </div>`;
 
   pegar('#barra-superior').innerHTML = `
+    <div class="mr-usuario-mobile">
+      <span class="mr-avatar" aria-hidden="true">${escapar(iniciais(usuario.nome))}</span>
+      <span class="mr-usuario-mobile-texto">
+        <strong title="${escapar(usuario.nome)}">${escapar(usuario.nome)}</strong>
+        <small>${escapar(usuario.credenciais)}</small>
+      </span>
+    </div>
     <div class="mr-busca-caixa" hidden>
       <label class="visually-hidden" for="busca-principal">Buscar sala, equipamento ou patrimônio</label>
       <i class="bi bi-search" aria-hidden="true"></i>
@@ -83,14 +90,19 @@ export function montarLayout(): void {
       <kbd class="mr-atalho-busca" aria-hidden="true">/</kbd>
     </div>
     <span id="selo-sync" class="live-indicator live-indicator--ok" role="status" aria-live="polite">Ao vivo</span>
+    <button type="button" class="mr-sair-mobile" aria-label="Sair do MediRoom" title="Sair">
+      <i class="bi bi-box-arrow-right" aria-hidden="true"></i>
+    </button>
     <button type="button" id="btn-nova-retirada" class="btn btn-primary">
       <i class="bi bi-plus-lg" aria-hidden="true"></i> Nova retirada
     </button>`;
 
   // Sair é o único caminho de volta para a tela de login.
-  pegar<HTMLButtonElement>('.mr-sair').addEventListener('click', () => {
-    encerrarSessao();
-    window.location.replace('login.html');
+  document.querySelectorAll<HTMLButtonElement>('.mr-sair, .mr-sair-mobile').forEach((botao) => {
+    botao.addEventListener('click', () => {
+      encerrarSessao();
+      window.location.replace('login.html');
+    });
   });
 
   // Restaura o estado de conexão que a página anterior deixou salvo
