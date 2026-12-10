@@ -105,7 +105,7 @@ docker compose exec api npm run migration:run
 docker compose exec api npm run seed
 ```
 
-O seed é opcional. Ele cria recursos, responsáveis e reservas de demonstração para a interface não abrir vazia.
+O seed é opcional e **recria os dados do zero**: ele limpa `reservas`, `responsavel` e `recursos_hospitalares` antes de inserir. Os registros são de demonstração e usam datas relativas ao momento em que o seed roda (uma sala, um monitor e uma bomba ficam em uso; o restante tem devoluções nos últimos dias).
 
 ### 4. Rode o frontend no host
 
