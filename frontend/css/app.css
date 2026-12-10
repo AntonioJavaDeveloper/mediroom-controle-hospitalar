@@ -47,6 +47,7 @@
 /* Foco visível consistente em links e controles que não usam .btn/.form-control */
 .mr-menu-item:focus-visible,
 .mr-sair:focus-visible,
+.mr-sair-mobile:focus-visible,
 .mr-atividade-link:focus-visible,
 .mr-aba:focus-visible,
 .pagination .page-link:focus-visible {
@@ -403,6 +404,10 @@
   cursor: pointer;
 }
 
+/* Sair na barra superior: no celular o rodapé do menu (com o .mr-sair) some. */
+.mr-sair-mobile { display: none; }
+.mr-usuario-mobile { display: none; }
+
 /* Barra superior */
 .mr-busca-caixa { position: relative; flex: 1; max-width: 440px; }
 .mr-busca-caixa[hidden] { display: none; }
@@ -456,19 +461,29 @@
     border-right: 0;
     border-top: 1px solid var(--mr-linha);
   }
+  .mr-shell .mr-menu { padding: 0.5rem; }
   .mr-marca, .mr-menu-secao, .mr-menu-rodape, .mr-contador { display: none; }
   .mr-menu-item {
     flex: 1;
+    min-width: 0;
     flex-direction: column;
     justify-content: center;
     gap: 0.1rem;
     margin: 0 0.125rem;
-    font-size: 0.75rem;
+    padding: 0.4rem 0.1rem;
+    /* Rótulos longos (Movimentações) precisam caber a partir de 360px. */
+    font-size: clamp(0.6rem, 2.8vw, 0.72rem);
     text-align: center;
   }
   .mr-menu-item .bi { font-size: 1.25rem; }
   .mr-rotulo { display: none; }
-  .mr-rotulo-curto { display: inline; }
+  .mr-rotulo-curto {
+    display: inline;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* Destaque temporário do recurso movimentado */
@@ -1528,10 +1543,113 @@
   .mr-shell .mr-app { grid-template-columns: 1fr; }
   .mr-shell #conteudo { padding: 20px 16px 88px; }
   .mr-shell .mr-topo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 6px;
     height: auto;
     min-height: 64px;
-    flex-wrap: wrap;
-    padding: 10px 16px;
+    padding: 10px 12px;
+  }
+
+  /* Sobrepõe o padding de 24/16px do menu lateral: aqui a barra é horizontal. */
+  .mr-shell .mr-menu { padding: 0.5rem; }
+
+  /* Abas de Movimentações: gap e contador menores para "Todas 13" caber em 360px. */
+  .mr-abas {
+    gap: 0.25rem;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .mr-aba {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .mr-contador-aba {
+    min-width: 1.35rem;
+    padding-inline: 0.3rem;
+  }
+
+  /* Linha 1: nome, status e Sair. Linha abaixo: busca (no painel) e retirada. */
+  .mr-usuario-mobile {
+    display: flex;
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mr-usuario-mobile .mr-avatar {
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    font-size: 11px;
+  }
+
+  .mr-usuario-mobile-texto { min-width: 0; }
+
+  .mr-usuario-mobile strong,
+  .mr-usuario-mobile small {
+    display: block;
+    overflow: hidden;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mr-usuario-mobile strong {
+    color: var(--mr-tinta);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .mr-usuario-mobile small {
+    color: var(--mr-tinta-3);
+    font-size: 11px;
+  }
+
+  .mr-topo .live-indicator {
+    grid-column: 2;
+    grid-row: 1;
+    margin-left: 0;
+  }
+
+  .mr-busca-caixa {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .mr-shell .mr-topo #btn-nova-retirada {
+    grid-column: 1 / -1;
+    padding-inline: 12px;
+  }
+
+  .mr-sair-mobile {
+    display: inline-flex;
+    grid-column: 3;
+    grid-row: 1;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--mr-borda-controle);
+    border-radius: 8px;
+    background: var(--mr-superficie);
+    color: var(--mr-tinta-2);
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  .mr-sair-mobile:hover {
+    background: var(--mr-fundo-2);
+    color: var(--mr-tinta);
   }
 
   .mr-page-head h1 { font-size: 24px; }
@@ -3109,6 +3227,7 @@
 
 .mr-responsaveis-form,
 .mr-responsaveis-lista {
+  min-width: 0;
   padding: 24px;
 }
 
@@ -3329,7 +3448,9 @@
 
 /* Duas colunas até HD (1366px); abaixo de 1280px o conteúdo não cabe lado a lado. */
 @media (max-width: 1279.98px) {
-  .mr-responsaveis { grid-template-columns: 1fr; }
+  /* minmax(0, 1fr) para a coluna poder encolher: com "1fr" a largura mínima
+     da tabela (480px no celular) estourava a página. */
+  .mr-responsaveis { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 575.98px) {
