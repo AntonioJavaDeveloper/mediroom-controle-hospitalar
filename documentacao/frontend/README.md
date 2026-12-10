@@ -45,14 +45,14 @@ http://127.0.0.1:5500/frontend/index.html#/painel
 - `frontend/dist/` é **gerado** e está no `.gitignore`. Nunca edite arquivos em `dist/`.
 - O `index.html` carrega `dist/roteador.js?v=20261209`. Ao publicar uma mudança que exija invalidar cache, atualize o valor de `v`.
 - A URL da API vem de `window.MEDIROOM_CONFIG.apiUrl`, gerada em `frontend/config.js` a partir de `MEDIROOM_API_URL`. O fallback local é `http://localhost:3001`.
-- O usuário exibido na barra lateral é fixo em `USUARIO_ATUAL` enquanto o login real não existe.
+- O usuário exibido na barra lateral vem da sessão salva no login (`mediroom.usuario` no `localStorage`).
 
 ## Estrutura
 
 ```text
 frontend/
 ├── index.html                 # shell da SPA
-├── login.html                 # tela de login em construção
+├── login.html                 # tela de login (design 01)
 ├── css/
 │   ├── tokens.css             # primitivos + camada semântica + ponte Bootstrap
 │   └── app.css                # layout, páginas, componentes e estados

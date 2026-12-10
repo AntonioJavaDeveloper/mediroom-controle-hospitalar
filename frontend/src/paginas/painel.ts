@@ -12,7 +12,7 @@
 // ============================================================
 
 import { listarRecursos, listarReservas } from '../api/api.js';
-import { USUARIO_ATUAL } from '../api/config.js';
+import { obterSessao } from '../util/sessao.js';
 import { pegar } from '../util/dom.js';
 import { registrarFalha, registrarSucesso } from '../util/conexao.js';
 import { criarCard } from '../componentes/card-recurso.js';
@@ -120,7 +120,8 @@ function plural(n: number, singular: string, pluralTexto: string): string {
 
 // Cabeçalho da página: saudação, dia e unidade
 function montarCabecalho(): void {
-  const primeiroNome = USUARIO_ATUAL.nome.split(' ')[0] ?? 'Ana';
+  const usuario = obterSessao();
+  const primeiroNome = usuario?.nome.split(' ')[0] ?? 'você';
   const agora = new Date();
   const periodo = agora.getHours() < 12
     ? 'Bom dia'

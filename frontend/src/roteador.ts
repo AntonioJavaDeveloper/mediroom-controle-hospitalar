@@ -15,6 +15,7 @@
 import { montarLayout, marcarPaginaAtiva, atualizarBarraSuperior } from './componentes/layout.js';
 import type { Pagina } from './componentes/layout.js';
 import { pegar } from './util/dom.js';
+import { obterSessao } from './util/sessao.js';
 import * as painel from './paginas/painel.js';
 import * as historico from './paginas/historico.js';
 import * as cadastro from './paginas/cadastro.js';
@@ -71,17 +72,16 @@ let rotaAtual: Rota | null = null;
 // ------------------------------------------------------------
 // Ponto ÚNICO de verificação de login.
 //
-// Hoje o MediRoom não tem login (login.html segue separado e a
-// checagem de sessão ainda não existe). Quando ela existir, é aqui
-// que ela entra: se o usuário não estiver logado, redirecione antes
-// de qualquer tela ser montada, por exemplo:
-//
-//   if (!estaLogado()) {
-//     window.location.replace('login.html');
-//     return false;
-//   }
+// Sem sessão salva, o app nunca renderiza uma tela: volta para o
+// login antes de montar menu e conteúdo. A sessão só é encerrada
+// pelo botão "Sair", então o login não reaparece no meio do uso.
 // ------------------------------------------------------------
 function garantirAcesso(): boolean {
+  if (obterSessao() === null) {
+    window.location.replace('login.html');
+    return false;
+  }
+
   return true;
 }
 

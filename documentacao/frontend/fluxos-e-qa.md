@@ -249,8 +249,8 @@ O modal também foi ajustado para fechar corretamente quando a confirmação aco
 
 ## 10. Limitações conhecidas
 
-- **Login em construção:** `login.html`/`login.ts` ainda não protegem as rotas; `garantirAcesso()` é um stub.
-- **Sair não encerra sessão:** o botão é visual.
+- **Login:** `login.html` é a primeira tela. A sessão fica em `localStorage`; sem ela, `index.html` redireciona para o login. No modo demonstração, use a matrícula `12345` (qualquer senha).
+- **Sair:** encerra a sessão e volta para `login.html` — é o único caminho de volta ao login.
 - **Busca global:** a busca da barra superior é exclusiva do painel; nas demais telas ela é ocultada.
 - **CDN:** Bootstrap, ícones e fonte dependem de internet.
 - **Auditoria do desfazer:** não há tabela de eventos; o desfazer limpa `data_devolucao` da mesma reserva.

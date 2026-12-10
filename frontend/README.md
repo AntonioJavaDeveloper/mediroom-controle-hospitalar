@@ -20,7 +20,7 @@ O frontend é uma SPA em **TypeScript + Bootstrap**, sem framework. Ele consome 
 ├── backend/               # API Express + PostgreSQL
 ├── frontend/              # SPA (este diretório)
 │   ├── index.html         # entrada da aplicação
-│   ├── login.html         # tela de login em construção
+│   ├── login.html         # tela de login (design 01)
 │   ├── css/               # tokens e estilos
 │   ├── src/               # TypeScript da SPA
 │   └── dist/              # JS compilado (gerado, não versionado)
@@ -401,6 +401,7 @@ Depois reinicie a API.
 
 ## Observações atuais
 
-- A tela de login (`login.html`) ainda está em construção; as rotas não exigem autenticação.
-- O botão **Sair** ainda é visual.
+- A aplicação abre em `login.html`; sem sessão salva, qualquer rota de `index.html` redireciona para o login.
+- A sessão fica em `localStorage` (`mediroom.usuario`) e só é encerrada pelo botão **Sair**, que devolve para `login.html`.
+- O frontend está em **modo demonstração**: a `api.ts` responde do `localStorage`, sem backend. Acesso: matrícula `12345` (qualquer senha). As senhas não são validadas.
 - Bootstrap, Bootstrap Icons e a fonte Nunito Sans vêm de CDN; é necessário acesso à internet no ambiente de desenvolvimento.

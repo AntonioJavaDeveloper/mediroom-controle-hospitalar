@@ -66,7 +66,7 @@ Regras:
 
 Hash vazio ou desconhecido volta para `#/painel` sem criar histórico. O link “Pular para o conteúdo” (`#conteudo`) não é tratado como troca de rota.
 
-O ponto de verificação de login é [`garantirAcesso()`](../../frontend/src/roteador.ts), que hoje retorna `true`. O login real ainda não existe; `login.html` é uma tela separada em construção.
+O ponto de verificação de login é [`garantirAcesso()`](../../frontend/src/roteador.ts): sem sessão em `localStorage` (`mediroom.usuario`, ver [`sessao.ts`](../../frontend/src/util/sessao.ts)), a SPA redireciona para `login.html` antes de montar menu ou conteúdo. O login é uma página separada; o `Sair` do layout é o único caminho de volta para ela.
 
 ## 4. Páginas
 
@@ -219,8 +219,9 @@ avisar('Recurso atualizado.', 'sucesso', {
 
 ## 10. Limitações e pontos de atenção
 
-- **Login:** `login.html` e `src/paginas/login.ts` estão em construção; `garantirAcesso()` é um stub.
-- **Sair:** o botão existe no layout, mas ainda não encerra sessão.
+- **Login:** `login.html` + `src/paginas/login.ts` (design 01). Identifica o responsável pela matrícula via `buscarResponsavelPorCredenciais()` e salva a sessão; a senha não é validada.
+- **Sessão:** fica em `localStorage`; `garantirAcesso()` e `montarLayout()` redirecionam para o login quando não há sessão, e só o botão **Sair** a encerra.
+- **Modo demonstração:** `api.ts` responde do `localStorage` (recursos, responsáveis e reservas fictícios), sem backend. Credenciais: `12345`, `67890` ou `54321` (qualquer senha).
 - **Busca global:** a busca da barra superior é exclusiva do painel; nas demais telas ela é ocultada.
 - **CDN:** Bootstrap, Bootstrap Icons e Nunito Sans dependem de rede. Em ambiente hospitalar sem internet, é preciso hospedar esses assets localmente.
 - **Tipo do recurso:** `tipoDoRecurso()` decide sala/equipamento pelo prefixo do patrimônio (`PAT-SC-`). Um recurso com nome de sala e patrimônio fora desse padrão é tratado como equipamento.

@@ -1,6 +1,6 @@
 import { pegar, escapar } from '../util/dom.js';
 import { aplicarEstadoConexao } from '../util/conexao.js';
-import { USUARIO_ATUAL } from '../api/config.js';
+import { obterSessao, encerrarSessao } from '../util/sessao.js';
 
 type Pagina = 'painel' | 'historico' | 'cadastro' | 'responsaveis';
 
@@ -38,6 +38,13 @@ function iniciais(nome: string): string {
 }
 
 export function montarLayout(): void {
+  const usuario = obterSessao();
+
+  if (!usuario) {
+    window.location.replace('login.html');
+    return;
+  }
+
   const grupo = (secao: string) =>
     ITENS.filter((i) => i.secao === secao).map((i) => itemMenu(i)).join('');
 
@@ -61,8 +68,8 @@ export function montarLayout(): void {
         <span><strong>Centro Cirúrgico</strong><small>Bloco A · Plantão diurno</small></span>
       </div>
       <div class="mr-usuario">
-        <span class="mr-avatar" aria-hidden="true">${escapar(iniciais(USUARIO_ATUAL.nome))}</span>
-        <span><strong>${escapar(USUARIO_ATUAL.nome)}</strong><small>${escapar(USUARIO_ATUAL.registro)}</small></span>
+        <span class="mr-avatar" aria-hidden="true">${escapar(iniciais(usuario.nome))}</span>
+        <span><strong>${escapar(usuario.nome)}</strong><small>${escapar(usuario.credenciais)}</small></span>
         <button type="button" class="mr-sair" aria-label="Sair"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></button>
       </div>
     </div>`;
@@ -79,6 +86,12 @@ export function montarLayout(): void {
     <button type="button" id="btn-nova-retirada" class="btn btn-primary">
       <i class="bi bi-plus-lg" aria-hidden="true"></i> Nova retirada
     </button>`;
+
+  // Sair é o único caminho de volta para a tela de login.
+  pegar<HTMLButtonElement>('.mr-sair').addEventListener('click', () => {
+    encerrarSessao();
+    window.location.replace('login.html');
+  });
 
   // Restaura o estado de conexão que a página anterior deixou salvo
   aplicarEstadoConexao();
