@@ -75,7 +75,7 @@ O ponto de verificação de login é [`garantirAcesso()`](../../frontend/src/rot
 | [`painel.ts`](../../frontend/src/paginas/painel.ts) | KPIs, filtros por tipo/status, ordenação, busca, cards de recurso, paginação (9), atividade recente, polling de 15s, atalho `/`, destaque do card movimentado |
 | [`historico.ts`](../../frontend/src/paginas/historico.ts) | Abas Ativas/Concluídas/Todas, busca, período, tipo, limpar filtros, exportação CSV, tabela, paginação (10), ação Devolver |
 | [`cadastro.ts`](../../frontend/src/paginas/cadastro.ts) | Tipo do ativo, nome, patrimônio com prefixo `PAT-SC-`/`PAT-EQ-`, pré-visualização e confirmação |
-| [`responsaveis.ts`](../../frontend/src/paginas/responsaveis.ts) | Cadastro de responsável, validação de credenciais duplicadas, busca, listagem e paginação (10) |
+| [`responsaveis.ts`](../../frontend/src/paginas/responsaveis.ts) | Cadastro de responsável, validação de credenciais duplicadas, busca, listagem e paginação (4) |
 
 Os arquivos `*-html.ts` exportam apenas os templates HTML das páginas. A lógica e os listeners ficam no `.ts` correspondente.
 

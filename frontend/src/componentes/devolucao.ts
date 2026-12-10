@@ -169,7 +169,7 @@ async function registrarDevolucao(): Promise<void> {
 
     avisar(`${recurso.nome} já está disponível.`, 'sucesso', {
       titulo: 'Devolução registrada',
-      duracao: 10000,
+      duracao: 5000,
       acao: {
         rotulo: 'Desfazer',
         executar: async () => {

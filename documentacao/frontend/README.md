@@ -2,7 +2,7 @@
 
 Documentação de referência do frontend: arquitetura, design system, fluxos de tela e checklist de qualidade.
 
-O MediRoom é uma SPA de controle de recursos hospitalares. O frontend é feito em TypeScript puro, sem framework, e consome a API do backend em `http://localhost:3001`.
+O MediRoom é uma SPA de controle de recursos hospitalares. O frontend é feito em TypeScript puro, sem framework, e consome a API configurada em `MEDIROOM_API_URL` (com padrão local em `http://localhost:3001`).
 
 ## Stack
 
@@ -15,7 +15,7 @@ O MediRoom é uma SPA de controle de recursos hospitalares. O frontend é feito 
 | Ícones | Bootstrap Icons 1.11.3 via CDN |
 | Fonte | Nunito Sans (Google Fonts) |
 | Estilos | CSS próprio em `tokens.css` + `app.css` |
-| API | REST/JSON em `http://localhost:3001` |
+| API | REST/JSON; URL gerada em `frontend/config.js` |
 | Servidor estático | VS Code Live Server (ou qualquer servidor HTTP) |
 
 Não há bundler, roteador de terceiros, React/Vue ou etapa de build de CSS. O navegador carrega `dist/roteador.js` diretamente.
@@ -44,7 +44,7 @@ http://127.0.0.1:5500/frontend/index.html#/painel
 
 - `frontend/dist/` é **gerado** e está no `.gitignore`. Nunca edite arquivos em `dist/`.
 - O `index.html` carrega `dist/roteador.js?v=20261209`. Ao publicar uma mudança que exija invalidar cache, atualize o valor de `v`.
-- O frontend espera a API em `http://localhost:3001`; o endereço está em [`frontend/src/api/config.ts`](../../frontend/src/api/config.ts).
+- A URL da API vem de `window.MEDIROOM_CONFIG.apiUrl`, gerada em `frontend/config.js` a partir de `MEDIROOM_API_URL`. O fallback local é `http://localhost:3001`.
 - O usuário exibido na barra lateral é fixo em `USUARIO_ATUAL` enquanto o login real não existe.
 
 ## Estrutura

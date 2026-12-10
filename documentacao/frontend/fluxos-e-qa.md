@@ -2,7 +2,7 @@
 
 ## 1. Endpoints consumidos pelo frontend
 
-Base: `http://localhost:3001` (definida em [`api/config.ts`](../../frontend/src/api/config.ts)).
+Base: definida em `frontend/config.js`, gerado a partir de `MEDIROOM_API_URL` (padrão local: `http://localhost:3001`).
 
 | Método | Rota | Função no frontend | Uso |
 |---|---|---|---|
@@ -63,7 +63,7 @@ Estados relevantes:
    - 404 → credenciais livres, segue o cadastro;
    - 200 → credenciais já cadastradas, mostra falha e não envia.
 3. O cadastro passa pelo modal de confirmação.
-4. A lista é carregada completa e filtrada/paginada no cliente (10 por página).
+4. A lista é carregada completa e filtrada/paginada no cliente (4 por página).
 5. O botão “Limpar” restaura o formulário.
 
 ## 6. Retirada

@@ -50,6 +50,7 @@ O `.env.example` já vem com os valores usados pelo ambiente de desenvolvimento:
 |---|---|---|
 | `PORT` | `3001` | Porta pública da API no host |
 | `FRONTEND_ORIGIN` | `http://127.0.0.1:5500` | Origem liberada no CORS |
+| `MEDIROOM_API_URL` | `http://localhost:3001` | URL da API usada pelo frontend |
 | `DB_HOST` | `host.docker.internal` | Host do PostgreSQL |
 | `DB_PORT` | `5432` | Porta do PostgreSQL |
 | `DB_DATABASE` | `mediroom_dev` | Nome do banco |
@@ -57,7 +58,7 @@ O `.env.example` já vem com os valores usados pelo ambiente de desenvolvimento:
 | `DB_PASSWORD` | `mediroom_dev_2026` | Senha do banco |
 | `DB_TEST_DATABASE` | `mediroom_dev_test` | Banco usado nos testes |
 
-> O frontend chama a API em `http://localhost:3001` por padrão. Se mudar a porta da API, atualize também [`src/api/config.ts`](./src/api/config.ts).
+> O frontend lê a API de `window.MEDIROOM_CONFIG.apiUrl`. O arquivo `frontend/config.js` é gerado a partir de `MEDIROOM_API_URL` pelo script `npm run config:frontend` e não deve ser commitado. Se mudar a porta ou o host da API, ajuste a variável e rode `npm run config:frontend` novamente.
 
 ## Opção 1 — Rodar com Docker (API + banco)
 
@@ -252,8 +253,9 @@ E sirva a pasta `frontend/` na porta 5500, como descrito na opção com Docker.
 | `npm run start` | Valida os tipos, compila e inicia a API compilada |
 | `npm run build` | Gera o build do backend em `backend/dist` |
 | `npm run check` | Verifica os tipos do backend |
-| `npm run dev:frontend` | Compila o frontend em watch para `frontend/dist` |
-| `npm run build:frontend` | Compila o frontend uma vez |
+| `npm run config:frontend` | Gera `frontend/config.js` a partir de `MEDIROOM_API_URL` |
+| `npm run dev:frontend` | Gera o `config.js` e compila o frontend em watch para `frontend/dist` |
+| `npm run build:frontend` | Gera o `config.js` e compila o frontend uma vez |
 | `npm run check:frontend` | Verifica os tipos do frontend |
 | `npm run migration:run` | Aplica as migrations pendentes |
 | `npm run migration:revert` | Reverte a última migration |
@@ -274,6 +276,64 @@ npm run dev:frontend
 ```
 
 E manter o Live Server (ou outro servidor estático) apontando para `frontend/`.
+
+## Deploy do frontend na Vercel
+
+A Vercel hospeda apenas os arquivos estáticos do frontend. A API Express e o PostgreSQL precisam estar em outro host, com a API acessível por HTTPS.
+
+### Configuração do projeto
+
+| Configuração | Valor |
+|---|---|
+| Root Directory | raiz do repositório |
+| Framework Preset | Other |
+| Install Command | `npm install` |
+| Build Command | `npm run build:frontend` |
+| Output Directory | `frontend` |
+| Node.js Version | 22.x |
+
+O [`vercel.json`](../vercel.json) na raiz já define o build e o diretório de saída.
+
+### Variável de ambiente
+
+Na Vercel, defina a variável para **Production** e, se usar previews, também para **Preview**:
+
+```env
+MEDIROOM_API_URL=https://sua-api.exemplo.com
+```
+
+O build gera `frontend/config.js` com essa URL. O arquivo não é versionado.
+
+> Em produção na Vercel, a URL precisa usar `https://`; o script de build falha se receber `http://`.
+
+### Ordem recomendada do deploy
+
+1. Suba o backend e obtenha a URL pública da API.
+2. Configure `MEDIROOM_API_URL` na Vercel e faça o deploy do frontend.
+3. Copie a URL de produção da Vercel.
+4. No backend, configure:
+   ```env
+   FRONTEND_ORIGIN=https://seu-projeto.vercel.app
+   ```
+5. Reinicie ou redeploye a API para ela reler o CORS.
+6. Teste no navegador e confira o header `Access-Control-Allow-Origin`.
+
+CORS é configuração de runtime do backend; não é necessário rebuildar o frontend ao alterá-lo.
+
+### Preview Deployments
+
+Cada preview da Vercel pode ter uma URL própria. Como o backend libera origens exatas, adicione as URLs necessárias em `FRONTEND_ORIGIN`, separadas por vírgula:
+
+```env
+FRONTEND_ORIGIN=https://seu-projeto.vercel.app,https://seu-projeto-git-branch.vercel.app
+```
+
+### Deploy pela CLI
+
+```bash
+npx vercel
+npx vercel --prod
+```
 
 ## Problemas comuns
 
@@ -297,6 +357,20 @@ npm run build:frontend
 ```
 
 ou deixe `npm run dev:frontend` rodando.
+
+### Em produção o frontend ainda chama `localhost`
+
+O `frontend/config.js` não foi gerado com a URL correta, ou a variável não foi definida. Confira `MEDIROOM_API_URL` e rode:
+
+```bash
+npm run config:frontend
+```
+
+Na Vercel, altere a variável e faça um novo deploy.
+
+### O build da Vercel falha pedindo `MEDIROOM_API_URL`
+
+Defina a variável no projeto da Vercel antes do deploy. O build bloqueia URLs `http://` em produção para evitar conteúdo misto.
 
 ### `password authentication failed for user "mediroom"`
 

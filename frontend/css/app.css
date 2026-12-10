@@ -172,7 +172,9 @@
   overflow-x: auto;
   overflow-y: hidden;
 }
-.mr-historico .table { min-width: 1050px; }
+/* Largura mínima: cabe em HD (1366). Em telas menores a tabela rola e a
+   coluna de ação fica presa à direita (regra abaixo). */
+.mr-historico .table { min-width: 1030px; }
 .mr-historico .table thead th {
   padding: 0.85rem 1rem;
   background: var(--mr-fundo-2);
@@ -213,6 +215,24 @@
   font-size: 1rem;
 }
 .mr-historico [data-acao] { min-width: 100px; }
+/* Em telas menores a tabela rola na horizontal; a coluna de ação fica presa
+   à direita para o botão "Devolver" não sair de vista. */
+.mr-historico .table th:last-child,
+.mr-historico .table td:last-child {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--mr-superficie);
+}
+.mr-historico .table thead th:last-child {
+  z-index: 2;
+  background: var(--mr-fundo-2);
+}
+/* Até HD, células com menos respiro para a tabela caber sem quebrar nomes. */
+@media (max-width: 1399.98px) {
+  .mr-historico .table thead th,
+  .mr-historico .table tbody td { padding-inline: 0.65rem; }
+}
 .mr-historico #texto-paginacao { color: var(--mr-tinta-2); font-size: 0.9rem; }
 .mr-historico .page-link { color: var(--mr-tinta-2); }
 .mr-historico .page-item.active .page-link {
@@ -255,6 +275,11 @@
   min-width: 0;
 }
 .mr-topo {
+  /* A barra superior acompanha a rolagem; fica acima do conteúdo e da
+     coluna fixa da tabela. */
+  position: sticky;
+  top: 0;
+  z-index: 30;
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -3075,8 +3100,9 @@
 
 .mr-responsaveis {
   display: grid;
-  /* Form 60% / lista 40% */
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  /* Formulário mais estreito que a lista: a tabela precisa de largura
+     para manter o nome do responsável em uma linha só. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
   align-items: start;
   gap: 24px;
 }
@@ -3269,6 +3295,8 @@
   font-size: 13.5px;
   font-weight: 700;
   line-height: 1.3;
+  /* Nome sempre em uma linha; se faltar espaço a tabela rola na horizontal. */
+  white-space: nowrap;
 }
 
 .mr-responsavel-avatar {
@@ -3299,7 +3327,8 @@
 
 .mr-lista-vazia[hidden] { display: none; }
 
-@media (max-width: 1399.98px) {
+/* Duas colunas até HD (1366px); abaixo de 1280px o conteúdo não cabe lado a lado. */
+@media (max-width: 1279.98px) {
   .mr-responsaveis { grid-template-columns: 1fr; }
 }
 

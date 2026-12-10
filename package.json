@@ -23,8 +23,9 @@
         "test": "vitest run",
         "test:watch": "vitest",
         "typecheck:test": "tsc --project tsconfig.test.json",
-        "dev:frontend": "tsc -p tsconfig.frontend.json --watch",
-        "build:frontend": "tsc -p tsconfig.frontend.json",
+        "config:frontend": "node scripts/gerar-config-frontend.mjs",
+        "dev:frontend": "npm run config:frontend && tsc -p tsconfig.frontend.json --watch",
+        "build:frontend": "npm run config:frontend && tsc -p tsconfig.frontend.json",
         "check:frontend": "tsc --noEmit -p tsconfig.frontend.json"
     },
     "repository": {

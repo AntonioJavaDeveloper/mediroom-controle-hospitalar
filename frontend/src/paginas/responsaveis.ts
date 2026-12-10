@@ -42,7 +42,7 @@ type Campo = HTMLInputElement;
 let campos: Campo[] = [];
 
 // Paginação da lista: quantos responsáveis por página
-const POR_PAGINA = 6;
+const POR_PAGINA = 4;
 let paginaAtual = 1;
 
 // Elementos da paginação (encontrados no montar)

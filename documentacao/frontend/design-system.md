@@ -173,6 +173,11 @@ Usos recorrentes:
 
 ## 5. Componentes
 
+### Layout da aplicação
+
+- Menu lateral fixo (`position: sticky`, altura de 100vh).
+- Barra superior fixa (`position: sticky; top: 0`) com fundo `--mr-superficie` e borda inferior; o conteúdo rola por baixo dela.
+
 ### Botões
 
 | Variante | Aparência | Uso |
@@ -227,6 +232,7 @@ Regra: **uma ação primária por view**. Em tabelas, “Devolver” usa outline
 - Cabeçalho com fundo `#FAF7F2` e texto `#5C544D` (6,94:1).
 - Linhas separadas por `#E9E3DC`.
 - Tabelas largas usam um wrapper com rolagem horizontal.
+- Na tabela de Movimentações a coluna **Ação** fica presa à direita (`position: sticky`) para o botão continuar visível quando a rolagem horizontal aparece.
 - A ação principal da linha é outline; não use vários botões primários na mesma tabela.
 
 ### Gaveta e modais
